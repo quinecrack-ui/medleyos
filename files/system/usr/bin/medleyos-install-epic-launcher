@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+# Descarga el Epic Games Launcher oficial para Linux (AppImage) en la carpeta
+# del usuario y lo añade al menú de aplicaciones.
+#
+# No va dentro de la imagen porque es software propietario de Epic y su
+# licencia no permite redistribuirlo: lo descarga cada usuario desde Epic.
+# Página oficial: https://launcher.epicgames.com/ (ofrece la AppImage para
+# Fedora 43 o posterior).
+set -euo pipefail
+
+URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.AppImage"
+APP_DIR="${HOME}/Applications"
+APPIMAGE="${APP_DIR}/EpicGamesLauncher.AppImage"
+DESKTOP_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/applications/epic-games-launcher.desktop"
+
+notify() {
+    echo "$1"
+    command -v notify-send >/dev/null && notify-send -a "MedleyOS" "Epic Games Launcher" "$1" || true
+}
+
+mkdir -p "$APP_DIR" "$(dirname "$DESKTOP_FILE")"
+notify "Descargando el Epic Games Launcher desde Epic..."
+
+TMP_FILE=$(mktemp "${APP_DIR}/.epic-launcher.XXXXXX")
+trap 'rm -f "$TMP_FILE"' EXIT
+if ! curl -fL --retry 3 -o "$TMP_FILE" "$URL"; then
+    notify "No se pudo descargar. Comprueba la conexión o descárgalo a mano desde https://launcher.epicgames.com/"
+    exit 1
+fi
+chmod +x "$TMP_FILE"
+mv "$TMP_FILE" "$APPIMAGE"
+trap - EXIT
+
+cat >"$DESKTOP_FILE" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Epic Games Launcher
+Comment=Tienda y lanzador de Epic Games
+Exec="${APPIMAGE}" %U
+Icon=applications-games
+Categories=Game;
+Terminal=false
+DESKTOP
+
+notify "Instalado en ${APPIMAGE}. Ya está en el menú de aplicaciones."
