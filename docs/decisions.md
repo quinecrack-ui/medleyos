@@ -1,0 +1,137 @@
+# Decisions
+
+Each decision has its date, its reason and what to change to undo it. Within each section, the most recent decisions come last.
+
+## Name and identity
+
+### Name: MedleyOS (2026-12-19)
+
+Chosen by the project maintainer. The repository and the images use `medleyos` in lowercase; the README tagline is "NotSoAmbitiOS". A medley is a mix of different pieces, and the logo and wallpaper (colored tiles in a mosaic) come from that idea.
+
+Where the name appears, in case it changes: `name` in both recipes, the `NAME`, `PRETTY_NAME`, `VARIANT_ID` and `DEFAULT_HOSTNAME` properties in `recipes/common/system.yml`, the theme id (`org.medleyos.desktop`, its folder and `metadata.json`), the `MedleyOSDark` color scheme, the wallpaper folder and the logo (`medleyos-logo`). `grep -ri medley` finds them all.
+
+### `ID` in os-release stays `fedora` (2026-12-19)
+
+Only the visible name changes. The documentation of BlueBuild's `os-release` module warns that changing `ID` breaks installing from COPR, and tools such as Distrobox and the installer read that field.
+
+### Logo (2026-12-19)
+
+Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu and in System Settings > About this System (through `LOGO=medleyos-logo` in os-release).
+
+## Base image
+
+### `ghcr.io/ublue-os/kinoite-main`, Fedora 45 (2026-12-19)
+
+It is the Universal Blue image with KDE Plasma that the BlueBuild template recommends. On 2026-12-19 it publishes the tags `43`, `44`, `45` and `latest`. Fedora 45 ships Plasma 6.8, the first Wayland-only release, which is what we wanted.
+
+`image-version: 45` is pinned instead of `latest` so that moving to Fedora 46 is a deliberate change, tested in a virtual machine, and not something that arrives with the daily build.
+
+Rejected: Aurora (`ghcr.io/ublue-os/aurora`). It is Universal Blue's finished KDE distribution, with its own branding, apps and settings. Starting from it would mean removing much of what it ships.
+
+Note: since 2026-12-14, `kinoite-main` is built on top of the Fedora Remix preview images and no longer ships Firefox or the Fedora wallpapers (stated in the README of [ublue-os/main](https://github.com/ublue-os/main)). If that breaks something, the way out is to pin an older dated tag.
+
+### Nvidia edition with the `akmods` module (2026-12-19)
+
+Universal Blue stopped publishing `kinoite-nvidia` on 2026-11-07. Its recommendation is to start from `kinoite-main` and add the driver with its installer from [ublue-os/akmods](https://github.com/ublue-os/akmods). BlueBuild's `akmods` module does exactly that with `nvidia-driver: nvidia-open`. The image it pulls from, `ghcr.io/ublue-os/akmods-nvidia-open:main-45`, exists.
+
+`nvidia-open` (open kernel modules) is chosen because Nvidia recommends it from the RTX 20 series on, and it is the only driver that supports the RTX 50 series. It supports GeForce RTX 20 series and newer, and GTX 16 series. Older cards do not work with this edition.
+
+Both recipes share everything else through `recipes/common/`. Separating the shared modules keeps the two editions from drifting apart.
+
+Rejected: `ghcr.io/blue-build/base-images/fedora-kinoite-nvidia-open`, which already ships the driver. It works, but it is not from Universal Blue and signs the kernel modules with a different key.
+
+## Apps
+
+### Flatpak for user apps, RPM only for what touches the system (2026-12-19)
+
+Flatpak apps update on their own, without rebuilding the image, and cannot break the base system. They are installed with the `default-flatpaks` module (v2) on first boot, for all users (`system` scope). If someone removes one, it comes back on the next boot; `bluebuild-flatpak-manager` prevents that.
+
+| App | Format | Why |
+| --- | --- | --- |
+| Firefox (`org.mozilla.firefox`) | Flatpak | Web browser. The base image dropped it on 2026-12-14, and Mozilla publishes it on Flathub |
+| Steam (`com.valvesoftware.Steam`) | Flatpak | Windows games with Proton. The Flatpak avoids adding the RPM Fusion repository to the image |
+| Bottles (`com.usebottles.bottles`) | Flatpak | Windows programs with Wine. Flatpak is the only install method its developers maintain |
+| Flatseal (`com.github.tchx84.Flatseal`) | Flatpak | Adjust each Flatpak's permissions, for example to give Bottles access to another disk |
+| ProtonPlus (`com.vysp3r.ProtonPlus`) | Flatpak | Install Proton and Wine builds that Steam and Bottles do not ship, such as Proton-GE, which fixes many games |
+| Waydroid | RPM | Needs the kernel binder module, LXC and a system service; it cannot be a Flatpak |
+| Distrobox | RPM | Ubuntu and Fedora containers for the .deb and .rpm files of phase 3. If the base already ships it, the line changes nothing |
+
+Discover (the KDE app store) is already in the base image and is the way to install more apps from Flathub.
+
+To be tested: game controllers with the Steam Flatpak need udev rules. Fedora ships them in `steam-devices`, which is in RPM Fusion. If a controller does not work, they will be added in a later phase.
+
+## Theme
+
+### Own global theme on top of Breeze (2026-12-19)
+
+The MedleyOS theme reuses the widget style, window decorations, icons (Breeze Dark) and cursor (Breeze) that Plasma already ships, and adds its own color scheme, panel and wallpaper on top. That way there are no icons or cursors to maintain, which is a lot of work, and everything stays as customizable as in any Plasma desktop.
+
+Colors (`MedleyOSDark` scheme):
+
+| Use | Color |
+| --- | --- |
+| Window background | `#1c2128` |
+| View and list background | `#15191e` |
+| Accent and selection | `#1fa89a` (teal) |
+| Second accent | `#e5a83b` (amber) |
+| Text | `#e6e8eb` |
+
+A dark theme with a teal accent is easy to tell apart from Breeze (blue) and does not look like Windows or FlowOS.
+
+### Panel: a single floating panel at the bottom (2026-12-19)
+
+From left to right: application menu with the logo, icons-only task manager with Firefox, Dolphin, Steam, Bottles, Discover and Konsole pinned, system tray, clock and show desktop button. Anyone coming from Windows or Plasma knows this layout, and the icons-only task manager leaves room when many apps from the three worlds are open. On ultrawide monitors the panel is no wider than a 21:9 screen.
+
+It is in `contents/layouts/org.kde.plasma.desktop-layout.js` inside the theme.
+
+### Wallpaper generated by code (2026-12-19)
+
+A hexagon mosaic with a gradient from blue-gray to dark green and a few accent tiles. `tools/generate_wallpaper.py` generates it with Pillow and a fixed seed, at 3840x2160, 2560x1440 and 1920x1080. The images are committed because the image build does not run the script.
+
+### How the theme reaches new users (2026-12-19)
+
+At build time, `files/scripts/apply-theme-defaults.py` writes the theme values to `/etc/xdg` (and to Fedora's defaults folder, if it exists) with `kwriteconfig6`. Whole files are not replaced, to keep what the base image already sets. Plasma reads the panel layout from the global theme named in `LookAndFeelPackage`.
+
+Risk: not tested on a real Plasma session yet. If a new user does not get the theme in the virtual machine, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop` at first login.
+
+## Anti-cheat
+
+### Easy Anti-Cheat Linux v2 requirements out of the box (2026-12-19)
+
+A phase 1 requirement. Checked on 2026-12-19 in [Epic's announcement](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) and in the [Fortnite on Linux](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta) post: kernel and modules signed with well-known keys, every MOK well-known, Secure Boot, TPM 2.0, measured boot, IOMMU without passthrough, lockdown in integrity mode, kexec disabled and BPF LSM. Universal Blue and Fedora are on Epic's key list.
+
+What MedleyOS does:
+
+- Kernel: the Fedora kernel shipped by `kinoite-main`, signed by Fedora. Nvidia driver: the Universal Blue one (`akmods` module), signed with the "Universal Blue, ublue kernel" key. The key the ISO enrolls by default (Bazzite's) and the one in `ublue-os/akmods` are the same certificate (SHA-256 `4E:5C:68:47:…:70:D1`). MedleyOS does not build its own kernel or add its own kernel modules.
+- Kernel arguments in `/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml`: `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`. They are the ones Bazzite sets with `ujust check-anticheat --set-kargs`, including `intel_iommu=on` on AMD, because EAC looks for it on the command line.
+- No `lsm=` argument: it replaces the kernel's whole LSM list, and Bazzite does not touch it either unless bpf is missing. The virtual machine test checks that `/sys/kernel/security/lsm` includes `bpf`.
+- `medleyos-check-anticheat` checks all of the above. It is adapted from Bazzite's `ujust check-anticheat` (Apache License 2.0), without depending on `ujust`.
+- Epic Games Launcher: Epic publishes an official AppImage for Fedora 43 or later. It is not shipped in the image because it is proprietary software and its license does not allow redistribution; a menu entry downloads it from Epic.
+
+Accepted risk: Bazzite makes these arguments opt-in, and MedleyOS sets them by default. In the Nvidia edition, with Secure Boot disabled, the kernel does not trust MOKs and lockdown prevents loading the Nvidia driver: the computer boots with no picture. The README asks users to enable Secure Boot before installing and explains how to remove `lockdown=integrity` from GRUB if that happens. The standard edition does not have this problem, because it has no modules outside the Fedora kernel. Lockdown also disables hibernation and undervolting tools.
+
+If the risk turns out to be too high, the alternative is Bazzite's approach: remove the `kargs.d` file and provide a command that adds the arguments with `rpm-ostree kargs`.
+
+## License
+
+### Apache License 2.0 for everything in the repository (2026-12-19)
+
+It is the license of the BlueBuild template the repository started from (the `LICENSE` file is the unmodified Apache License, Version 2.0). It also covers the theme, the logo and the wallpaper, so that a small project does not mix licenses.
+
+### Windows and paid software are the user's responsibility (2026-12-19)
+
+The image contains no Windows components and no paid software. Windows licenses (for WinBoat), games and any paid program are each user's responsibility, and the README and CONTRIBUTING.md say so.
+
+## Project
+
+### Everything in the repository in English, with README.es.md (2026-12-19)
+
+MedleyOS is meant for anyone, not for one computer. Documentation, comments, docs file names and commit messages are in English. `README.es.md` is a Spanish translation of the README and must be kept in sync with it. Documentation is written for any computer; it does not describe the maintainers' own hardware.
+
+The original Spanish task file (`docs/encargo-inicial.md`) was removed from the repository because it described a specific computer; its rules are summarized in `CLAUDE.md` and in this file.
+
+## Build
+
+### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
+
+The template used v1.13; the latest release on 2026-12-19 is v1.14.2. `v1.14` receives fixes within that version.
