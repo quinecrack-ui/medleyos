@@ -4,7 +4,7 @@ Cosas que bloquean o que solo puede hacer Joaquín. Al resolver una, bórrala de
 
 ## La clave de firma es todavía la de la plantilla (19-12-2026)
 
-El `cosign.pub` que hay en `main` es idéntico al de la plantilla de BlueBuild, es decir, la clave pública de BlueBuild y no la nuestra. Con ella, nadie podrá comprobar que las imágenes de MedleyOS las firmamos nosotros, y si `SIGNING_SECRET` contiene otra clave, la firma en `main` fallará o no coincidirá. Desde la sesión en la nube no puedo ver los secretos del repositorio para comprobar si `SIGNING_SECRET` existe.
+El `cosign.pub` que hay en `main` es idéntico al de la plantilla de BlueBuild, es decir, la clave pública de BlueBuild y no la nuestra. Con ella, nadie podrá comprobar que las imágenes de MedleyOS las firmamos nosotros, y si `SIGNING_SECRET` contiene otra clave, la firma en `main` fallará o no coincidirá. Además, el secreto `SIGNING_SECRET` no existe o está vacío: en el flujo de Actions del PR 2 (19-12-2026) la variable `COSIGN_PRIVATE_KEY` llega vacía y BlueBuild se detiene con "Unable to find private/public key pair" antes de compilar. Hasta que no estén la clave y el secreto, ninguna compilación puede terminar.
 
 Pasos, en tu equipo (la clave privada no sale nunca de él ni se pega en el chat):
 
