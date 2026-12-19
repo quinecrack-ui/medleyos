@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-v1.json
+# Apps Flatpak que se instalan en el primer arranque (y se reponen en cada
+# arranque si alguien las borra). Ámbito "system": las comparten todos los
+# usuarios y no se duplican en cada /home.
+type: default-flatpaks
+configurations:
+  - scope: system
+    notify: true
+    install:
+      # Navegador. La base ya no trae Firefox desde el 14-12-2026.
+      - org.mozilla.firefox
+      # Juegos de Windows con Proton.
+      - com.valvesoftware.Steam
+      # Programas de Windows con Wine, cada uno en su "botella".
+      - com.usebottles.bottles
+      # Permisos de cada Flatpak (acceso a carpetas, dispositivos).
+      - com.github.tchx84.Flatseal
+      # Versiones extra de Proton y Wine (Proton-GE y otras) para Steam
+      # y Bottles, sin tocar la terminal.
+      - com.vysp3r.ProtonPlus

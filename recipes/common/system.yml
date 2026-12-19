@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Módulos comunes a las dos variantes: archivos propios, paquetes RPM,
+# identidad del sistema y tema por defecto.
+modules:
+  # Copia files/system/* a la raíz de la imagen: logo, tema global de Plasma,
+  # esquema de colores y fondo de pantalla.
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # Paquetes RPM. Solo va aquí lo que no puede ser Flatpak porque necesita
+  # integrarse con el sistema (kernel, servicios, contenedores).
+  - type: dnf
+    install:
+      packages:
+        # Android en contenedor LXC. Se configura en la fase 2.
+        - waydroid
+        # Contenedores de otras distribuciones (fase 3: .deb y .rpm).
+        - distrobox
+
+  # Identidad del sistema en /etc/os-release. ID se queda en "fedora"
+  # (ver docs/decisiones.md): cambiarlo rompe COPR y herramientas de Fedora.
+  - type: os-release
+    properties:
+      NAME: MedleyOS
+      PRETTY_NAME: MedleyOS (Fedora 45, KDE Plasma)
+      VARIANT: KDE Plasma
+      VARIANT_ID: medleyos
+      LOGO: medleyos-logo
+      DEFAULT_HOSTNAME: medleyos
+
+  # Aplica el tema MedleyOS como valor por defecto para usuarios nuevos.
+  - type: script
+    scripts:
+      - apply-theme-defaults.py
