@@ -120,7 +120,27 @@ La ISO se guarda en la carpeta actual. Ocupa varios GB y tarda un rato. El insta
 
 El driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. La ISO deja esa clave preparada para inscribirla como MOK (Machine Owner Key). En el primer arranque después de instalar aparece una pantalla azul de MokManager: elige "Enroll MOK" y escribe la contraseña `universalblue`. La clave de Universal Blue es una de las que Epic acepta para Easy Anti-Cheat. La edición general usa el kernel de Fedora sin módulos añadidos y no necesita esta clave.
 
-Importante para la edición Nvidia: MedleyOS arranca con `lockdown=integrity` (lo exige Easy Anti-Cheat). Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no tiene en cuenta las MOK inscritas. Si Secure Boot está desactivado, o la clave no se inscribió, el driver de Nvidia no se carga y te quedas sin imagen. Activa Secure Boot antes de instalar (ver [Ajustes del firmware](#ajustes-del-firmware)). Si te quedas sin imagen, abre el menú de GRUB, pulsa `e` sobre la entrada de MedleyOS, borra `lockdown=integrity` de la línea que empieza por `linux`, pulsa Ctrl+X y arregla Secure Boot desde ahí.
+Importante para la edición Nvidia: MedleyOS arranca con `lockdown=integrity` (lo exige Easy Anti-Cheat). Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no tiene en cuenta las MOK inscritas. Si Secure Boot está desactivado, o la clave no se inscribió, el driver de Nvidia no se carga y puedes quedarte con la pantalla en negro o sin sesión gráfica. Activa Secure Boot antes de instalar (ver [Ajustes del firmware](#ajustes-del-firmware)).
+
+Si te pasa, prueba esto en orden. Los tres primeros pasos no necesitan el menú de arranque.
+
+1. Activa Secure Boot en la configuración del firmware y reinicia. Es la causa más habitual, y basta con esto si la clave ya estaba inscrita.
+2. Si Secure Boot está activado pero la pantalla azul de MokManager no apareció, o la saltaste, la clave no está inscrita. Cambia a una consola de texto con Ctrl+Alt+F3 (la consola no necesita el driver de Nvidia), inicia sesión y vuelve a preparar la clave:
+
+    ```bash
+    sudo mokutil --import /etc/pki/akmods/certs/akmods-ublue.der
+    systemctl reboot
+    ```
+
+    `mokutil` pide una contraseña; usa `universalblue` o cualquiera que vayas a recordar. En el siguiente arranque aparece MokManager: elige "Enroll MOK" y escribe esa contraseña.
+3. Si no puedes usar Secure Boot, quita el parámetro de lockdown desde la consola de texto y reinicia. Los juegos con Easy Anti-Cheat Linux v2 no funcionarán hasta que lo vuelvas a poner con `--append=lockdown=integrity`:
+
+    ```bash
+    sudo rpm-ostree kargs --delete=lockdown=integrity
+    systemctl reboot
+    ```
+
+4. Si ni siquiera funciona la consola de texto, usa el menú de arranque. MedleyOS arranca con GRUB, que esconde su menú si el arranque anterior fue bien: mantén pulsada Mayúsculas, o pulsa Esc varias veces, justo después del logo del firmware para que aparezca. Elige la entrada de MedleyOS, pulsa `e`, borra `lockdown=integrity` de la línea que empieza por `linux` y pulsa Ctrl+X para arrancar una vez sin él. Después sigue el paso 2 o el 3.
 
 ## Probar en una máquina virtual
 

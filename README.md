@@ -118,7 +118,27 @@ The ISO is written to the current directory. It is several GB and takes a while.
 
 The Nvidia driver is a kernel module signed with the Universal Blue key, not the Fedora key. The ISO queues that key for enrollment as a MOK (Machine Owner Key). On the first boot after installing, a blue MokManager screen appears: choose "Enroll MOK" and enter the password `universalblue`. The Universal Blue key is one of the keys Epic accepts for Easy Anti-Cheat. The standard edition uses the Fedora kernel with no extra modules and does not need this key.
 
-Important for the Nvidia edition: MedleyOS boots with `lockdown=integrity` (required by Easy Anti-Cheat). Under lockdown, the kernel only loads modules signed with keys it trusts, and with Secure Boot disabled it ignores enrolled MOKs. If Secure Boot is off, or the key was not enrolled, the Nvidia driver will not load and you will get no picture. Enable Secure Boot before installing (see [Firmware settings](#firmware-settings)). If you end up without a picture, open the GRUB menu, press `e` on the MedleyOS entry, delete `lockdown=integrity` from the line starting with `linux`, press Ctrl+X, and fix Secure Boot from there.
+Important for the Nvidia edition: MedleyOS boots with `lockdown=integrity` (required by Easy Anti-Cheat). Under lockdown, the kernel only loads modules signed with keys it trusts, and with Secure Boot disabled it ignores enrolled MOKs. If Secure Boot is off, or the key was not enrolled, the Nvidia driver will not load and you may get a black screen or no graphical session. Enable Secure Boot before installing (see [Firmware settings](#firmware-settings)).
+
+If it happens, try these in order. The first three do not need the boot menu.
+
+1. Enable Secure Boot in the firmware setup and reboot. This is the most common cause and fixes it on its own if the key was already enrolled.
+2. If Secure Boot is on but the blue MokManager screen never appeared, or you skipped it, the key is not enrolled. Switch to a text console with Ctrl+Alt+F3 (the console does not need the Nvidia driver), log in, and queue the key again:
+
+    ```bash
+    sudo mokutil --import /etc/pki/akmods/certs/akmods-ublue.der
+    systemctl reboot
+    ```
+
+    `mokutil` asks for a password; use `universalblue`, or any password you will remember. On the next boot, MokManager appears: choose "Enroll MOK" and enter that password.
+3. If you cannot use Secure Boot, remove the lockdown argument from the text console and reboot. Games that use Easy Anti-Cheat Linux v2 will not work until you add it back with `--append=lockdown=integrity`:
+
+    ```bash
+    sudo rpm-ostree kargs --delete=lockdown=integrity
+    systemctl reboot
+    ```
+
+4. If not even the text console works, use the boot menu. MedleyOS boots with GRUB, which hides its menu when the previous boot succeeded: hold Shift, or press Esc repeatedly, right after the firmware logo to show it. Select the MedleyOS entry, press `e`, delete `lockdown=integrity` from the line starting with `linux`, and press Ctrl+X to boot once without it. Then follow step 2 or 3.
 
 ## Testing in a virtual machine
 
