@@ -92,7 +92,9 @@ A hexagon mosaic with a gradient from blue-gray to dark green and a few accent t
 
 At build time, `files/scripts/apply-theme-defaults.py` writes the theme values to `/etc/xdg` (and to Fedora's defaults folder, if it exists) with `kwriteconfig6`. Whole files are not replaced, to keep what the base image already sets. Plasma reads the panel layout from the global theme named in `LookAndFeelPackage`.
 
-Risk: not tested on a real Plasma session yet. If a new user does not get the theme in the virtual machine, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop` at first login.
+The script also sets `DefaultLightLookAndFeel` and `DefaultDarkLookAndFeel` to the MedleyOS theme and `AutomaticLookAndFeel=false`, and makes every file it writes world-readable (2026-12-19). The first test in a virtual machine showed two problems. Plasma's automatic light/dark switcher applied Fedora's dark global theme before the first login finished, so new users got Fedora's panel and wallpaper. And KConfig creates new files readable only by root, so users could not read some of the defaults.
+
+If a new user still does not get the theme, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout` at first login.
 
 ## Anti-cheat
 
