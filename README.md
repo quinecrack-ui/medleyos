@@ -27,6 +27,8 @@ La herramienta que construye la imagen es [BlueBuild](https://blue-build.org). L
 | `recipes/common/flatpaks.yml` | Apps Flatpak que se instalan en el primer arranque |
 | `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y deja el tema MedleyOS como predeterminado |
+| `files/system/usr/lib/bootc/kargs.d/` | Parámetros del kernel que pide Easy Anti-Cheat Linux v2 |
+| `files/system/usr/bin/medleyos-*` | Órdenes propias: comprobar los requisitos de antitrampas e instalar el Epic Games Launcher |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos variantes |
 | `cosign.pub` | Clave pública para comprobar la firma de las imágenes |
@@ -36,6 +38,7 @@ La base es `ghcr.io/ublue-os/kinoite-main:45`, de Universal Blue: Fedora Kinoite
 - Waydroid y Distrobox como paquetes RPM, porque necesitan integrarse con el kernel y con los contenedores del sistema.
 - Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque. En [docs/decisiones.md](docs/decisiones.md) está por qué cada uno.
 - La identidad del sistema en `/etc/os-release` y el logo.
+- Los parámetros del kernel que exige Easy Anti-Cheat Linux v2 y las órdenes para comprobar el equipo e instalar el Epic Games Launcher (sección [Juegos con antitrampas](#juegos-con-antitrampas-easy-anti-cheat)).
 - El tema global de Plasma "MedleyOS": esquema de colores propio, iconos y cursor Breeze, panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
 
 ### El tema
@@ -111,7 +114,9 @@ sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos-nvidia.iso \
 
 La ISO aparece en la carpeta desde la que ejecutas el comando. Pesa varios GB y tarda un rato. El instalador es Anaconda: pide usuario y contraseña antes de instalar.
 
-Sobre `--secure-boot-url`: el driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. Si tu placa tiene el arranque seguro (Secure Boot) activado, la primera vez que arranques el sistema instalado aparecerá una pantalla azul de MOK pidiendo registrar esa clave; la contraseña es `universalblue`. Si Secure Boot está desactivado, esa pantalla no sale y no hace falta nada. La variante general usa el kernel de Fedora sin módulos extra y arranca con Secure Boot sin registrar nada.
+Sobre `--secure-boot-url`: el driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. La ISO deja preparada la inscripción de esa clave como MOK (Machine Owner Key): la primera vez que arranques el sistema instalado aparecerá una pantalla azul de MokManager; elige "Enroll MOK" y escribe la contraseña `universalblue`. La clave de esa URL es la misma que la ISO usa por defecto (comprobado el 19-12-2026: las dos son "Universal Blue, ublue kernel"), y Universal Blue está en la lista de claves que Epic reconoce. La variante general usa el kernel de Fedora sin módulos extra y no necesita esa clave.
+
+Importante para la variante Nvidia: MedleyOS arranca con `lockdown=integrity` para cumplir los requisitos de Easy Anti-Cheat. Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no confía en las MOK. Por tanto, si Secure Boot está desactivado o no registraste la clave, el driver de Nvidia no carga y no habrá imagen en pantalla. Activa Secure Boot antes de instalar (sección [Juegos con antitrampas](#juegos-con-antitrampas-easy-anti-cheat)). Si aun así te quedas sin imagen, en el menú de GRUB pulsa `e` sobre la entrada de MedleyOS, borra `lockdown=integrity` de la línea que empieza por `linux`, pulsa Ctrl+X, y arregla Secure Boot desde ahí.
 
 ## Probar en una máquina virtual
 
@@ -209,13 +214,58 @@ sudo bootc switch --enforce-container-sigpolicy ghcr.io/quinecrack-ui/medleyos:l
 systemctl reboot
 ```
 
+## Juegos con antitrampas (Easy Anti-Cheat)
+
+Desde el 2 de diciembre de 2026, Easy Anti-Cheat tiene una versión para Linux (EAC Linux v2) con la que Fortnite funciona en beta, a través del Epic Games Launcher y Proton. No usa un módulo del kernel; a cambio, exige que el sistema arranque de una forma comprobable. Los requisitos, según el [anuncio de Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2):
+
+| Requisito | Quién lo pone |
+| --- | --- |
+| Kernel y módulos firmados con claves que Epic reconoce (también el driver de Nvidia) | MedleyOS: kernel de Fedora y driver de Universal Blue, las dos en la lista de Epic |
+| Todas las MOK inscritas en el firmware deben ser conocidas | Tú: no inscribas claves propias (ver abajo) |
+| Secure Boot activado, arrancando solo con claves conocidas | Tú, en la BIOS |
+| TPM 2.0 activado | Tú, en la BIOS (fTPM en AMD) |
+| Arranque medido | MedleyOS: GRUB lo hace por defecto |
+| IOMMU activado en la BIOS, y en el kernel sin modo de paso | Tú en la BIOS; MedleyOS pone `iommu.passthrough=0` e `intel_iommu=on` |
+| Lockdown del kernel en modo integrity | MedleyOS: `lockdown=integrity` |
+| kexec desactivado | MedleyOS: `sysctl.kernel.kexec_load_disabled=1` |
+| LSM de BPF activo | Kernel de Fedora (compruébalo con la orden de abajo) |
+
+Los parámetros del kernel están en `files/system/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml` y son los mismos que usa Bazzite. Tienen un coste: `lockdown=integrity` desactiva la hibernación y bloquea herramientas que escriben en `/dev/mem` o en registros de la CPU, como las de undervolt y algunos controles de ventiladores.
+
+Para comprobar el equipo, abre "Comprobar requisitos de antitrampas" en el menú, o ejecuta:
+
+```bash
+sudo medleyos-check-anticheat
+```
+
+Para instalar el Epic Games Launcher, abre "Instalar Epic Games Launcher" en el menú. Descarga la AppImage oficial desde [launcher.epicgames.com](https://launcher.epicgames.com/) a `~/Applications` y la añade al menú. No viene dentro de la imagen porque es software propietario de Epic.
+
+Fortnite en Linux no admite torneos: Epic dice que los torneos tienen requisitos de integridad especiales que todavía no cumple ningún Linux.
+
+### Qué activar en la BIOS de la ASRock A520M-HVS
+
+Entra en la BIOS pulsando F2 o Supr al encender. Los nombres de los menús pueden cambiar un poco según la versión de la BIOS; estos son los de las placas ASRock AM4 según las [preguntas frecuentes de ASRock](https://www.asrock.com/support/faq.asp?k=key+bios). Si un menú no coincide, busca el nombre de la opción.
+
+1. CSM desactivado: Boot > CSM > Disabled. Todos tus sistemas tienen que arrancar en modo UEFI. Ubuntu y Windows 10/11 instalados en discos GPT ya lo hacen; compruébalo antes en Windows con `msinfo32` ("Modo de BIOS: UEFI") y en Ubuntu con `ls /sys/firmware/efi`.
+2. TPM 2.0 (fTPM): Advanced > CPU Configuration > AMD fTPM switch > AMD CPU fTPM. Si existe Advanced > Trusted Computing > Security Device Support, ponlo en Enabled.
+3. IOMMU: Advanced > AMD CBS > NBIO Common Options > IOMMU > Enabled. En algunas versiones está en Advanced > AMD CBS > IOMMU. Activa también Advanced > CPU Configuration > SVM Mode.
+4. Secure Boot: Security > Secure Boot. Si "Secure Boot Mode" está en Custom y no hay claves, entra en Key Management > Install default Secure Boot keys. Después pon Secure Boot en Enabled. Guarda con F10 y comprueba al volver que el estado dice "Active".
+
+Las claves por defecto incluyen las de Microsoft, que firman el cargador (shim) de Ubuntu, Fedora y MedleyOS, y el de Windows. Los tres sistemas siguen arrancando.
+
+Ojo con Ubuntu: la lista de MOK es del firmware y la comparten todos los sistemas del PC. Si Ubuntu usa el driver de Nvidia compilado con DKMS, al activar Secure Boot te pedirá inscribir una MOK propia de tu equipo. Esa clave no está en la lista de Epic y hará que EAC falle también en MedleyOS. Antes de activar Secure Boot, mira en Ubuntu qué paquete de Nvidia usas (`dpkg -l | grep -E "linux-modules-nvidia|nvidia-dkms"`): con `linux-modules-nvidia-*`, que firma Canonical, no hace falta MOK; con `nvidia-dkms-*`, cambia a la versión firmada desde "Software y actualizaciones" > "Controladores adicionales" antes de seguir. `medleyos-check-anticheat` lista las MOK que Epic no reconoce.
+
+### Juegos cuyo antitrampas no funciona en Linux
+
+Los antitrampas que dependen de un driver de kernel de Windows no tienen vía en Linux, y MedleyOS no va a intentar esquivarlos: solo los habilita el estudio de cada juego. Son, entre otros, Riot Vanguard (Valorant), Ricochet (Call of Duty), FACEIT y EA Javelin. Para esos juegos, la fase 2 añadirá un aviso basado en el rastreador [Are We Anti-Cheat Yet](https://areweanticheatyet.com/) y una opción de "reiniciar en Windows".
+
 ## Qué funciona y qué no
 
-- Juegos de Windows: Steam con Proton. Los juegos con antitrampas a nivel de kernel (Fortnite, Valorant y similares) no funcionan en Linux por decisión de sus desarrolladores, y MedleyOS no puede cambiar eso.
+- Juegos de Windows: Steam con Proton. Fortnite y otros juegos con Easy Anti-Cheat Linux v2: ver la sección anterior.
 - Programas de Windows: Bottles. Para lo que Wine no aguante, WinBoat llegará en la fase 2.
 - Android: Waydroid está instalado, pero se configura en la fase 2. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que en AMD o Intel.
 - Mac: fuera de la primera versión.
 
 ## Licencias
 
-El código y los archivos propios de este repositorio (recetas, scripts, tema, logo y fondo) están bajo la licencia Apache 2.0, la misma de la plantilla de BlueBuild de la que parte. Cada componente instalado conserva su propia licencia. La imagen no incluye nada de Windows ni programas de pago: cada usuario pone su propia licencia de Windows si usa WinBoat.
+El código y los archivos propios de este repositorio (recetas, scripts, tema, logo y fondo) están bajo la licencia Apache 2.0, la misma de la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` está adaptado de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también Apache 2.0. Cada componente instalado conserva su propia licencia. La imagen no incluye nada de Windows ni programas de pago: cada usuario pone su propia licencia de Windows si usa WinBoat.
