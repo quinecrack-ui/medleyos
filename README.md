@@ -1,43 +1,223 @@
-# BlueBuild Template &nbsp; [![bluebuild build badge](https://github.com/blue-build/template/actions/workflows/build.yml/badge.svg)](https://github.com/blue-build/template/actions/workflows/build.yml)
+# MedleyOS
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
+*NotSoAmbitiOS*
 
-After setup, it is recommended you update this README to describe your custom image.
+MedleyOS es un sistema operativo libre basado en Fedora Atomic con KDE Plasma 6 en Wayland. La idea es que en un mismo escritorio se abran apps de Linux, de Windows y de Android, cada una en su ventana. Para Windows usa Steam con Proton, Bottles (Wine) y, más adelante, WinBoat; para Android, Waydroid; para Linux, Flatpak con Flathub.
 
-## Installation
+Las decisiones tomadas hasta ahora y su motivo están en [docs/decisiones.md](docs/decisiones.md), y las fases del proyecto en [docs/hoja-de-ruta.md](docs/hoja-de-ruta.md).
 
-> [!WARNING]  
-> [This is an experimental feature](https://www.fedoraproject.org/wiki/Changes/OstreeNativeContainerStable), try at your own discretion.
+Hay dos variantes de la imagen:
 
-To rebase an existing atomic Fedora installation to the latest build:
+| Imagen | Para qué equipos |
+| --- | --- |
+| `ghcr.io/TU_USUARIO/medleyos` | Gráficos AMD o Intel, y máquinas virtuales |
+| `ghcr.io/TU_USUARIO/medleyos-nvidia` | Tarjetas Nvidia RTX 20 o posteriores y GTX 16 (driver `nvidia-open`) |
 
-- First rebase to the unsigned image, to get the proper signing keys and policies installed:
-  ```
-  bootc switch ghcr.io/blue-build/template:latest
-  ```
-- Reboot to complete the rebase:
-  ```
-  systemctl reboot
-  ```
-- Then rebase to the signed image, like so:
-  ```
-  bootc switch --enforce-container-sigpolicy ghcr.io/blue-build/template:latest
-  ```
-- Reboot again to complete the installation
-  ```
-  systemctl reboot
-  ```
+En todo este documento, `TU_USUARIO` es el nombre de la cuenta u organización de GitHub dueña del repositorio, en minúsculas.
 
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
+## Cómo está hecho
 
-## ISO
+El sistema no se instala paquete a paquete como un Linux clásico. Es una imagen de contenedor que GitHub Actions compila entera cada día, y el equipo descarga y arranca la imagen completa. Por eso una actualización no puede quedarse a medias y siempre se puede volver a la versión anterior.
 
-If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). These ISOs cannot unfortunately be distributed on GitHub for free due to large sizes, so for public projects something else has to be used for hosting.
+La herramienta que construye la imagen es [BlueBuild](https://blue-build.org). Lee una receta en YAML y la convierte en un Containerfile. Las piezas del repositorio son estas:
 
-## Verification
+| Ruta | Qué contiene |
+| --- | --- |
+| `recipes/recipe.yml` | Receta de la variante general: imagen base y lista de módulos |
+| `recipes/recipe-nvidia.yml` | Receta de la variante Nvidia: lo mismo más el driver |
+| `recipes/common/system.yml` | Módulos comunes: archivos, paquetes RPM, `os-release` y tema |
+| `recipes/common/flatpaks.yml` | Apps Flatpak que se instalan en el primer arranque |
+| `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
+| `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y deja el tema MedleyOS como predeterminado |
+| `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
+| `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos variantes |
+| `cosign.pub` | Clave pública para comprobar la firma de las imágenes |
 
-These images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign). You can verify the signature by downloading the `cosign.pub` file from this repo and running the following command:
+La base es `ghcr.io/ublue-os/kinoite-main:45`, de Universal Blue: Fedora Kinoite 45 (KDE Plasma 6.8) con códecs y algunos ajustes. Sobre ella la receta añade:
+
+- Waydroid y Distrobox como paquetes RPM, porque necesitan integrarse con el kernel y con los contenedores del sistema.
+- Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque. En [docs/decisiones.md](docs/decisiones.md) está por qué cada uno.
+- La identidad del sistema en `/etc/os-release` y el logo.
+- El tema global de Plasma "MedleyOS": esquema de colores propio, iconos y cursor Breeze, panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
+
+### El tema
+
+El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`:
+
+- `contents/defaults` dice qué colores, iconos, cursor y decoración de ventanas usa.
+- `contents/layouts/org.kde.plasma.desktop-layout.js` crea el panel y pone el fondo la primera vez que un usuario inicia sesión.
+
+El esquema de colores está en `files/system/usr/share/color-schemes/MedleyOSDark.colors` y el fondo en `files/system/usr/share/wallpapers/MedleyOS/`. Al compilar, `files/scripts/apply-theme-defaults.py` escribe esos valores en `/etc/xdg`, que es donde KDE busca la configuración del sistema. Un usuario nuevo los hereda; si los cambia, lo suyo se guarda en `~/.config` y tiene prioridad.
+
+Para cambiar el fondo, edita los parámetros del principio de `tools/generate_wallpaper.py` (semilla, colores, tamaño de los hexágonos) y ejecútalo desde la raíz del repositorio:
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/blue-build/template
+sudo apt install python3-pil
+python3 tools/generate_wallpaper.py
 ```
+
+Después haz commit de las imágenes que genera. La compilación de la imagen no ejecuta el script.
+
+## Compilar
+
+No hace falta compilar en tu equipo. Cada push a una rama y cada pull request lanzan el flujo `bluebuild` en GitHub Actions, que compila las dos variantes. Además se compila todos los días a las 06:00 UTC para recoger las actualizaciones de Fedora y de Universal Blue.
+
+- En un pull request, la imagen se compila para comprobar que no hay errores y se publica con una etiqueta del PR.
+- En `main`, las imágenes se firman con cosign y se publican en `ghcr.io/TU_USUARIO/medleyos` y `ghcr.io/TU_USUARIO/medleyos-nvidia`.
+
+El resultado se ve en la pestaña Actions del repositorio. Si un paso falla, el registro de ese paso dice qué módulo falló y por qué.
+
+Para comprobar la receta antes de subir nada:
+
+```bash
+cargo install blue-build --locked
+bluebuild validate recipes/recipe.yml
+bluebuild validate recipes/recipe-nvidia.yml
+```
+
+### La firma de las imágenes
+
+Las imágenes se firman con [cosign](https://github.com/sigstore/cosign). La clave privada vive solo en el secreto `SIGNING_SECRET` del repositorio y en tu equipo; la pública es `cosign.pub`, en la raíz. Nunca subas la clave privada (`cosign.key`): el `.gitignore` ya la excluye.
+
+Para comprobar a mano que una imagen publicada está firmada con nuestra clave:
+
+```bash
+cosign verify --key cosign.pub ghcr.io/TU_USUARIO/medleyos
+```
+
+## Generar la ISO
+
+La ISO se genera en tu Ubuntu a partir de la imagen ya publicada en GitHub. Necesitas Podman (o Docker) y la herramienta `bluebuild`:
+
+```bash
+sudo apt install podman cargo
+cargo install blue-build --locked
+```
+
+Para que la imagen se pueda descargar sin credenciales, el paquete tiene que ser público: en GitHub, Packages > medleyos > Package settings > Change visibility > Public. Repite con `medleyos-nvidia`.
+
+Variante general (la que usarás en la máquina virtual):
+
+```bash
+sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos.iso \
+  image ghcr.io/TU_USUARIO/medleyos:latest
+```
+
+Variante Nvidia (la de tu PC con la RTX 4060 Ti):
+
+```bash
+sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos-nvidia.iso \
+  --secure-boot-url https://github.com/ublue-os/akmods/raw/main/certs/public_key.der \
+  image ghcr.io/TU_USUARIO/medleyos-nvidia:latest
+```
+
+La ISO aparece en la carpeta desde la que ejecutas el comando. Pesa varios GB y tarda un rato. El instalador es Anaconda: pide usuario y contraseña antes de instalar.
+
+Sobre `--secure-boot-url`: el driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. Si tu placa tiene el arranque seguro (Secure Boot) activado, la primera vez que arranques el sistema instalado aparecerá una pantalla azul de MOK pidiendo registrar esa clave; la contraseña es `universalblue`. Si Secure Boot está desactivado, esa pantalla no sale y no hace falta nada. La variante general usa el kernel de Fedora sin módulos extra y arranca con Secure Boot sin registrar nada.
+
+## Probar en una máquina virtual
+
+Todas las pruebas se hacen primero en una máquina virtual en tu Ubuntu. Recomiendo virt-manager porque deja elegir el firmware UEFI, que es como arrancará el PC de verdad.
+
+```bash
+sudo apt install virt-manager
+sudo usermod -aG libvirt "$USER"   # cierra sesión y vuelve a entrar
+```
+
+1. En virt-manager, Archivo > Nueva máquina virtual > Medio de instalación local, y elige `medleyos.iso`. Si no detecta el sistema, escribe "Fedora 45" (o el Fedora más reciente de la lista).
+2. Memoria: 8 GB. CPU: 4. Disco: 64 GB.
+3. Marca "Personalizar la configuración antes de instalar". En Vista general, Firmware: elige la opción UEFI (`OVMF_CODE_4M.fd` o similar, sin "secboot" para empezar). En Vídeo, modelo Virtio.
+4. Inicia la instalación, elige el disco virtual, crea tu usuario y reinicia.
+
+En la máquina virtual no hay aceleración 3D, así que Steam y Waydroid van lentos o no arrancan del todo. Lo que importa en esta fase es que el sistema arranque, que el tema se vea bien y que las apps estén instaladas. La lista de lo que hay que comprobar está en [docs/comprobaciones-vm.md](docs/comprobaciones-vm.md).
+
+## Instalar en el disco duro sin tocar la EFI del NVMe
+
+Tu PC tiene tres discos y la partición EFI del NVMe la comparten Ubuntu y Windows. MedleyOS no debe escribir en ella. La forma de conseguirlo es que el instalador solo vea como destino el disco duro de 1 TB, cree allí su propia partición EFI, y que arranques MedleyOS desde el menú de arranque de la placa (F11 en las placas ASRock).
+
+Antes de instalar, desde Ubuntu:
+
+1. Haz una copia de la partición EFI del NVMe y anota su estado, para poder comprobar después que no ha cambiado:
+
+    ```bash
+    sudo tar -czf ~/efi-nvme-copia.tar.gz -C /boot/efi .
+    sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-nvme-antes.txt
+    ```
+
+2. Identifica el disco duro por tamaño y modelo, para no confundirlo en el instalador:
+
+    ```bash
+    lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL
+    ```
+
+    El disco duro es el de 1 TB que tiene una partición NTFS con la etiqueta `Datos`. El NVMe aparece como `nvme0n1`.
+
+3. Si quieres el máximo de seguridad, desconecta físicamente el SSD de Windows (cable SATA) mientras instalas. El NVMe es más incómodo de quitar; con seleccionar bien el disco basta.
+
+Durante la instalación, en Anaconda:
+
+1. En "Destino de la instalación", marca solo el disco duro de 1 TB. Desmarca el NVMe y el SSD si aparecen marcados.
+2. Elige que el instalador reclame el espacio y borra la partición `Datos` (está vacía). Con particionado automático, Anaconda crea en ese mismo disco su propia partición EFI, `/boot` y la partición del sistema.
+3. Si el instalador muestra "Resumen del disco completo y gestor de arranque", comprueba que el dispositivo de arranque es el disco duro y no el NVMe.
+4. Antes de pulsar "Comenzar la instalación", revisa el resumen: todas las particiones nuevas tienen que estar en el disco duro (`sda` o `sdb`, nunca `nvme0n1`).
+
+El instalador también añade una entrada de arranque en la memoria de la placa (la NVRAM de UEFI). Eso no escribe en la partición EFI del NVMe. Puede cambiar el orden de arranque; si después la placa arranca MedleyOS por defecto, en la BIOS (F2) vuelve a poner Ubuntu primero en "Boot Option Priorities".
+
+Después de instalar, arranca Ubuntu y comprueba que la EFI del NVMe está igual:
+
+```bash
+sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-nvme-despues.txt
+diff ~/efi-nvme-antes.txt ~/efi-nvme-despues.txt && echo "La EFI del NVMe no ha cambiado"
+```
+
+Para arrancar MedleyOS, pulsa F11 al encender y elige el disco duro.
+
+## Actualizar y volver a la versión anterior
+
+Comprobar qué versión está en uso y cuál hay preparada:
+
+```bash
+sudo bootc status
+```
+
+Actualizar a la última imagen publicada (se aplica al reiniciar):
+
+```bash
+sudo bootc upgrade
+systemctl reboot
+```
+
+El sistema guarda la versión anterior. Si una actualización da problemas, puedes elegirla en el menú de GRUB al arrancar, o dejarla como predeterminada:
+
+```bash
+sudo bootc rollback
+systemctl reboot
+```
+
+Para quedarte en una compilación concreta, cambia a su etiqueta. Las etiquetas disponibles están en la página del paquete en GitHub (Packages > medleyos):
+
+```bash
+sudo bootc switch ghcr.io/TU_USUARIO/medleyos:ETIQUETA
+```
+
+Para pasar de la variante general a la de Nvidia, o al revés, se usa el mismo comando con la otra imagen.
+
+Si instalaste desde una ISO generada antes de tener la firma, o cambias de imagen a mano, la primera vez el cambio se hace sin exigir firma, y después ya con ella:
+
+```bash
+sudo bootc switch ghcr.io/TU_USUARIO/medleyos:latest
+systemctl reboot
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/TU_USUARIO/medleyos:latest
+systemctl reboot
+```
+
+## Qué funciona y qué no
+
+- Juegos de Windows: Steam con Proton. Los juegos con antitrampas a nivel de kernel (Fortnite, Valorant y similares) no funcionan en Linux por decisión de sus desarrolladores, y MedleyOS no puede cambiar eso.
+- Programas de Windows: Bottles. Para lo que Wine no aguante, WinBoat llegará en la fase 2.
+- Android: Waydroid está instalado, pero se configura en la fase 2. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que en AMD o Intel.
+- Mac: fuera de la primera versión.
+
+## Licencias
+
+El código y los archivos propios de este repositorio (recetas, scripts, tema, logo y fondo) están bajo la licencia Apache 2.0, la misma de la plantilla de BlueBuild de la que parte. Cada componente instalado conserva su propia licencia. La imagen no incluye nada de Windows ni programas de pago: cada usuario pone su propia licencia de Windows si usa WinBoat.
