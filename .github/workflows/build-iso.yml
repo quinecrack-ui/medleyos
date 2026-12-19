@@ -99,8 +99,24 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SF_KEY" > ~/.ssh/sourceforge
           chmod 600 ~/.ssh/sourceforge
-          ssh-keyscan -t ed25519,rsa frs.sourceforge.net >> ~/.ssh/known_hosts
-          rsync -av --partial -e "ssh -i ~/.ssh/sourceforge" \
+          # Learn the host key on a first connection (frs only allows file
+          # transfers, so the command itself fails), then check it against the
+          # ED25519 fingerprint SourceForge publishes on its "SSH Key
+          # Fingerprints" documentation page before sending anything.
+          # ssh-keyscan is not used: frs.sourceforge.net closes those connections.
+          SSH="ssh -i $HOME/.ssh/sourceforge -o IdentitiesOnly=yes -o HostKeyAlgorithms=ssh-ed25519"
+          for attempt in 1 2 3; do
+            $SSH -o StrictHostKeyChecking=accept-new "$SF_USER@frs.sourceforge.net" true || true
+            grep -q frs.sourceforge.net ~/.ssh/known_hosts 2>/dev/null && break
+            sleep $((attempt * 10))
+          done
+          expected="SHA256:209BDmH3jsRyO9UeGPPgLWPSegKmYCBIya0nR/AWWCY"
+          actual=$(ssh-keygen -l -F frs.sourceforge.net -f ~/.ssh/known_hosts | grep -v '^#' | grep -o 'SHA256:[A-Za-z0-9+/]*' | head -n 1)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::Unexpected host key for frs.sourceforge.net: '$actual'"
+            exit 1
+          fi
+          rsync -av --partial -e "$SSH -o StrictHostKeyChecking=yes" \
             iso/*.iso iso/*-CHECKSUM \
             "$SF_USER@frs.sourceforge.net:/home/frs/project/$SF_PROJECT/$TAG/"
           rm -f ~/.ssh/sourceforge
