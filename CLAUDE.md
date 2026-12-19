@@ -6,7 +6,7 @@ Context for future Claude sessions in this repository.
 
 MedleyOS (repository and image: `medleyos`; tagline: "NotSoAmbitiOS") is a free and open source operating system based on Fedora Atomic, built with BlueBuild, with KDE Plasma 6 on Wayland (no X11 session). Goal: a single desktop where Linux apps (Flatpak/Flathub), Windows apps (Steam with Proton, Bottles with Wine, and WinBoat with Docker for what Wine cannot run) and Android apps (Waydroid) open side by side, each in its own window. It takes the idea of FlowOS (Velotic Studios), which is paid and closed source, without copying its name, logo or look. macOS is out of scope for the first version.
 
-MedleyOS is meant for anyone, on any computer. It is maintained by a student, possibly with a classmate. Claude writes most of the code; the maintainers test and review. The documentation must be enough for someone to maintain each piece without Claude.
+MedleyOS is meant for anyone, on any computer. Claude writes most of the code; the maintainers test and review. The documentation must be enough for someone to maintain each piece without Claude.
 
 ## Working rules
 
@@ -15,7 +15,7 @@ MedleyOS is meant for anyone, on any computer. It is maintained by a student, po
 - Work on a branch and deliver through a pull request, with small commits. Never merge or push to `main`: the maintainer does that after reviewing.
 - Check current documentation for image names, BlueBuild modules and package names before using them.
 - Validate with `bluebuild validate recipes/recipe.yml` and `recipes/recipe-nvidia.yml`, and check the GitHub Actions result on the PR.
-- Record each decision and its reason in `docs/decisions.md`, and blockers in `docs/pending.md`.
+- Record each decision and its reason in `docs/decisions.md`. Report blockers in the pull request, not in the repository.
 - Never generate keys or commit secrets. The cosign private key is in the `SIGNING_SECRET` repository secret; the public key is `cosign.pub`.
 - Respect each component's license. No Windows components, Wallpaper Engine or paid software in the image. Windows licenses and paid games are each user's responsibility.
 - Installing MedleyOS must never write to another operating system's EFI system partition. The documented install path uses a separate disk with its own EFI partition. Test every change in a virtual machine first.

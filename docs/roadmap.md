@@ -2,7 +2,7 @@
 
 ## Phase 1: a base that builds and boots
 
-Status: in progress (branch `fase-1-base`).
+Status: in progress.
 
 - Repository from the BlueBuild template, with images signed with cosign.
 - Two editions: standard (`medleyos`) and Nvidia (`medleyos-nvidia`).
@@ -12,7 +12,7 @@ Status: in progress (branch `fase-1-base`).
 - The system-side requirements of Easy Anti-Cheat Linux v2: kernel and Nvidia driver signed by Fedora and Universal Blue, kernel arguments, `medleyos-check-anticheat` and a shortcut to install the Epic Games Launcher.
 - README covering building, the ISO, virtual machines, installing next to other operating systems without touching their EFI partition, firmware settings, updating and rolling back.
 
-Done when the pull request is open, both recipes pass `bluebuild validate`, the latest GitHub Actions run of the PR succeeds, and the checks in [testing.md](testing.md) pass in a virtual machine.
+Done when both editions build in GitHub Actions and the checks in [testing.md](testing.md) pass in a virtual machine.
 
 ## Phase 2: first-boot assistant
 
@@ -48,7 +48,7 @@ Before designing it, study blendOS, which already installs APK, DEB and RPM file
 
 ## Phase 4: desktop bridge for Windows apps
 
-Goal: make Windows apps that draw on the desktop work (animated wallpapers such as Wallpaper Engine and Lively Wallpaper, Rainmeter widgets, bars docked to a screen edge, overlays) without turning Plasma into a Windows-like desktop. It is debugged with Claude Code in a terminal on a test machine, not in the cloud.
+Goal: make Windows apps that draw on the desktop work (animated wallpapers such as Wallpaper Engine and Lively Wallpaper, Rainmeter widgets, bars docked to a screen edge, overlays) without turning Plasma into a Windows-like desktop.
 
 Three groups of apps:
 

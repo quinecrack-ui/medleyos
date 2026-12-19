@@ -128,8 +128,6 @@ The image contains no Windows components and no paid software. Windows licenses 
 
 MedleyOS is meant for anyone, not for one computer. Documentation, comments, docs file names and commit messages are in English. `README.es.md` is a Spanish translation of the README and must be kept in sync with it. Documentation is written for any computer; it does not describe the maintainers' own hardware.
 
-The original Spanish task file (`docs/encargo-inicial.md`) was removed from the repository because it described a specific computer; its rules are summarized in `CLAUDE.md` and in this file.
-
 ## Build
 
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)

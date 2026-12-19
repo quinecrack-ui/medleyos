@@ -34,7 +34,7 @@ Results of the checklist in [docs/testing.md](docs/testing.md) are welcome too, 
 - Everything in the repository is in English: documentation, code comments, file names in `docs/` and commit messages.
 - `README.es.md` is the Spanish translation of `README.md`. If you change the README, update the translation in the same pull request, or say in the pull request that it needs updating.
 - Write documentation for any computer. Do not describe one specific machine; when hardware matters, give examples for several manufacturers.
-- Record design decisions and their reasons in [docs/decisions.md](docs/decisions.md), and open blockers in [docs/pending.md](docs/pending.md).
+- Record design decisions and their reasons in [docs/decisions.md](docs/decisions.md).
 
 ## Rules for what goes into the image
 
