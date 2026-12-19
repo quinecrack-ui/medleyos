@@ -90,9 +90,9 @@ La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
 
 La ISO se crea a partir de una imagen publicada, así que los paquetes de las imágenes en GitHub tienen que ser públicos.
 
-Las ISO ya creadas se publican en la página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio. GitHub no acepta archivos de 2 GiB o más en una release, así que una ISO grande se divide en archivos `.part01`, `.part02`...; las notas de la release explican cómo unirlos.
+Las ISO ya creadas aparecen en la página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio. GitHub no acepta archivos de 2 GiB o más en una release, así que las ISO se alojan en SourceForge, y cada release enlaza a ellas e incluye sus sumas de comprobación.
 
-Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días y las publica en una release nueva. El instalador de estas ISO muestra el nombre de MedleyOS.
+Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días, las sube a SourceForge y publica una release nueva que enlaza a ellas. Para subirlas hacen falta un proyecto en SourceForge y tres ajustes del repositorio (Settings > Secrets and variables > Actions): el secreto `SOURCEFORGE_SSH_KEY`, una clave SSH privada cuya clave pública esté añadida a la cuenta de SourceForge, y las variables `SOURCEFORGE_USER` y `SOURCEFORGE_PROJECT` (el nombre corto del proyecto). Sin ellos, el flujo adjunta las ISO a la release partidas en trozos de menos de 2 GiB, y las notas explican cómo unirlos. El instalador de estas ISO muestra el nombre de MedleyOS.
 
 Si prefieres crear la ISO en tu equipo, necesitas Podman (o Docker) y la herramienta `bluebuild`. El instalador de una ISO creada así dice que instala Fedora, porque `bluebuild generate-iso` no puede aplicar la plantilla con la marca de MedleyOS (`iso/medleyos-branding.tmpl`). El sistema instalado es MedleyOS en los dos casos. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
 
