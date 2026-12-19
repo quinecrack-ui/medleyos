@@ -1,0 +1,29 @@
+# Values Plasma applies when this global theme is selected in
+# System Settings > Colors & Themes > Global Theme.
+# For new users, files/scripts/apply-theme-defaults.py writes the same
+# values as system-wide defaults.
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=MedleyOSDark
+
+[kdeglobals][Icons]
+Theme=breeze-dark
+
+[plasmarc][Theme]
+name=default
+
+[Wallpaper]
+Image=MedleyOS
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[ksplashrc][KSplash]
+Theme=org.kde.Breeze

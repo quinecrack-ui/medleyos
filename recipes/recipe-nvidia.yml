@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Edition with the Nvidia driver (open kernel modules: GeForce RTX 20 series
+# or newer, and GTX 16 series). Published as ghcr.io/quinecrack-ui/medleyos-nvidia.
+# It is the same recipe as recipe.yml plus the driver: everything shared lives
+# in recipes/common/ so that the two editions do not drift apart.
+name: medleyos-nvidia
+description: MedleyOS with the Nvidia driver (nvidia-open).
+
+base-image: ghcr.io/ublue-os/kinoite-main
+image-version: 45
+
+modules:
+  - from-file: common/system.yml
+  - from-file: common/flatpaks.yml
+
+  # Installs the Nvidia driver with the Universal Blue installer
+  # (ublue-os/akmods). The modules are signed with the Universal Blue key.
+  - type: akmods
+    nvidia-driver: nvidia-open
+
+  # Regenerates the initramfs so that it includes the Nvidia modules and the
+  # nouveau blacklist. Must come after akmods.
+  - type: initramfs
+
+  - type: signing

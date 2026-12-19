@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "The MedleyOS Project"
+            }
+        ],
+        "Id": "MedleyOS",
+        "License": "Apache-2.0",
+        "Name": "MedleyOS"
+    }
+}

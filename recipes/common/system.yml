@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Modules shared by both editions: MedleyOS files, RPM packages, system
+# identity and default theme.
+modules:
+  # Copies files/system/* to the image root: logo, Plasma global theme,
+  # color scheme, wallpaper, kernel arguments for Easy Anti-Cheat
+  # (/usr/lib/bootc/kargs.d) and the medleyos-* commands.
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # RPM packages. Only what cannot be a Flatpak goes here, because it needs
+  # system integration (kernel, services, containers).
+  - type: dnf
+    install:
+      packages:
+        # Android in an LXC container. Set up in phase 2.
+        - waydroid
+        # Containers of other distributions (phase 3: .deb and .rpm files).
+        - distrobox
+        # Used by medleyos-check-anticheat to read the TPM event log
+        # (tpm2_eventlog) and the kernel signature (sbverify).
+        - tpm2-tools
+        - sbsigntools
+
+  # System identity in /etc/os-release. ID stays "fedora" (see
+  # docs/decisions.md): changing it breaks COPR and Fedora tooling.
+  - type: os-release
+    properties:
+      NAME: MedleyOS
+      PRETTY_NAME: MedleyOS (Fedora 45, KDE Plasma)
+      VARIANT: KDE Plasma
+      VARIANT_ID: medleyos
+      LOGO: medleyos-logo
+      DEFAULT_HOSTNAME: medleyos
+
+  # Makes the MedleyOS theme the default for new users.
+  - type: script
+    scripts:
+      - apply-theme-defaults.py

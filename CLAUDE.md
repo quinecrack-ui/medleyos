@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+Context for future Claude sessions in this repository.
+
+## Project
+
+MedleyOS (repository and image: `medleyos`; tagline: "NotSoAmbitiOS") is a free and open source operating system based on Fedora Atomic, built with BlueBuild, with KDE Plasma 6 on Wayland (no X11 session). Goal: a single desktop where Linux apps (Flatpak/Flathub), Windows apps (Steam with Proton, Bottles with Wine, and WinBoat with Docker for what Wine cannot run) and Android apps (Waydroid) open side by side, each in its own window. It takes the idea of FlowOS (Velotic Studios), which is paid and closed source, without copying its name, logo or look. macOS is out of scope for the first version.
+
+MedleyOS is meant for anyone, on any computer. Claude writes most of the code; the maintainers test and review. The documentation must be enough for someone to maintain each piece without Claude.
+
+## Working rules
+
+- Everything in the repository is in English: documentation, comments, docs file names and commit messages. `README.es.md` is the Spanish translation of `README.md`; update both together. Write clearly, without filler or emojis.
+- Documentation is general, for any computer. Do not describe a specific person's hardware, disks or partitions.
+- Work on a branch and deliver through a pull request, with small commits. Never merge or push to `main`: the maintainer does that after reviewing.
+- Check current documentation for image names, BlueBuild modules and package names before using them.
+- Validate with `bluebuild validate recipes/recipe.yml` and `recipes/recipe-nvidia.yml`, and check the GitHub Actions result on the PR.
+- Record each decision and its reason in `docs/decisions.md`. Report blockers in the pull request, not in the repository.
+- Never generate keys or commit secrets. The cosign private key is in the `SIGNING_SECRET` repository secret; the public key is `cosign.pub`.
+- Respect each component's license. No Windows components, Wallpaper Engine or paid software in the image. Windows licenses and paid games are each user's responsibility.
+- Installing MedleyOS must never write to another operating system's EFI system partition. The documented install path uses a separate disk with its own EFI partition. Test every change in a virtual machine first.
+
+## Layout
+
+- `recipes/recipe.yml` (standard edition) and `recipes/recipe-nvidia.yml` (Nvidia edition, `akmods` module with `nvidia-open`). Shared modules are in `recipes/common/`.
+- Base: `ghcr.io/ublue-os/kinoite-main`, `image-version: 45` (Plasma 6.8).
+- `files/system/` is copied to the image root: logo, global theme `org.medleyos.desktop`, color scheme `MedleyOSDark`, wallpaper `MedleyOS`.
+- `files/scripts/apply-theme-defaults.py` writes the theme values to `/etc/xdg` at build time.
+- `tools/generate_wallpaper.py` generates the wallpaper; its images are committed.
+- Easy Anti-Cheat Linux v2 is a requirement from phase 1: Fedora kernel and Universal Blue Nvidia driver (keys Epic recognizes), kernel arguments in `files/system/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml`, `medleyos-check-anticheat` and `medleyos-install-epic-launcher`. Do not build a custom kernel or add custom kernel modules, and do not ask users to enroll any MOK other than Universal Blue's. Cosign image signing is unrelated to Secure Boot. Anti-cheat systems that depend on a Windows kernel driver (Vanguard, Ricochet, FACEIT, Javelin) are not to be bypassed.
+- Phase 3: before designing the launcher, study blendOS (it installs APK, DEB and RPM files with a double click using containers).
+- Phases and status: `docs/roadmap.md`. Decisions: `docs/decisions.md`. Manual checks: `docs/testing.md`. Contributor guide: `CONTRIBUTING.md`.
+
+## Phase 4, keep in mind
+
+The desktop bridge for Windows apps (Wallpaper Engine, Lively Wallpaper, Rainmeter) is debugged locally, with Claude Code in a terminal on a test machine. Technical summary and KWin status in `docs/roadmap.md`.

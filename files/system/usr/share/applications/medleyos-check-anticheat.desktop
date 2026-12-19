@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Check Anti-Cheat Requirements
+Comment=Check whether this computer meets the requirements of Easy Anti-Cheat Linux v2
+Exec=konsole --hold -e medleyos-check-anticheat
+Icon=security-high
+Categories=Game;System;
+Terminal=false
