@@ -8,14 +8,14 @@ La sesión de Claude que preparó la fase 1 no tenía acceso a ningún repositor
 
 Para terminar la fase 1 hace falta:
 
-1. Crear el repositorio en GitHub desde la plantilla de BlueBuild ("Use this template"), público.
+1. Crear el repositorio `quinecrack-ui/medleyos` en GitHub desde la plantilla de BlueBuild ("Use this template"), público.
 2. Si no está hecho ya: generar las claves de cosign en tu equipo (`cosign generate-key-pair`), guardar `cosign.key` como secreto `SIGNING_SECRET` en Settings > Secrets and variables > Actions, y subir `cosign.pub` a la raíz. La clave privada no se pega nunca en el chat.
-3. Conectar tu cuenta de GitHub a Claude e instalar la app de Claude en ese repositorio, y añadirlo al proyecto.
+3. Comprobar que la app de Claude en GitHub tiene acceso a ese repositorio y añadirlo al proyecto en la configuración del proyecto.
 4. Avisar en el hilo para que Claude suba la rama y abra el pull request.
 
 ## Validación de la receta sin acceso a schema.blue-build.org (19-12-2026)
 
-La red de la sesión en la nube no permite `schema.blue-build.org`, de donde `bluebuild validate` descarga los esquemas. Se validó con los mismos esquemas compilados en local desde el repositorio `blue-build/schema` y una copia de `bluebuild` que los lee de ahí. Cuando el repositorio esté conectado, GitHub Actions hará la comprobación definitiva.
+Las dos recetas pasan la validación. La red de la sesión en la nube no permite `schema.blue-build.org`, de donde `bluebuild validate` descarga los esquemas. Se validó con los mismos esquemas compilados en local desde el repositorio `blue-build/schema` y una copia de `bluebuild` que los lee de ahí. Cuando el repositorio esté conectado, GitHub Actions hará la comprobación definitiva.
 
 ## Publicar los paquetes como públicos
 
