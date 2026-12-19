@@ -32,6 +32,15 @@ TARGET_DIRS = [Path("/etc/xdg"),
 # (file, [nested groups], key, value)
 DEFAULTS = [
     ("kdeglobals", ["KDE"], "LookAndFeelPackage", LOOK_AND_FEEL),
+    # Plasma can switch between a light and a dark global theme by time of
+    # day (kded module lookandfeelautoswitcher). The base image points both
+    # at Fedora's themes, and the switcher applies one of them before
+    # plasmashell first starts, so the user gets Fedora's layout and
+    # wallpaper instead of ours. MedleyOS has a single theme: point both at
+    # it and turn automatic switching off.
+    ("kdeglobals", ["KDE"], "DefaultLightLookAndFeel", LOOK_AND_FEEL),
+    ("kdeglobals", ["KDE"], "DefaultDarkLookAndFeel", LOOK_AND_FEEL),
+    ("kdeglobals", ["KDE"], "AutomaticLookAndFeel", "false"),
     ("kdeglobals", ["KDE"], "widgetStyle", "Breeze"),
     ("kdeglobals", ["General"], "ColorScheme", COLOR_SCHEME_NAME),
     ("kdeglobals", ["Icons"], "Theme", "breeze-dark"),
@@ -90,6 +99,13 @@ def main():
             write(directory, file_name, groups, key, value)
         for groups, key, value in colors:
             write(directory, "kdeglobals", groups, key, value)
+        # KConfig creates new files readable only by their owner (root at
+        # build time). Users could not read them, and Plasma would silently
+        # ignore them, so make every file written here world-readable.
+        for file_name in {entry[0] for entry in DEFAULTS} | {"kdeglobals"}:
+            path = directory / file_name
+            if path.exists():
+                path.chmod(0o644)
         print(f"MedleyOS theme written as default to {directory}")
 
 

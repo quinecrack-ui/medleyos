@@ -46,6 +46,8 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/system/usr/bin/medleyos-*` | MedleyOS commands: anti-cheat check and Epic Games Launcher installer |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
 | `.github/workflows/build.yml` | GitHub Actions workflow that builds and signs both editions |
+| `.github/workflows/build-iso.yml` | Manually run workflow that builds the installation ISOs |
+| `iso/medleyos-branding.tmpl` | Lorax template that shows the MedleyOS name in the installer |
 | `cosign.pub` | Public key to verify the image signatures |
 
 ### Theme
@@ -84,7 +86,11 @@ Image signing with cosign is unrelated to Secure Boot.
 
 ## Creating the installation ISO
 
-The ISO is built from a published image. You need Podman (or Docker) and the `bluebuild` CLI. On Fedora, `sudo dnf install podman cargo`; on Debian or Ubuntu, `sudo apt install podman cargo`. Then:
+The ISO is built from a published image, so the image packages on GitHub must be public.
+
+The recommended way is the `build-iso` workflow. In the repository's Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions and attaches them to the run as artifacts (`medleyos-iso` and `medleyos-nvidia-iso`), which you can download for 7 days. The installer in these ISOs shows the MedleyOS name.
+
+To build an ISO on your own computer instead, you need Podman (or Docker) and the `bluebuild` CLI. The installer of an ISO built this way says it is installing Fedora, because `bluebuild generate-iso` cannot apply the MedleyOS branding template (`iso/medleyos-branding.tmpl`); the installed system is MedleyOS either way. On Fedora, `sudo dnf install podman cargo`; on Debian or Ubuntu, `sudo apt install podman cargo`. Then:
 
 ```bash
 cargo install blue-build --locked

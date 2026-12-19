@@ -92,7 +92,9 @@ A hexagon mosaic with a gradient from blue-gray to dark green and a few accent t
 
 At build time, `files/scripts/apply-theme-defaults.py` writes the theme values to `/etc/xdg` (and to Fedora's defaults folder, if it exists) with `kwriteconfig6`. Whole files are not replaced, to keep what the base image already sets. Plasma reads the panel layout from the global theme named in `LookAndFeelPackage`.
 
-Risk: not tested on a real Plasma session yet. If a new user does not get the theme in the virtual machine, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop` at first login.
+The script also sets `DefaultLightLookAndFeel` and `DefaultDarkLookAndFeel` to the MedleyOS theme and `AutomaticLookAndFeel=false`, and makes every file it writes world-readable (2026-12-19). The first test in a virtual machine showed two problems. Plasma's automatic light/dark switcher applied Fedora's dark global theme before the first login finished, so new users got Fedora's panel and wallpaper. And KConfig creates new files readable only by root, so users could not read some of the defaults.
+
+If a new user still does not get the theme, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout` at first login.
 
 ## Anti-cheat
 
@@ -129,6 +131,10 @@ The image contains no Windows components and no paid software. Windows licenses 
 MedleyOS is meant for anyone, not for one computer. Documentation, comments, docs file names and commit messages are in English. `README.es.md` is a Spanish translation of the README and must be kept in sync with it. Documentation is written for any computer; it does not describe the maintainers' own hardware.
 
 ## Build
+
+### Installation ISOs built in GitHub Actions, with the MedleyOS name (2026-12-19)
+
+The installer (Anaconda) takes the product name it shows from the os-release file of its own environment, which is a Fedora boot image, so ISOs made with `bluebuild generate-iso` say they are installing Fedora. `.github/workflows/build-iso.yml` calls JasonN3/build-container-installer, the tool `bluebuild generate-iso` uses, directly, so it can add `iso/medleyos-branding.tmpl`. That Lorax template changes only `NAME` and `PRETTY_NAME` in the installer environment; `ID` and `VARIANT_ID` stay, because Anaconda uses them to choose its Fedora Kinoite profile. The workflow runs by hand and keeps the ISOs as artifacts for 7 days, to stay within the storage quota.
 
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 

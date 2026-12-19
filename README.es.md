@@ -48,6 +48,8 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: comprobación de antitrampas e instalador del Epic Games Launcher |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
+| `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
+| `iso/medleyos-branding.tmpl` | Plantilla de Lorax que pone el nombre de MedleyOS en el instalador |
 | `cosign.pub` | Clave pública para verificar las firmas de las imágenes |
 
 ### Tema
@@ -86,7 +88,11 @@ La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
 
 ## Crear la ISO de instalación
 
-La ISO se crea a partir de una imagen publicada. Necesitas Podman (o Docker) y la herramienta `bluebuild`. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
+La ISO se crea a partir de una imagen publicada, así que los paquetes de las imágenes en GitHub tienen que ser públicos.
+
+La forma recomendada es el flujo `build-iso`. En la pestaña Actions del repositorio, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones y las adjunta a la ejecución como artefactos (`medleyos-iso` y `medleyos-nvidia-iso`), que puedes descargar durante 7 días. El instalador de estas ISO muestra el nombre de MedleyOS.
+
+Si prefieres crear la ISO en tu equipo, necesitas Podman (o Docker) y la herramienta `bluebuild`. El instalador de una ISO creada así dice que instala Fedora, porque `bluebuild generate-iso` no puede aplicar la plantilla con la marca de MedleyOS (`iso/medleyos-branding.tmpl`). El sistema instalado es MedleyOS en los dos casos. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
 
 ```bash
 cargo install blue-build --locked
