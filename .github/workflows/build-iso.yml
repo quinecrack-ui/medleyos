@@ -87,7 +87,11 @@ jobs:
           merge-multiple: true
 
       - name: Set release tag
-        run: echo "TAG=iso-$(date -u +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+        run: |
+          echo "TAG=iso-$(date -u +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+          # SourceForge short (UNIX) names are lowercase, but the variable may
+          # hold the display name, for example "MedleyOS".
+          echo "SF_PROJECT=${SF_PROJECT,,}" >> "$GITHUB_ENV"
 
       - name: Upload ISOs to SourceForge
         if: ${{ env.SF_KEY != '' && env.SF_USER != '' && env.SF_PROJECT != '' }}

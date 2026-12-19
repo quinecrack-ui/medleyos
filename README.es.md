@@ -90,7 +90,7 @@ La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
 
 La ISO se crea a partir de una imagen publicada, así que los paquetes de las imágenes en GitHub tienen que ser públicos.
 
-Las ISO ya creadas aparecen en la página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio. GitHub no acepta archivos de 2 GiB o más en una release, así que las ISO se alojan en SourceForge, y cada release enlaza a ellas e incluye sus sumas de comprobación.
+Descarga las ISO ya creadas desde el [proyecto MedleyOS en SourceForge](https://sourceforge.net/projects/medleyos/files/). Cada compilación es una carpeta `iso-AAAAMMDD-N` con las dos ISO y sus sumas de comprobación. La página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio muestra las mismas compilaciones y enlaza a los archivos, porque GitHub no acepta archivos de 2 GiB o más en una release.
 
 Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días, las sube a SourceForge y publica una release nueva que enlaza a ellas. Para subirlas hacen falta un proyecto en SourceForge y tres ajustes del repositorio (Settings > Secrets and variables > Actions): el secreto `SOURCEFORGE_SSH_KEY`, una clave SSH privada cuya clave pública esté añadida a la cuenta de SourceForge, y las variables `SOURCEFORGE_USER` y `SOURCEFORGE_PROJECT` (el nombre corto del proyecto). Sin ellos, el flujo adjunta las ISO a la release partidas en trozos de menos de 2 GiB, y las notas explican cómo unirlos. El instalador de estas ISO muestra el nombre de MedleyOS.
 
