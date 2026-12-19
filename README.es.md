@@ -1,0 +1,280 @@
+# MedleyOS
+
+*NotSoAmbitiOS*
+
+Traducción al español de [README.md](README.md). Si las dos versiones no coinciden, la inglesa es la de referencia.
+
+MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
+
+- Apps de Linux: Flatpak, con Flathub como fuente principal.
+- Juegos de Windows: Steam con Proton.
+- Programas de Windows: Bottles (Wine). WinBoat, para los programas que Wine no puede ejecutar, está previsto.
+- Apps de Android: Waydroid (el asistente de configuración está previsto).
+
+El sistema se puede personalizar igual que cualquier otro escritorio KDE Plasma. Las apps de macOS quedan fuera de la primera versión.
+
+MedleyOS está en una fase temprana. La hoja de ruta del proyecto y el motivo de cada decisión están en [`docs/`](docs/), en inglés.
+
+## Ediciones
+
+| Imagen | Para |
+| --- | --- |
+| `ghcr.io/quinecrack-ui/medleyos` | Gráficos AMD o Intel, y máquinas virtuales |
+| `ghcr.io/quinecrack-ui/medleyos-nvidia` | Nvidia GeForce serie RTX 20 o posterior y serie GTX 16 (driver `nvidia-open`) |
+
+Las tarjetas Nvidia más antiguas (serie GTX 10 y anteriores) no funcionan con la edición Nvidia.
+
+## Cómo funciona
+
+MedleyOS no se instala paquete a paquete como una distribución de Linux tradicional. Es una imagen de contenedor que GitHub Actions compila entera cada día; tu equipo descarga y arranca la imagen completa. Una actualización no puede quedarse a medias, y siempre puedes volver a la versión anterior.
+
+La imagen se construye con [BlueBuild](https://blue-build.org), que convierte una receta YAML en un Containerfile. La base es `ghcr.io/ublue-os/kinoite-main:45` de [Universal Blue](https://universal-blue.org): Fedora Kinoite 45 (KDE Plasma 6.8) con códecs y algunas correcciones. Encima, MedleyOS añade:
+
+- Waydroid y Distrobox como paquetes del sistema, porque necesitan integrarse con el kernel y los contenedores.
+- Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque.
+- Los ajustes del kernel que exige Easy Anti-Cheat Linux v2, una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
+- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: un esquema de colores oscuro propio, iconos y cursor Breeze, un único panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
+
+### Estructura del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| `recipes/recipe.yml` | Receta de la edición general |
+| `recipes/recipe-nvidia.yml` | Receta de la edición Nvidia: lo mismo más el driver |
+| `recipes/common/` | Módulos comunes a las dos ediciones |
+| `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
+| `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
+| `files/system/usr/lib/bootc/kargs.d/` | Parámetros del kernel que exige Easy Anti-Cheat Linux v2 |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: comprobación de antitrampas e instalador del Epic Games Launcher |
+| `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
+| `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
+| `cosign.pub` | Clave pública para verificar las firmas de las imágenes |
+
+### Tema
+
+El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea el panel y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
+
+Para cambiar el fondo, edita los parámetros del principio de `tools/generate_wallpaper.py` (semilla, colores, tamaño de los hexágonos) y ejecútalo desde la raíz del repositorio. Necesita Pillow:
+
+```bash
+python3 tools/generate_wallpaper.py
+```
+
+Haz commit de las imágenes generadas. La compilación de la imagen no ejecuta este script.
+
+## Compilación
+
+No hace falta compilar nada en local. Cada push y cada pull request ejecuta el flujo `bluebuild` en GitHub Actions, que compila las dos ediciones. También se ejecuta cada día a las 06:00 UTC para recoger las actualizaciones de Fedora y Universal Blue. Las compilaciones de `main` se firman con cosign y se publican en GitHub Container Registry.
+
+Para validar las recetas antes de subir cambios:
+
+```bash
+cargo install blue-build --locked
+bluebuild validate recipes/recipe.yml
+bluebuild validate recipes/recipe-nvidia.yml
+```
+
+### Firma de las imágenes
+
+Las imágenes se firman con [cosign](https://github.com/sigstore/cosign). La clave privada solo está en el secreto del repositorio `SIGNING_SECRET`; la pública es `cosign.pub`. No subas nunca la clave privada (`cosign.key`); `.gitignore` ya la excluye. Para verificar una imagen publicada:
+
+```bash
+cosign verify --key cosign.pub ghcr.io/quinecrack-ui/medleyos
+```
+
+La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
+
+## Crear la ISO de instalación
+
+La ISO se crea a partir de una imagen publicada. Necesitas Podman (o Docker) y la herramienta `bluebuild`. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
+
+```bash
+cargo install blue-build --locked
+```
+
+Edición general:
+
+```bash
+sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos.iso \
+  image ghcr.io/quinecrack-ui/medleyos:latest
+```
+
+Edición Nvidia:
+
+```bash
+sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos-nvidia.iso \
+  image ghcr.io/quinecrack-ui/medleyos-nvidia:latest
+```
+
+La ISO se guarda en la carpeta actual. Ocupa varios GB y tarda un rato. El instalador es Anaconda, que pide un nombre de usuario y una contraseña antes de instalar.
+
+### Secure Boot y el driver de Nvidia
+
+El driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. La ISO deja esa clave preparada para inscribirla como MOK (Machine Owner Key). En el primer arranque después de instalar aparece una pantalla azul de MokManager: elige "Enroll MOK" y escribe la contraseña `universalblue`. La clave de Universal Blue es una de las que Epic acepta para Easy Anti-Cheat. La edición general usa el kernel de Fedora sin módulos añadidos y no necesita esta clave.
+
+Importante para la edición Nvidia: MedleyOS arranca con `lockdown=integrity` (lo exige Easy Anti-Cheat). Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no tiene en cuenta las MOK inscritas. Si Secure Boot está desactivado, o la clave no se inscribió, el driver de Nvidia no se carga y te quedas sin imagen. Activa Secure Boot antes de instalar (ver [Ajustes del firmware](#ajustes-del-firmware)). Si te quedas sin imagen, abre el menú de GRUB, pulsa `e` sobre la entrada de MedleyOS, borra `lockdown=integrity` de la línea que empieza por `linux`, pulsa Ctrl+X y arregla Secure Boot desde ahí.
+
+## Probar en una máquina virtual
+
+Prueba cada compilación nueva primero en una máquina virtual. virt-manager va bien porque deja elegir firmware UEFI, que es como arranca un equipo real.
+
+1. Instala virt-manager y añade tu usuario al grupo `libvirt` (cierra sesión y vuelve a entrar).
+2. Crea una máquina virtual nueva con `medleyos.iso`. Si no detecta el sistema, elige la versión más reciente de Fedora.
+3. Dale al menos 8 GB de RAM, 4 CPU y un disco de 64 GB.
+4. Antes de arrancarla, elige firmware UEFI (por ejemplo `OVMF_CODE_4M.fd`) y el modelo de vídeo Virtio.
+
+Las máquinas virtuales no suelen tener aceleración 3D, así que los juegos de Steam y Waydroid irán lentos o no arrancarán. Lo que importa es que el sistema arranque, el tema se vea bien y las apps estén instaladas. La lista completa de comprobaciones está en [docs/testing.md](docs/testing.md).
+
+## Instalar junto a otros sistemas operativos
+
+MedleyOS puede compartir equipo con Windows u otro Linux. Lo más seguro es instalarlo en un disco propio y no tocar la partición del sistema EFI de los demás sistemas:
+
+1. Haz copia de lo que te importe. Apunta el tamaño y el modelo del disco donde vas a instalar (`lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL` desde Linux, Administración de discos en Windows) para reconocerlo en el instalador.
+2. Si quieres, guarda desde tu Linux actual una lista de sumas de comprobación de la partición EFI que ya existe, para verificarla después:
+
+    ```bash
+    sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-before.txt
+    ```
+
+3. En Anaconda, en "Installation Destination", selecciona solo el disco de destino y quita la selección de todos los demás. Con el particionado automático, Anaconda crea una partición EFI nueva en ese disco.
+4. Si el instalador muestra "Full disk summary and boot loader", comprueba que el dispositivo de arranque es el disco de destino.
+5. Antes de empezar la instalación, revisa el resumen: todas las particiones nuevas tienen que estar en el disco de destino.
+
+Para más seguridad, desconecta los otros discos durante la instalación.
+
+El instalador también añade una entrada de arranque al firmware (NVRAM de UEFI). Eso no escribe en ninguna partición EFI, pero puede cambiar el orden de arranque; si hace falta, vuelve a ponerlo como estaba en el firmware. Elige qué sistema arrancar desde el menú de arranque del firmware (suele ser F8, F11 o F12 al encender). Para comprobar que la otra partición EFI no ha cambiado:
+
+```bash
+sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-after.txt
+diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
+```
+
+## Actualizar y volver atrás
+
+Ver la versión en uso y la que está preparada:
+
+```bash
+sudo bootc status
+```
+
+Actualizar a la última imagen publicada (se aplica al reiniciar):
+
+```bash
+sudo bootc upgrade
+systemctl reboot
+```
+
+La versión anterior se conserva. Si una actualización da problemas, elígela en el menú de GRUB al arrancar, o hazla la predeterminada:
+
+```bash
+sudo bootc rollback
+systemctl reboot
+```
+
+Para quedarte en una compilación concreta, cambia a su etiqueta. Las etiquetas disponibles están en la página del paquete en GitHub (Packages > medleyos):
+
+```bash
+sudo bootc switch ghcr.io/quinecrack-ui/medleyos:ETIQUETA
+```
+
+La misma orden con la otra imagen sirve para pasar de la edición general a la Nvidia y al revés.
+
+Para pasar a MedleyOS un sistema Fedora Atomic que ya tengas, cambia primero sin exigir la firma, reinicia y vuelve a cambiar exigiéndola:
+
+```bash
+sudo bootc switch ghcr.io/quinecrack-ui/medleyos:latest
+systemctl reboot
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/quinecrack-ui/medleyos:latest
+systemctl reboot
+```
+
+## Juegos con antitrampas
+
+Desde el 2 de diciembre de 2026, Easy Anti-Cheat tiene versión para Linux (EAC Linux v2), y Fortnite funciona en Linux en beta con el Epic Games Launcher y Proton. EAC Linux v2 no usa un módulo del kernel; a cambio, exige un arranque verificable. Según el [anuncio de Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2):
+
+| Requisito | Quién lo cumple |
+| --- | --- |
+| Kernel y módulos del kernel firmados con una clave que Epic reconoce, incluido el driver de Nvidia | MedleyOS: kernel de Fedora y driver de Nvidia de Universal Blue, los dos en la lista de Epic |
+| Todas las MOK inscritas tienen que ser claves conocidas | Tú: no inscribas claves propias |
+| Secure Boot activado, arrancando solo con claves conocidas | Tú, en el firmware |
+| TPM 2.0 activado | Tú, en el firmware (fTPM en AMD, PTT en Intel) |
+| Arranque medido | MedleyOS: GRUB lo hace por defecto |
+| IOMMU activado en el firmware y sin modo de paso en el kernel | Tú en el firmware; MedleyOS pone `iommu.passthrough=0` e `intel_iommu=on` |
+| Lockdown del kernel en modo integrity | MedleyOS: `lockdown=integrity` |
+| kexec desactivado | MedleyOS: `sysctl.kernel.kexec_load_disabled=1` |
+| LSM de BPF activo | Kernel de Fedora (compruébalo con la orden de abajo) |
+
+Los parámetros del kernel están en `files/system/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml` y son los mismos que usa Bazzite. Tienen un coste: `lockdown=integrity` desactiva la hibernación y bloquea las herramientas que escriben en `/dev/mem` o en registros de la CPU, como las de undervolt y algunas de control de ventiladores.
+
+Para comprobar tu equipo, abre "Check Anti-Cheat Requirements" en el menú de aplicaciones, o ejecuta:
+
+```bash
+sudo medleyos-check-anticheat
+```
+
+Para instalar el Epic Games Launcher, abre "Install Epic Games Launcher" en el menú de aplicaciones. Descarga la AppImage oficial de [launcher.epicgames.com](https://launcher.epicgames.com/) en `~/Applications` y la añade al menú. No viene en la imagen porque es software propietario.
+
+Fortnite en Linux no admite torneos: según Epic, los torneos tienen requisitos de integridad especiales que todavía no se admiten.
+
+### Ajustes del firmware
+
+Entra en la configuración del firmware pulsando su tecla justo después de encender. Las más habituales son Supr o F2 en placas base de sobremesa, F2 en portátiles Dell y Lenovo IdeaPad, F10 en HP y F1 en Lenovo ThinkPad. Desde Windows también puedes ir a Configuración > Sistema > Recuperación > Inicio avanzado > Reiniciar ahora, y después Solucionar problemas > Opciones avanzadas > Configuración de firmware UEFI.
+
+Hacen falta cuatro ajustes:
+
+1. CSM (Compatibility Support Module, a veces "Legacy boot") desactivado. Todos los sistemas del equipo tienen que arrancar en modo UEFI. Compruébalo en Windows con `msinfo32` ("Modo de BIOS: UEFI") y en Linux con `ls /sys/firmware/efi`. Una instalación de Windows que arranca en modo heredado deja de arrancar al desactivar CSM; la herramienta `mbr2gpt` de Microsoft la convierte.
+2. TPM 2.0 activado. En AMD es el TPM del firmware ("AMD fTPM", "Firmware TPM"); en Intel es "Intel PTT" ("Platform Trust Technology"). Algunas placas lo ponen en "Trusted Computing" o "Security Device Support".
+3. IOMMU activado: "IOMMU" o "AMD-Vi" en AMD, "VT-d" en Intel. Activa también la virtualización de la CPU: "SVM Mode" en AMD, "Intel Virtualization Technology" (VT-x) en Intel.
+4. Secure Boot activado, en modo estándar con las claves de fábrica. Si el firmware dice que no hay claves instaladas ("Setup Mode"), elige antes la opción de instalar o restaurar las claves predeterminadas.
+
+Las claves predeterminadas incluyen las de Microsoft, que firman el cargador de arranque (shim) que usan MedleyOS, la mayoría de las distribuciones de Linux y Windows, así que los demás sistemas siguen arrancando.
+
+Abajo están las ubicaciones habituales por fabricante. Cambian entre modelos y versiones del firmware: si un menú no está donde dice la tabla, busca el nombre del ajuste o consulta el manual de tu placa o portátil. Muchas placas base esconden estas opciones hasta que pasas a la vista avanzada (a menudo con F7). Los nombres de los menús se dejan en inglés, que es como suelen aparecer.
+
+| Fabricante | CSM | TPM | IOMMU y virtualización | Secure Boot |
+| --- | --- | --- | --- | --- |
+| ASUS (sobremesa) | Boot > CSM > Launch CSM: Disabled | AMD: Advanced > AMD fTPM Configuration. Intel: Advanced > PCH-FW Configuration > PTT | AMD: Advanced > CPU Configuration > SVM Mode, y Advanced > AMD CBS > NBIO Common Options > IOMMU. Intel: Advanced > CPU Configuration > Intel Virtualization Technology, y Advanced > System Agent (SA) Configuration > VT-d | Boot > Secure Boot > OS Type: Windows UEFI mode; Key Management > Install Default Secure Boot keys |
+| MSI (sobremesa) | Settings > Advanced > Windows OS Configuration > BIOS UEFI/CSM Mode: UEFI | Settings > Security > Trusted Computing > Security Device Support, y después AMD fTPM switch o PTT | OC > Advanced CPU Configuration > SVM Mode (AMD), u OC > CPU Features > Intel Virtualization Tech e Intel VT-D Tech (Intel). El IOMMU de AMD suele estar en OC o en Settings > Advanced > AMD CBS | Settings > Security > Secure Boot: Enabled; Secure Boot Mode: Standard, o restaurar las claves de fábrica |
+| Gigabyte (sobremesa) | Boot > CSM Support: Disabled | Settings > Miscellaneous > AMD CPU fTPM, o Intel Platform Trust Technology (PTT) | Tweaker > Advanced CPU Settings > SVM Mode (AMD); Settings > Miscellaneous > IOMMU (AMD) o VT-d (Intel) | Boot > Secure Boot: Enabled; Restore Factory Keys si lo pide |
+| ASRock (sobremesa) | Boot > CSM: Disabled | Security > AMD fTPM switch, o Intel Platform Trust Technology | Advanced > CPU Configuration > SVM Mode (AMD) o Intel Virtualization Technology; Advanced > AMD CBS > NBIO Common Options > IOMMU (AMD), o Advanced > Chipset Configuration > VT-d (Intel) | Security > Secure Boot: Enabled; Secure Boot Mode: Standard; Install default Secure Boot keys si no hay claves |
+| Dell (portátiles y sobremesa) | Boot Configuration > Enable Legacy Option ROMs: desactivado (los modelos recientes son solo UEFI) | Security > TPM 2.0 Security: activado | Virtualization Support > Enable Intel Virtualization Technology y VT for Direct I/O | Boot Configuration > Secure Boot: activado |
+| HP (portátiles y sobremesa) | Advanced > Secure Boot Configuration > Legacy Support: Disabled | Security > TPM Embedded Security / TPM State: activado | Advanced > System Options > Virtualization Technology (VT-x) y VT-d | Advanced > Secure Boot Configuration > Secure Boot: Enabled |
+| Lenovo ThinkPad y ThinkCentre | Startup > UEFI/Legacy Boot: UEFI Only | Security > Security Chip: activado | Security > Virtualization > Intel Virtualization Technology e Intel VT-d Feature (AMD: AMD-V y AMD IOMMU) | Security > Secure Boot: On |
+| Lenovo IdeaPad, Legion y Yoga | Normalmente solo UEFI | Security > Intel PTT o AMD fTPM (suele venir activado) | Configuration > Intel Virtual Technology o AMD SVM Technology | Security > Secure Boot: Enabled |
+
+Los portátiles suelen venir con el TPM y Secure Boot ya activados, y algunos no muestran el ajuste de IOMMU porque siempre está activo.
+
+Para comprobar el resultado desde cualquier Linux (también desde la sesión en vivo del instalador de MedleyOS):
+
+```bash
+mokutil --sb-state                              # "SecureBoot enabled"
+cat /sys/class/tpm/tpm0/tpm_version_major       # "2"
+ls /sys/class/iommu                             # no está vacío si el IOMMU está activo
+```
+
+En MedleyOS, `sudo medleyos-check-anticheat` lo comprueba todo de una vez.
+
+La lista de MOK es del firmware y la comparten todos los sistemas operativos del equipo. Si otro Linux inscribe una MOK propia (por ejemplo, para un driver de Nvidia compilado con DKMS), esa clave no está en la lista de Epic y EAC fallará también en MedleyOS. `medleyos-check-anticheat` muestra las MOK que Epic no reconoce.
+
+### Juegos cuyo antitrampas no funciona en Linux
+
+Los antitrampas que dependen de un driver del kernel de Windows no pueden funcionar en Linux, y MedleyOS no intentará esquivarlos; solo el estudio de cada juego puede activar el soporte para Linux. Entre ellos están Riot Vanguard (Valorant), Ricochet (Call of Duty), FACEIT y EA Javelin. Una versión futura añadirá avisos por juego basados en [Are We Anti-Cheat Yet](https://areweanticheatyet.com/) y una opción de "reiniciar en Windows".
+
+## Qué funciona y qué no
+
+- Juegos de Windows: Steam con Proton. Para Fortnite y otros juegos con EAC Linux v2, ver la sección anterior.
+- Programas de Windows: Bottles. WinBoat, para los programas que Wine no puede ejecutar, está previsto.
+- Android: Waydroid está instalado, pero todavía sin configurar. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que con gráficos AMD o Intel.
+- Apps de macOS: fuera de la primera versión.
+
+## Windows, juegos y otro software de pago
+
+MedleyOS no incluye Windows, componentes de Windows, juegos ni ningún programa de pago. Casi todo lo que lleva es software libre y de código abierto. Las excepciones son componentes propietarios gratuitos cuya licencia lo permite: la parte de espacio de usuario del driver de Nvidia en la edición Nvidia, y Steam, que se instala desde Flathub en el primer arranque.
+
+Las licencias de lo que ejecutes en MedleyOS son responsabilidad tuya. Eso incluye una licencia de Windows si usas Windows en WinBoat o en una máquina virtual, los juegos que compres en Steam, Epic o cualquier otra tienda, y los programas de pago de Windows que ejecutes con Bottles o Wine. Asegúrate de que tu uso cumple los términos de licencia de cada producto. Lo mismo vale para el software propietario que MedleyOS solo te ayuda a descargar, como el Epic Games Launcher, que se descarga de Epic con sus propias condiciones.
+
+## Licencia
+
+El código y los recursos de este repositorio (recetas, scripts, tema, logo y fondo) tienen licencia Apache 2.0, la misma que la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` está adaptado de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también con licencia Apache 2.0. Cada componente instalado mantiene su propia licencia. La imagen no contiene componentes de Windows ni software de pago (ver la sección anterior).
+
+Las contribuciones son bienvenidas: ver [CONTRIBUTING.md](CONTRIBUTING.md), en inglés.
