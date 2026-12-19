@@ -14,7 +14,19 @@ Un sistema gratuito y de código abierto en la línea de FlowOS (de Velotic Stud
 - Android: Waydroid. Hasta donde sabemos, con los drivers propietarios de Nvidia funciona sin aceleración gráfica; tenlo en cuenta en la documentación.
 - Mac: fuera de la primera versión. Darling solo abre apps gráficas muy sencillas.
 - Linux: Flatpak con Flathub como vía principal.
-- Juegos con antitrampas a nivel de kernel (Fortnite, Valorant): no prometemos nada, porque no depende del sistema operativo.
+- Juegos con antitrampas: ver la sección siguiente. Es un requisito desde la fase 1.
+
+## Juegos con antitrampas
+
+Easy Anti-Cheat Linux v2 está disponible desde el 2 de diciembre de 2026 y con él Fortnite funciona en Linux en beta, a través del Epic Games Launcher y Proton. No usa módulo de kernel: exige Secure Boot con claves reconocidas por Epic (Universal Blue está en su lista, y también todas las MOK inscritas deben ser reconocidas), kernel y módulos firmados con esas claves (incluido el driver de Nvidia), TPM 2.0 con arranque medido, IOMMU activado sin passthrough, `lockdown=integrity`, kexec desactivado y el LSM de BPF activo. Comprueba la lista exacta y actual en la documentación de Epic antes de aplicarla.
+
+MedleyOS tiene que cumplirlo de serie:
+- Usa el kernel y los módulos firmados de Universal Blue, también los de Nvidia. No compiles un kernel propio, no añadas módulos de kernel propios y no pidas al usuario que inscriba ninguna MOK que no sea de Universal Blue. La firma con cosign de la imagen no tiene nada que ver con Secure Boot; no la confundas.
+- Deja configurados los parámetros del kernel que pide Epic y preinstala o facilita el Epic Games Launcher para Linux.
+- Explica en el README cómo activar Secure Boot, el TPM (fTPM en AMD) e IOMMU en la placa ASRock A520M-HVS.
+- Fortnite no admite torneos en Linux; dilo en la documentación.
+
+Los antitrampas que dependen de un driver de kernel de Windows (Riot Vanguard en Valorant, Ricochet en Call of Duty, FACEIT, EA Javelin) no tienen vía en Linux y no se van a intentar esquivar: solo los habilita el estudio de cada juego. Para esos, en la fase 2: un aviso por juego basado en el rastreador Are We Anti-Cheat Yet y una opción de "reiniciar en Windows" que arranque una sola vez la entrada Windows Boot Manager del firmware (por ejemplo con `efibootmgr --bootnext`, que cambia una variable del firmware y no escribe en ninguna partición EFI).
 
 ## Mi equipo de pruebas
 
@@ -67,5 +79,6 @@ Esta fase se depurará con Claude Code en la terminal de un equipo de pruebas, n
 - Hay un pull request abierto con todo el trabajo de la fase.
 - La receta pasa la validación y el último flujo de GitHub Actions del pull request ha terminado sin errores.
 - El README explica cómo generar la ISO, probarla en una máquina virtual e instalarla en el disco duro sin tocar la EFI del NVMe.
+- La imagen cumple los requisitos de Easy Anti-Cheat Linux v2 que dependen del sistema, y el README explica lo que tengo que activar yo en la placa.
 - CLAUDE.md, `docs/hoja-de-ruta.md` y `docs/decisiones.md` recogen este contexto y las decisiones tomadas.
 - Al final de la sesión me has dejado una lista de lo que tengo que comprobar yo en la máquina virtual.
