@@ -11,7 +11,7 @@ Lo que no se puede comprobar desde la nube. Hazlo con la ISO de la variante gene
 
 ## Imagen y firma
 
-- [ ] `sudo bootc status` muestra `ghcr.io/TU_USUARIO/medleyos` como imagen en uso.
+- [ ] `sudo bootc status` muestra `ghcr.io/quinecrack-ui/medleyos` como imagen en uso.
 - [ ] `sudo bootc upgrade` funciona (aunque diga que no hay nada nuevo).
 - [ ] Anota si `bootc status` indica que la imagen se comprueba con firma. Si no, prueba el paso de `--enforce-container-sigpolicy` del README y anota si funciona.
 - [ ] `sudo bootc rollback` y reiniciar arranca la versión anterior (solo si ya hay dos versiones; si no, déjalo para dentro de unos días).

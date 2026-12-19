@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 # Variante general de MedleyOS: para equipos con gráficos AMD o Intel,
-# y para máquinas virtuales. Se publica en ghcr.io/<usuario>/medleyos.
+# y para máquinas virtuales. Se publica en ghcr.io/quinecrack-ui/medleyos.
 name: medleyos
 description: MedleyOS, escritorio KDE Plasma que reúne apps de Linux, Windows y Android.
 

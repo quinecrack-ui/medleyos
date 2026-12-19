@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 # Variante con el driver de Nvidia (módulos abiertos, serie RTX 20 o posterior
-# y GTX 16). Se publica en ghcr.io/<usuario>/medleyos-nvidia.
+# y GTX 16). Se publica en ghcr.io/quinecrack-ui/medleyos-nvidia.
 # Es la misma receta que recipe.yml más el driver: todo lo común vive en
 # recipes/common/ para que las dos variantes no se separen.
 name: medleyos-nvidia

@@ -10,10 +10,8 @@ Hay dos variantes de la imagen:
 
 | Imagen | Para qué equipos |
 | --- | --- |
-| `ghcr.io/TU_USUARIO/medleyos` | Gráficos AMD o Intel, y máquinas virtuales |
-| `ghcr.io/TU_USUARIO/medleyos-nvidia` | Tarjetas Nvidia RTX 20 o posteriores y GTX 16 (driver `nvidia-open`) |
-
-En todo este documento, `TU_USUARIO` es el nombre de la cuenta u organización de GitHub dueña del repositorio, en minúsculas.
+| `ghcr.io/quinecrack-ui/medleyos` | Gráficos AMD o Intel, y máquinas virtuales |
+| `ghcr.io/quinecrack-ui/medleyos-nvidia` | Tarjetas Nvidia RTX 20 o posteriores y GTX 16 (driver `nvidia-open`) |
 
 ## Cómo está hecho
 
@@ -63,7 +61,7 @@ Después haz commit de las imágenes que genera. La compilación de la imagen no
 No hace falta compilar en tu equipo. Cada push a una rama y cada pull request lanzan el flujo `bluebuild` en GitHub Actions, que compila las dos variantes. Además se compila todos los días a las 06:00 UTC para recoger las actualizaciones de Fedora y de Universal Blue.
 
 - En un pull request, la imagen se compila para comprobar que no hay errores y se publica con una etiqueta del PR.
-- En `main`, las imágenes se firman con cosign y se publican en `ghcr.io/TU_USUARIO/medleyos` y `ghcr.io/TU_USUARIO/medleyos-nvidia`.
+- En `main`, las imágenes se firman con cosign y se publican en `ghcr.io/quinecrack-ui/medleyos` y `ghcr.io/quinecrack-ui/medleyos-nvidia`.
 
 El resultado se ve en la pestaña Actions del repositorio. Si un paso falla, el registro de ese paso dice qué módulo falló y por qué.
 
@@ -82,7 +80,7 @@ Las imágenes se firman con [cosign](https://github.com/sigstore/cosign). La cla
 Para comprobar a mano que una imagen publicada está firmada con nuestra clave:
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/TU_USUARIO/medleyos
+cosign verify --key cosign.pub ghcr.io/quinecrack-ui/medleyos
 ```
 
 ## Generar la ISO
@@ -100,7 +98,7 @@ Variante general (la que usarás en la máquina virtual):
 
 ```bash
 sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos.iso \
-  image ghcr.io/TU_USUARIO/medleyos:latest
+  image ghcr.io/quinecrack-ui/medleyos:latest
 ```
 
 Variante Nvidia (la de tu PC con la RTX 4060 Ti):
@@ -108,7 +106,7 @@ Variante Nvidia (la de tu PC con la RTX 4060 Ti):
 ```bash
 sudo ~/.cargo/bin/bluebuild generate-iso --iso-name medleyos-nvidia.iso \
   --secure-boot-url https://github.com/ublue-os/akmods/raw/main/certs/public_key.der \
-  image ghcr.io/TU_USUARIO/medleyos-nvidia:latest
+  image ghcr.io/quinecrack-ui/medleyos-nvidia:latest
 ```
 
 La ISO aparece en la carpeta desde la que ejecutas el comando. Pesa varios GB y tarda un rato. El instalador es Anaconda: pide usuario y contraseña antes de instalar.
@@ -197,7 +195,7 @@ systemctl reboot
 Para quedarte en una compilación concreta, cambia a su etiqueta. Las etiquetas disponibles están en la página del paquete en GitHub (Packages > medleyos):
 
 ```bash
-sudo bootc switch ghcr.io/TU_USUARIO/medleyos:ETIQUETA
+sudo bootc switch ghcr.io/quinecrack-ui/medleyos:ETIQUETA
 ```
 
 Para pasar de la variante general a la de Nvidia, o al revés, se usa el mismo comando con la otra imagen.
@@ -205,9 +203,9 @@ Para pasar de la variante general a la de Nvidia, o al revés, se usa el mismo c
 Si instalaste desde una ISO generada antes de tener la firma, o cambias de imagen a mano, la primera vez el cambio se hace sin exigir firma, y después ya con ella:
 
 ```bash
-sudo bootc switch ghcr.io/TU_USUARIO/medleyos:latest
+sudo bootc switch ghcr.io/quinecrack-ui/medleyos:latest
 systemctl reboot
-sudo bootc switch --enforce-container-sigpolicy ghcr.io/TU_USUARIO/medleyos:latest
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/quinecrack-ui/medleyos:latest
 systemctl reboot
 ```
 
