@@ -9,6 +9,7 @@ Estado: en curso (rama `fase-1-base`).
 - Identidad de MedleyOS: `os-release` y logo.
 - Tema global de Plasma propio aplicado a los usuarios nuevos: colores, panel, iconos, cursor y fondo generado por código.
 - Apps preinstaladas: Firefox, Steam, Bottles, Flatseal, ProtonPlus y Waydroid.
+- Requisitos de Easy Anti-Cheat Linux v2 que dependen del sistema: kernel y driver de Nvidia firmados por Fedora y Universal Blue, parámetros del kernel, `medleyos-check-anticheat` y acceso directo para instalar el Epic Games Launcher.
 - README con compilación, ISO, máquina virtual, instalación sin tocar la EFI del NVMe, actualización y vuelta atrás.
 
 Terminada cuando el pull request está abierto, la receta pasa `bluebuild validate`, el último flujo de GitHub Actions del PR termina sin errores y Joaquín ha hecho las comprobaciones de [comprobaciones-vm.md](comprobaciones-vm.md).
@@ -20,8 +21,11 @@ Un asistente que se abre la primera vez que el usuario inicia sesión y le deja:
 - Configurar Waydroid (descargar la imagen de Android con `waydroid init`, con o sin Google Apps).
 - Instalar Docker y WinBoat si los pide.
 - Elegir el aspecto (tema claro u oscuro, panel abajo o arriba).
+- Juegos con antitrampas que no funcionan en Linux (Riot Vanguard en Valorant, Ricochet en Call of Duty, FACEIT, EA Javelin): un aviso por juego basado en el rastreador [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), y una opción de "reiniciar en Windows" que arranque una sola vez la entrada Windows Boot Manager del firmware con `efibootmgr --bootnext`. Esa orden cambia una variable del firmware (BootNext) y no escribe en ninguna partición EFI. No se intentará esquivar ningún antitrampas.
 
 Cosas a decidir al empezar:
+
+- Ejecutar `medleyos-check-anticheat` desde el asistente y guiar al usuario por lo que falle.
 
 - Docker en un sistema atómico: o va en la imagen desactivado por defecto y el asistente lo activa, o se añade con `rpm-ostree install` (más lento y rompe la idea de imagen única). Lo primero es lo que hace Bluefin DX.
 - WinBoat: comprobar en su README de ese momento si sigue sin admitir Podman ni contenedores sin root.

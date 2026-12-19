@@ -94,6 +94,24 @@ El script `files/scripts/apply-theme-defaults.py` escribe al compilar los valore
 
 Riesgo: no lo he podido probar en un Plasma real desde la nube. Si en la máquina virtual el usuario nuevo no recibe el tema, el plan B es un arranque automático de un solo uso que ejecute `plasma-apply-lookandfeel -a org.medleyos.desktop` en el primer inicio de sesión.
 
+## Antitrampas
+
+### Requisitos de Easy Anti-Cheat Linux v2 de serie (19-12-2026)
+
+Es un requisito del encargo desde la fase 1. Comprobado el 19-12-2026 en el [anuncio de Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) y en el de [Fortnite en Linux](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta): kernel y módulos firmados con claves conocidas, todas las MOK conocidas, Secure Boot, TPM 2.0, arranque medido, IOMMU sin modo de paso, lockdown en modo integrity, kexec desactivado y LSM de BPF. Universal Blue y Fedora están en la lista de claves de Epic.
+
+Qué hace MedleyOS:
+
+- Kernel: el de Fedora que trae `kinoite-main`, firmado por Fedora. Driver de Nvidia: el de Universal Blue (módulo `akmods`), firmado con la clave "Universal Blue, ublue kernel". Comprobé que la clave que la ISO inscribe por defecto (la de Bazzite) y la de `ublue-os/akmods` son el mismo certificado (SHA-256 `4E:5C:68:47:…:70:D1`). No compilamos kernel ni añadimos módulos propios.
+- Parámetros del kernel en `/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml`: `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` y `sysctl.kernel.kexec_load_disabled=1`. Son los que pone Bazzite con `ujust check-anticheat --set-kargs`, incluido `intel_iommu=on` también en AMD, porque EAC lo pide en la línea de órdenes.
+- No pongo `lsm=`: ese parámetro sustituye la lista entera de LSM del kernel, y Bazzite tampoco lo toca salvo que falte bpf. Hay que comprobar en la máquina virtual que `/sys/kernel/security/lsm` incluye `bpf`.
+- `medleyos-check-anticheat` comprueba todo lo anterior. Está adaptado de `ujust check-anticheat` de Bazzite (Apache 2.0), sin depender de `ujust`.
+- Epic Games Launcher: Epic publica una AppImage oficial para Fedora 43 o posterior. No la meto en la imagen porque es software propietario y su licencia no permite redistribuirla; una entrada del menú la descarga de Epic.
+
+Riesgo asumido: Bazzite deja estos parámetros como opción que activa el usuario, y nosotros los ponemos de serie. En la variante Nvidia, con Secure Boot desactivado el kernel no confía en las MOK y lockdown impide cargar el driver de Nvidia: el equipo arranca sin imagen. El README pide activar Secure Boot antes de instalar y explica cómo quitar `lockdown=integrity` desde GRUB si pasa. En la variante general no hay ese problema, porque no lleva módulos fuera del kernel de Fedora. Además, lockdown desactiva la hibernación y herramientas de undervolt.
+
+Si el riesgo resulta excesivo, la alternativa es la de Bazzite: quitar el archivo de `kargs.d` y ofrecer una orden que los añada con `rpm-ostree kargs`.
+
 ## Licencia
 
 ### Apache 2.0 para todo lo propio (19-12-2026)

@@ -25,6 +25,7 @@ Lo lleva Joaquín, estudiante, quizá con un compañero de clase. Claude escribe
 - `files/system/` se copia a la raíz de la imagen: logo, tema global `org.medleyos.desktop`, esquema `MedleyOSDark`, fondo `MedleyOS`.
 - `files/scripts/apply-theme-defaults.py` escribe los valores del tema en `/etc/xdg` al compilar.
 - `tools/generate_wallpaper.py` genera el fondo; sus imágenes se suben al repositorio.
+- Easy Anti-Cheat Linux v2 es requisito desde la fase 1: kernel de Fedora y driver de Nvidia de Universal Blue (claves que Epic reconoce), parámetros del kernel en `files/system/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml`, `medleyos-check-anticheat` y `medleyos-install-epic-launcher`. No compilar kernel ni añadir módulos de kernel propios, ni pedir inscribir MOK que no sean de Universal Blue. La firma cosign de la imagen no tiene nada que ver con Secure Boot. Los antitrampas con driver de kernel de Windows (Vanguard, Ricochet, FACEIT, Javelin) no se intentan esquivar.
 - Fase 3: antes de diseñar el lanzador, estudiar blendOS (instala APK, DEB y RPM con doble clic usando contenedores).
 - Encargo original de Joaquín: `docs/encargo-inicial.md`. Fases y estado: `docs/hoja-de-ruta.md`. Decisiones: `docs/decisiones.md`. Comprobaciones manuales: `docs/comprobaciones-vm.md`.
 

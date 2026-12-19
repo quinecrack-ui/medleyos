@@ -16,6 +16,13 @@ Lo que no se puede comprobar desde la nube. Hazlo con la ISO de la variante gene
 - [ ] Anota si `bootc status` indica que la imagen se comprueba con firma. Si no, prueba el paso de `--enforce-container-sigpolicy` del README y anota si funciona.
 - [ ] `sudo bootc rollback` y reiniciar arranca la versión anterior (solo si ya hay dos versiones; si no, déjalo para dentro de unos días).
 
+## Antitrampas (en la máquina virtual)
+
+- [ ] `cat /proc/cmdline` incluye `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`.
+- [ ] `cat /sys/kernel/security/lsm` incluye `bpf`.
+- [ ] `sudo medleyos-check-anticheat` se ejecuta y da un resultado por cada requisito. En la máquina virtual fallarán Secure Boot, TPM o IOMMU si no los has activado en virt-manager: es normal. Pega aquí la salida.
+- [ ] "Instalar Epic Games Launcher" del menú descarga el lanzador, aparece "Epic Games Launcher" en el menú y se abre.
+
 ## Identidad
 
 - [ ] `cat /etc/os-release` muestra `NAME="MedleyOS"` y `PRETTY_NAME="MedleyOS (Fedora 45, KDE Plasma)"`.
@@ -57,6 +64,9 @@ Con la ISO de la variante Nvidia (`medleyos-nvidia.iso`) y siguiendo la sección
 - [ ] Tras instalar, el `diff` de la EFI del NVMe no muestra cambios.
 - [ ] Ubuntu y Windows siguen arrancando como antes.
 - [ ] MedleyOS arranca desde el menú de arranque de la placa (F11).
-- [ ] Si Secure Boot está activado, sale la pantalla de MOK y acepta la contraseña `universalblue`.
+- [ ] Antes de instalar: activa en la BIOS CSM desactivado, fTPM, IOMMU y Secure Boot como dice el README, y comprueba que Ubuntu y Windows siguen arrancando.
+- [ ] En el primer arranque sale la pantalla de MokManager y acepta la contraseña `universalblue`.
+- [ ] `sudo medleyos-check-anticheat` pasa todas las comprobaciones. Si falla "Solo MOK conocidas", pega la salida antes de tocar nada.
+- [ ] Fortnite se instala desde el Epic Games Launcher y entra en una partida normal (no en torneos, que Epic no admite en Linux).
 - [ ] `nvidia-smi` muestra la RTX 4060 Ti.
 - [ ] Un juego ligero de Steam con Proton arranca y va fluido.
