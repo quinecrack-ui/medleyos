@@ -244,6 +244,8 @@ Fortnite en Linux no admite torneos: Epic dice que los torneos tienen requisitos
 
 ### Qué activar en la BIOS de la ASRock A520M-HVS
 
+En el PC de Joaquín ya están activados Secure Boot, TPM e IOMMU (Fortnite con EAC Linux v2 funciona en su Ubuntu) y no hay MOK propias. Estos pasos quedan para otro equipo o por si se restablece la BIOS.
+
 Entra en la BIOS pulsando F2 o Supr al encender. Los nombres de los menús pueden cambiar un poco según la versión de la BIOS; estos son los de las placas ASRock AM4 según las [preguntas frecuentes de ASRock](https://www.asrock.com/support/faq.asp?k=key+bios). Si un menú no coincide, busca el nombre de la opción.
 
 1. CSM desactivado: Boot > CSM > Disabled. Todos tus sistemas tienen que arrancar en modo UEFI. Ubuntu y Windows 10/11 instalados en discos GPT ya lo hacen; compruébalo antes en Windows con `msinfo32` ("Modo de BIOS: UEFI") y en Ubuntu con `ls /sys/firmware/efi`.
@@ -253,7 +255,7 @@ Entra en la BIOS pulsando F2 o Supr al encender. Los nombres de los menús puede
 
 Las claves por defecto incluyen las de Microsoft, que firman el cargador (shim) de Ubuntu, Fedora y MedleyOS, y el de Windows. Los tres sistemas siguen arrancando.
 
-Ojo con Ubuntu: la lista de MOK es del firmware y la comparten todos los sistemas del PC. Si Ubuntu usa el driver de Nvidia compilado con DKMS, al activar Secure Boot te pedirá inscribir una MOK propia de tu equipo. Esa clave no está en la lista de Epic y hará que EAC falle también en MedleyOS. Antes de activar Secure Boot, mira en Ubuntu qué paquete de Nvidia usas (`dpkg -l | grep -E "linux-modules-nvidia|nvidia-dkms"`): con `linux-modules-nvidia-*`, que firma Canonical, no hace falta MOK; con `nvidia-dkms-*`, cambia a la versión firmada desde "Software y actualizaciones" > "Controladores adicionales" antes de seguir. `medleyos-check-anticheat` lista las MOK que Epic no reconoce.
+Aviso general sobre otros sistemas del mismo PC: la lista de MOK es del firmware y la comparten todos los sistemas instalados. Si otro Linux inscribe una MOK propia (por ejemplo, para un driver de Nvidia compilado con DKMS), esa clave no está en la lista de Epic y hará que EAC falle también en MedleyOS. `medleyos-check-anticheat` lista las MOK que Epic no reconoce.
 
 ### Juegos cuyo antitrampas no funciona en Linux
 

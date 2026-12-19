@@ -64,7 +64,6 @@ Con la ISO de la variante Nvidia (`medleyos-nvidia.iso`) y siguiendo la sección
 - [ ] Tras instalar, el `diff` de la EFI del NVMe no muestra cambios.
 - [ ] Ubuntu y Windows siguen arrancando como antes.
 - [ ] MedleyOS arranca desde el menú de arranque de la placa (F11).
-- [ ] Antes de instalar: activa en la BIOS CSM desactivado, fTPM, IOMMU y Secure Boot como dice el README, y comprueba que Ubuntu y Windows siguen arrancando.
 - [ ] En el primer arranque sale la pantalla de MokManager y acepta la contraseña `universalblue`.
 - [ ] `sudo medleyos-check-anticheat` pasa todas las comprobaciones. Si falla "Solo MOK conocidas", pega la salida antes de tocar nada.
 - [ ] Fortnite se instala desde el Epic Games Launcher y entra en una partida normal (no en torneos, que Epic no admite en Linux).
