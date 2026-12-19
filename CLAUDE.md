@@ -26,7 +26,7 @@ Lo lleva Joaquín, estudiante, quizá con un compañero de clase. Claude escribe
 - `files/scripts/apply-theme-defaults.py` escribe los valores del tema en `/etc/xdg` al compilar.
 - `tools/generate_wallpaper.py` genera el fondo; sus imágenes se suben al repositorio.
 - Fase 3: antes de diseñar el lanzador, estudiar blendOS (instala APK, DEB y RPM con doble clic usando contenedores).
-- Fases y estado: `docs/hoja-de-ruta.md`. Decisiones: `docs/decisiones.md`. Comprobaciones manuales: `docs/comprobaciones-vm.md`.
+- Encargo original de Joaquín: `docs/encargo-inicial.md`. Fases y estado: `docs/hoja-de-ruta.md`. Decisiones: `docs/decisiones.md`. Comprobaciones manuales: `docs/comprobaciones-vm.md`.
 
 ## Equipo de pruebas de Joaquín
 
