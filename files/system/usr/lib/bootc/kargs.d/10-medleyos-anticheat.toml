@@ -1,0 +1,15 @@
+# Parámetros del kernel que exige Easy Anti-Cheat Linux v2 (Fortnite y otros
+# juegos con EAC v2). Fuente: https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+# y los mismos valores que usa Bazzite (Universal Blue) en `ujust check-anticheat`.
+#
+# - lockdown=integrity: el kernel solo carga código firmado y nadie puede
+#   modificarlo en marcha. Desactiva la hibernación y herramientas que escriben
+#   en /dev/mem o en registros de la CPU (undervolt, algunos controles de ventiladores).
+# - iommu.passthrough=0 e intel_iommu=on: IOMMU activo y sin modo de paso.
+#   EAC los quiere en la línea de órdenes también en AMD.
+# - sysctl.kernel.kexec_load_disabled=1: impide cargar otro kernel sin reiniciar.
+#
+# bootc añade estos parámetros al instalar o actualizar la imagen.
+# Ver docs/decisiones.md antes de quitarlos.
+kargs = ["lockdown=integrity", "iommu.passthrough=0", "intel_iommu=on", "sysctl.kernel.kexec_load_disabled=1"]
+match-architectures = ["x86_64"]
