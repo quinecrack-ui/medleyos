@@ -132,6 +132,10 @@ MedleyOS is meant for anyone, not for one computer. Documentation, comments, doc
 
 ## Build
 
+### Installation ISOs built in GitHub Actions, with the MedleyOS name (2026-12-19)
+
+The installer (Anaconda) takes the product name it shows from the os-release file of its own environment, which is a Fedora boot image, so ISOs made with `bluebuild generate-iso` say they are installing Fedora. `.github/workflows/build-iso.yml` calls JasonN3/build-container-installer, the tool `bluebuild generate-iso` uses, directly, so it can add `iso/medleyos-branding.tmpl`. That Lorax template changes only `NAME` and `PRETTY_NAME` in the installer environment; `ID` and `VARIANT_ID` stay, because Anaconda uses them to choose its Fedora Kinoite profile. The workflow runs by hand and keeps the ISOs as artifacts for 7 days, to stay within the storage quota.
+
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 
 The template used v1.13; the latest release on 2026-12-19 is v1.14.2. `v1.14` receives fixes within that version.

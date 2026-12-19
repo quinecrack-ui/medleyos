@@ -1,0 +1,9 @@
+## Lorax template applied to the installer environment of the MedleyOS ISO.
+##
+## Anaconda takes the product name it shows ("Installing ...") from the
+## os-release file of the installer environment, which is a Fedora boot
+## image. Only NAME and PRETTY_NAME change: ID and VARIANT_ID stay as they
+## are, because Anaconda uses them to pick its Fedora Kinoite profile.
+<%page />
+replace "^NAME=.*" "NAME=\"MedleyOS\"" usr/lib/os-release
+replace "^PRETTY_NAME=.*" "PRETTY_NAME=\"MedleyOS\"" usr/lib/os-release
