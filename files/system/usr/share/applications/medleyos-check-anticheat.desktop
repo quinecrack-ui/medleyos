@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Comprobar requisitos de antitrampas
+Comment=Comprueba si el equipo cumple lo que pide Easy Anti-Cheat Linux v2
+Exec=konsole --hold -e medleyos-check-anticheat
+Icon=security-high
+Categories=Game;System;
+Terminal=false

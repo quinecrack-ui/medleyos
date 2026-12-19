@@ -1,0 +1,152 @@
+#!/usr/bin/bash
+# Comprueba si este equipo cumple los requisitos de Easy Anti-Cheat Linux v2
+# (Fortnite y otros juegos con EAC v2). Solo lee; no cambia nada.
+#
+# Uso: sudo medleyos-check-anticheat
+#
+# Adaptado de `ujust check-anticheat` de Bazzite (Universal Blue, licencia
+# Apache 2.0): https://github.com/ublue-os/bazzite
+# Requisitos de Epic: https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
+set -uo pipefail
+
+if (( EUID != 0 )); then
+    exec pkexec "$0" "$@"
+fi
+
+# Claves que Epic considera conocidas (lista de su FAQ, 19-12-2026).
+WELL_KNOWN_KEYS='Canonical Ltd\. Master Certificate Authority|Fedora Secure Boot CA|Universal Blue|Debian Secure Boot CA|openSUSE Secure Boot CA|SUSE Linux Enterprise Secure Boot CA|Rocky Linux Secure Boot Root CA|Microsoft (Corporation )?UEFI CA|AlmaLinux Secure Boot CA'
+
+PASSED=0
+FAILED=0
+pass() { printf '[ OK ]  %s\n' "$1"; PASSED=$((PASSED + 1)); }
+fail() {
+    printf '[FALLA] %s\n' "$1"
+    [[ -n ${2:-} ]] && printf '        %s\n' "$2"
+    FAILED=$((FAILED + 1))
+}
+
+CMDLINE=()
+read -ra CMDLINE </proc/cmdline
+has_karg() {
+    local arg
+    for arg in "${CMDLINE[@]}"; do
+        [[ $arg == "$1" ]] && return 0
+    done
+    return 1
+}
+
+echo "Requisitos de Easy Anti-Cheat Linux v2"
+echo
+
+# 1. Secure Boot activado
+SB_STATE=$(mokutil --sb-state 2>&1)
+SECURE_BOOT=0
+[[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+if (( SECURE_BOOT )); then
+    pass "Secure Boot activado"
+else
+    fail "Secure Boot activado" "Actívalo en la BIOS (README, sección de antitrampas). mokutil dice: ${SB_STATE//$'\n'/ }"
+fi
+
+# 2. Todas las MOK inscritas son claves conocidas
+MOK_DIR=$(mktemp -d)
+trap 'rm -rf "$MOK_DIR"' EXIT
+if ! MOK_ERR=$(cd "$MOK_DIR" && mokutil --export 2>&1 >/dev/null); then
+    fail "Solo MOK conocidas" "No se pudieron leer las claves inscritas: ${MOK_ERR//$'\n'/ }"
+else
+    UNKNOWN=()
+    for der in "$MOK_DIR"/MOK-*.der; do
+        [[ -e $der ]] || continue
+        CERT=$(openssl x509 -inform DER -in "$der" -noout -subject -issuer 2>/dev/null)
+        grep -Eq "$WELL_KNOWN_KEYS" <<<"$CERT" || UNKNOWN+=("$(openssl x509 -inform DER -in "$der" -noout -subject 2>/dev/null)")
+    done
+    if (( ${#UNKNOWN[@]} )); then
+        fail "Solo MOK conocidas" "Hay MOK que Epic no reconoce (la lista de MOK es del firmware, la comparten todos los sistemas del PC): ${UNKNOWN[*]}"
+    else
+        pass "Solo MOK conocidas"
+    fi
+fi
+
+# 3. TPM 2.0
+if [[ $(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null) == 2 ]]; then
+    pass "TPM 2.0"
+else
+    fail "TPM 2.0" "No hay TPM 2.0. En placas AMD, activa el fTPM en la BIOS."
+fi
+
+# 4. Arranque medido (el gestor de arranque registra sus medidas en el TPM)
+EVENT_LOG=/sys/kernel/security/tpm0/binary_bios_measurements
+if [[ ! -e $EVENT_LOG ]]; then
+    fail "Arranque medido" "No hay registro de medidas del arranque en el TPM."
+elif ! PCRS=$(tpm2_eventlog "$EVENT_LOG" 2>/dev/null); then
+    fail "Arranque medido" "No se pudo leer el registro del TPM con tpm2_eventlog."
+elif grep -Eq '^\s*PCRIndex: (8|9|11|12)$' <<<"$PCRS"; then
+    pass "Arranque medido"
+else
+    fail "Arranque medido" "El firmware midió el arranque, pero el gestor de arranque no."
+fi
+
+# 5. Kernel firmado con una clave conocida
+KERNEL="/usr/lib/modules/$(uname -r)/vmlinuz"
+if ! SIGNERS=$(sbverify --list "$KERNEL" 2>&1); then
+    fail "Kernel firmado" "No se pudo leer la firma de $KERNEL."
+elif grep -Eq "$WELL_KNOWN_KEYS" <<<"$SIGNERS"; then
+    pass "Kernel firmado con una clave conocida"
+else
+    fail "Kernel firmado" "El kernel $(uname -r) no está firmado con una clave conocida."
+fi
+
+# 6. Módulos del kernel firmados
+UNSIGNED=()
+while read -r mod _; do
+    [[ $(cat "/sys/module/$mod/taint" 2>/dev/null) == *E* ]] && UNSIGNED+=("$mod")
+done </proc/modules
+TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+if (( ${#UNSIGNED[@]} )); then
+    fail "Módulos firmados" "Hay módulos sin firma cargados: ${UNSIGNED[*]}"
+elif [[ $TAINTED =~ ^[0-9]+$ ]] && (( TAINTED & 8192 )); then
+    fail "Módulos firmados" "Se cargó un módulo sin firma en este arranque. Reinicia."
+else
+    pass "Módulos firmados"
+fi
+
+# 7. IOMMU activo y sin modo de paso
+if ! compgen -G '/sys/class/iommu/*' >/dev/null; then
+    fail "IOMMU activo" "Activa IOMMU en la BIOS (en AMD, Advanced > AMD CBS > NBIO Common Options > IOMMU)."
+elif has_karg iommu=pt || has_karg iommu.passthrough=1 || has_karg amd_iommu=pt; then
+    fail "IOMMU sin modo de paso" "Hay un parámetro que activa el modo de paso."
+elif has_karg iommu.passthrough=0 && has_karg intel_iommu=on; then
+    pass "IOMMU activo y sin modo de paso"
+else
+    fail "IOMMU sin modo de paso" "Faltan iommu.passthrough=0 e intel_iommu=on en la línea de órdenes del kernel."
+fi
+
+# 8. Lockdown en modo integrity, pedido en la línea de órdenes
+LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/null)
+if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
+    pass "Lockdown en modo integrity"
+else
+    fail "Lockdown en modo integrity" "Modo actual: '${LOCKDOWN:-no disponible}'. Hace falta lockdown=integrity en la línea de órdenes."
+fi
+
+# 9. kexec desactivado, pedido en la línea de órdenes
+if [[ $(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null) == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
+    pass "kexec desactivado"
+else
+    fail "kexec desactivado" "Hace falta sysctl.kernel.kexec_load_disabled=1 en la línea de órdenes."
+fi
+
+# 10. LSM de BPF activo
+LSMS=$(cat /sys/kernel/security/lsm 2>/dev/null)
+if [[ ,$LSMS, == *,bpf,* ]]; then
+    pass "LSM de BPF activo"
+else
+    fail "LSM de BPF activo" "LSM activos: ${LSMS:-ninguno}. El kernel no incluye bpf en su lista."
+fi
+
+echo
+if (( FAILED )); then
+    echo "Fallan ${FAILED} de $((PASSED + FAILED)) comprobaciones."
+    exit 1
+fi
+echo "Todas las comprobaciones pasan."

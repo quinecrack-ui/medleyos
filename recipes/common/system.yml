@@ -4,7 +4,8 @@
 # identidad del sistema y tema por defecto.
 modules:
   # Copia files/system/* a la raíz de la imagen: logo, tema global de Plasma,
-  # esquema de colores y fondo de pantalla.
+  # esquema de colores, fondo de pantalla, parámetros del kernel para
+  # Easy Anti-Cheat (/usr/lib/bootc/kargs.d) y las órdenes medleyos-*.
   - type: files
     files:
       - source: system
@@ -19,6 +20,10 @@ modules:
         - waydroid
         # Contenedores de otras distribuciones (fase 3: .deb y .rpm).
         - distrobox
+        # Herramientas que usa medleyos-check-anticheat para leer el registro
+        # del TPM (tpm2_eventlog) y la firma del kernel (sbverify).
+        - tpm2-tools
+        - sbsigntools
 
   # Identidad del sistema en /etc/os-release. ID se queda en "fedora"
   # (ver docs/decisiones.md): cambiarlo rompe COPR y herramientas de Fedora.
