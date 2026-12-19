@@ -1,11 +1,11 @@
 #!/usr/bin/bash
-# Descarga el Epic Games Launcher oficial para Linux (AppImage) en la carpeta
-# del usuario y lo añade al menú de aplicaciones.
+# Downloads the official Epic Games Launcher for Linux (AppImage) into the
+# user's home folder and adds it to the application menu.
 #
-# No va dentro de la imagen porque es software propietario de Epic y su
-# licencia no permite redistribuirlo: lo descarga cada usuario desde Epic.
-# Página oficial: https://launcher.epicgames.com/ (ofrece la AppImage para
-# Fedora 43 o posterior).
+# It is not shipped in the image because it is proprietary software and its
+# license does not allow redistribution: each user downloads it from Epic.
+# Official page: https://launcher.epicgames.com/ (offers the AppImage for
+# Fedora 43 or later).
 set -euo pipefail
 
 URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.AppImage"
@@ -19,12 +19,12 @@ notify() {
 }
 
 mkdir -p "$APP_DIR" "$(dirname "$DESKTOP_FILE")"
-notify "Descargando el Epic Games Launcher desde Epic..."
+notify "Downloading the Epic Games Launcher from Epic..."
 
 TMP_FILE=$(mktemp "${APP_DIR}/.epic-launcher.XXXXXX")
 trap 'rm -f "$TMP_FILE"' EXIT
 if ! curl -fL --retry 3 -o "$TMP_FILE" "$URL"; then
-    notify "No se pudo descargar. Comprueba la conexión o descárgalo a mano desde https://launcher.epicgames.com/"
+    notify "Download failed. Check your connection, or download it manually from https://launcher.epicgames.com/"
     exit 1
 fi
 chmod +x "$TMP_FILE"
@@ -35,11 +35,11 @@ cat >"$DESKTOP_FILE" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Epic Games Launcher
-Comment=Tienda y lanzador de Epic Games
+Comment=Epic Games store and launcher
 Exec="${APPIMAGE}" %U
 Icon=applications-games
 Categories=Game;
 Terminal=false
 DESKTOP
 
-notify "Instalado en ${APPIMAGE}. Ya está en el menú de aplicaciones."
+notify "Installed to ${APPIMAGE}. It is now in the application menu."

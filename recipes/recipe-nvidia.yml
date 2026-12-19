@@ -1,11 +1,11 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Variante con el driver de Nvidia (módulos abiertos, serie RTX 20 o posterior
-# y GTX 16). Se publica en ghcr.io/quinecrack-ui/medleyos-nvidia.
-# Es la misma receta que recipe.yml más el driver: todo lo común vive en
-# recipes/common/ para que las dos variantes no se separen.
+# Edition with the Nvidia driver (open kernel modules: GeForce RTX 20 series
+# or newer, and GTX 16 series). Published as ghcr.io/quinecrack-ui/medleyos-nvidia.
+# It is the same recipe as recipe.yml plus the driver: everything shared lives
+# in recipes/common/ so that the two editions do not drift apart.
 name: medleyos-nvidia
-description: MedleyOS con el driver de Nvidia (nvidia-open).
+description: MedleyOS with the Nvidia driver (nvidia-open).
 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45
@@ -14,13 +14,13 @@ modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml
 
-  # Instala el driver de Nvidia con el instalador de Universal Blue
-  # (ublue-os/akmods). nvidia-open sirve para la RTX 4060 Ti.
+  # Installs the Nvidia driver with the Universal Blue installer
+  # (ublue-os/akmods). The modules are signed with the Universal Blue key.
   - type: akmods
     nvidia-driver: nvidia-open
 
-  # Regenera el initramfs para que incluya los módulos de Nvidia y la lista
-  # negra de nouveau. Tiene que ir después de akmods.
+  # Regenerates the initramfs so that it includes the Nvidia modules and the
+  # nouveau blacklist. Must come after akmods.
   - type: initramfs
 
   - type: signing

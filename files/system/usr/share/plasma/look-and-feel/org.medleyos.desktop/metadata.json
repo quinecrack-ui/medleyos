@@ -3,11 +3,11 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Proyecto MedleyOS"
+                "Name": "The MedleyOS Project"
             }
         ],
         "Category": "",
-        "Description": "Tema global por defecto de MedleyOS",
+        "Description": "Default global theme of MedleyOS",
         "Id": "org.medleyos.desktop",
         "License": "Apache-2.0",
         "Name": "MedleyOS",

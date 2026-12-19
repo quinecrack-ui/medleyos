@@ -1,13 +1,13 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# Variante general de MedleyOS: para equipos con gráficos AMD o Intel,
-# y para máquinas virtuales. Se publica en ghcr.io/quinecrack-ui/medleyos.
+# Standard edition of MedleyOS: for computers with AMD or Intel graphics,
+# and for virtual machines. Published as ghcr.io/quinecrack-ui/medleyos.
 name: medleyos
-description: MedleyOS, escritorio KDE Plasma que reúne apps de Linux, Windows y Android.
+description: MedleyOS, a KDE Plasma desktop that brings together Linux, Windows and Android apps.
 
-# Imagen base de Universal Blue con KDE Plasma (Fedora Kinoite con extras).
-# Fijamos la versión de Fedora para que el salto a la siguiente sea una
-# decisión explícita y no llegue con una actualización diaria.
+# Universal Blue base image with KDE Plasma (Fedora Kinoite with extras).
+# The Fedora release is pinned so that moving to the next one is an explicit
+# decision and does not arrive with a daily build.
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45
 

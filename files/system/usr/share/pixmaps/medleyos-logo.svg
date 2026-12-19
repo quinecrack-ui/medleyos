@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Logo de MedleyOS: cuatro teselas de un mosaico, una por cada tipo de app
-     (Linux, Windows, Android y la que venga). Licencia: la del repositorio. -->
+<!-- MedleyOS logo: four mosaic tiles, one for each kind of app
+     (Linux, Windows, Android and whatever comes next). License: Apache-2.0, like the repository. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <g transform="rotate(45 64 64)">
     <rect x="22" y="22" width="40" height="40" rx="7" fill="#1fa89a"/>

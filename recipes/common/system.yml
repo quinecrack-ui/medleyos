@@ -1,32 +1,32 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
-# Módulos comunes a las dos variantes: archivos propios, paquetes RPM,
-# identidad del sistema y tema por defecto.
+# Modules shared by both editions: MedleyOS files, RPM packages, system
+# identity and default theme.
 modules:
-  # Copia files/system/* a la raíz de la imagen: logo, tema global de Plasma,
-  # esquema de colores, fondo de pantalla, parámetros del kernel para
-  # Easy Anti-Cheat (/usr/lib/bootc/kargs.d) y las órdenes medleyos-*.
+  # Copies files/system/* to the image root: logo, Plasma global theme,
+  # color scheme, wallpaper, kernel arguments for Easy Anti-Cheat
+  # (/usr/lib/bootc/kargs.d) and the medleyos-* commands.
   - type: files
     files:
       - source: system
         destination: /
 
-  # Paquetes RPM. Solo va aquí lo que no puede ser Flatpak porque necesita
-  # integrarse con el sistema (kernel, servicios, contenedores).
+  # RPM packages. Only what cannot be a Flatpak goes here, because it needs
+  # system integration (kernel, services, containers).
   - type: dnf
     install:
       packages:
-        # Android en contenedor LXC. Se configura en la fase 2.
+        # Android in an LXC container. Set up in phase 2.
         - waydroid
-        # Contenedores de otras distribuciones (fase 3: .deb y .rpm).
+        # Containers of other distributions (phase 3: .deb and .rpm files).
         - distrobox
-        # Herramientas que usa medleyos-check-anticheat para leer el registro
-        # del TPM (tpm2_eventlog) y la firma del kernel (sbverify).
+        # Used by medleyos-check-anticheat to read the TPM event log
+        # (tpm2_eventlog) and the kernel signature (sbverify).
         - tpm2-tools
         - sbsigntools
 
-  # Identidad del sistema en /etc/os-release. ID se queda en "fedora"
-  # (ver docs/decisiones.md): cambiarlo rompe COPR y herramientas de Fedora.
+  # System identity in /etc/os-release. ID stays "fedora" (see
+  # docs/decisions.md): changing it breaks COPR and Fedora tooling.
   - type: os-release
     properties:
       NAME: MedleyOS
@@ -36,7 +36,7 @@ modules:
       LOGO: medleyos-logo
       DEFAULT_HOSTNAME: medleyos
 
-  # Aplica el tema MedleyOS como valor por defecto para usuarios nuevos.
+  # Makes the MedleyOS theme the default for new users.
   - type: script
     scripts:
       - apply-theme-defaults.py

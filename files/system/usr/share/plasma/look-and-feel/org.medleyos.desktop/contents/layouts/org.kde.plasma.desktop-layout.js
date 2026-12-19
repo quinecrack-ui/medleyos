@@ -1,9 +1,9 @@
-// Disposición del escritorio MedleyOS para Plasma 6.
-// Plasma ejecuta este script la primera vez que un usuario inicia sesión
-// (y al restablecer la disposición desde el tema global).
-// Referencia de la API: https://develop.kde.org/docs/plasma/scripting/
+// MedleyOS desktop layout for Plasma 6.
+// Plasma runs this script the first time a user logs in (and when the
+// layout is reset from the global theme).
+// API reference: https://develop.kde.org/docs/plasma/scripting/
 
-// Fondo de pantalla en todos los escritorios de la actividad actual.
+// Wallpaper on every desktop of the current activity.
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].wallpaperPlugin = "org.kde.image";
@@ -11,13 +11,13 @@ for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].writeConfig("Image", "file:///usr/share/wallpapers/MedleyOS/");
 }
 
-// Un único panel flotante abajo.
+// A single floating panel at the bottom.
 var panel = new Panel;
 panel.location = "bottom";
 panel.floating = true;
 panel.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
 
-// En monitores muy anchos el panel no pasa del ancho de uno 21:9.
+// On very wide monitors the panel is no wider than a 21:9 screen.
 var maximumAspectRatio = 21 / 9;
 if (panel.formFactor === "horizontal") {
     var geo = screenGeometry(panel.screen);
@@ -29,13 +29,13 @@ if (panel.formFactor === "horizontal") {
     }
 }
 
-// Menú de aplicaciones con el logo de MedleyOS.
+// Application menu with the MedleyOS logo.
 var kickoff = panel.addWidget("org.kde.plasma.kickoff");
 kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("icon", "medleyos-logo");
 
-// Barra de tareas de solo iconos, con accesos fijos a lo básico:
-// navegador, archivos, Steam, Bottles, Discover y terminal.
+// Icons-only task manager with pinned basics:
+// browser, files, Steam, Bottles, Discover and terminal.
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [

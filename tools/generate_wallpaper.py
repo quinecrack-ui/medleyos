@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Genera el fondo de pantalla de MedleyOS y las vistas previas del tema.
+"""Generates the MedleyOS wallpaper and the theme previews.
 
-El fondo es un mosaico de hexágonos con un degradado oscuro y algunas
-teselas de color de acento. Todo sale de este script: no hay imágenes de
-terceros. La semilla es fija, así que dos ejecuciones dan el mismo resultado.
+The wallpaper is a hexagon mosaic with a dark gradient and a few accent
+colored tiles. Everything comes from this script: there are no third-party
+images. The seed is fixed, so two runs give the same result.
 
-Uso (desde la raíz del repositorio):
+Usage (from the repository root):
     python3 tools/generate_wallpaper.py
 
-Necesita Pillow (en Ubuntu: sudo apt install python3-pil).
-Escribe las imágenes en files/system/usr/share/... y hay que hacer commit
-de ellas: la imagen del sistema no ejecuta este script al compilar.
+Requires Pillow (`pip install pillow`, or your distribution's python3-pillow
+or python3-pil package). Writes the images to files/system/usr/share/...;
+commit them, because the image build does not run this script.
 """
 
 import math
@@ -21,18 +21,18 @@ from PIL import Image, ImageDraw
 
 SEED = 2026
 WIDTH, HEIGHT = 3840, 2160
-SUPERSAMPLE = 2          # se dibuja al doble y se reduce para suavizar bordes
-HEX_RADIUS = 92          # radio del hexágono en píxeles de la imagen final
-GAP = 5                  # separación entre teselas
+SUPERSAMPLE = 2          # draw at twice the size and downscale to smooth the edges
+HEX_RADIUS = 92          # hexagon radius in pixels of the final image
+GAP = 5                  # gap between tiles
 
-# Paleta (la misma que MedleyOSDark.colors).
+# Palette (the same as MedleyOSDark.colors).
 GAP_COLOR = (13, 16, 20)
-GRADIENT_START = (20, 26, 34)    # arriba a la izquierda
-GRADIENT_END = (18, 58, 60)      # abajo a la derecha
+GRADIENT_START = (20, 26, 34)    # top left
+GRADIENT_END = (18, 58, 60)      # bottom right
 ACCENTS = [
-    ((31, 168, 154), 0.55),      # verde azulado, el más frecuente
-    ((59, 130, 196), 0.30),      # azul
-    ((229, 168, 59), 0.15),      # ámbar, el más escaso
+    ((31, 168, 154), 0.55),      # teal, the most common
+    ((59, 130, 196), 0.30),      # blue
+    ((229, 168, 59), 0.15),      # amber, the rarest
 ]
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,7 +47,7 @@ def lerp(a, b, t):
 
 
 def hexagon(cx, cy, radius):
-    """Vértices de un hexágono con la punta hacia arriba."""
+    """Vertices of a pointy-top hexagon."""
     return [(cx + radius * math.cos(math.radians(60 * i - 30)),
              cy + radius * math.sin(math.radians(60 * i - 30)))
             for i in range(6)]
@@ -63,12 +63,12 @@ def pick_accent(rng):
 
 
 def tile_color(rng, x, y):
-    # Posición normalizada en la diagonal: 0 arriba a la izquierda, 1 abajo a la derecha.
+    # Normalized position along the diagonal: 0 top left, 1 bottom right.
     t = min(1.0, max(0.0, (x / WIDTH) * 0.6 + (y / HEIGHT) * 0.4))
     base = lerp(GRADIENT_START, GRADIENT_END, t)
 
-    # Las teselas de acento se concentran en una banda que cruza la imagen
-    # en diagonal, más hacia la derecha, para dejar libre la zona de iconos.
+    # Accent tiles gather in a band that crosses the image diagonally,
+    # towards the right, to keep the desktop icon area clear.
     band = abs((x / WIDTH) - 0.35 - (1 - y / HEIGHT) * 0.5)
     accent_probability = max(0.0, 0.16 - band * 0.35)
     if rng.random() < accent_probability:
@@ -117,7 +117,7 @@ def main():
     image.resize((640, 360), Image.LANCZOS).save(PREVIEW_DIR / "preview.png")
     image.resize((640, 360), Image.LANCZOS).save(
         WALLPAPER_DIR.parent / "screenshot.png")
-    print("Imágenes generadas en", WALLPAPER_DIR, "y", PREVIEW_DIR)
+    print("Images written to", WALLPAPER_DIR, "and", PREVIEW_DIR)
 
 
 if __name__ == "__main__":

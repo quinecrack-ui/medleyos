@@ -1,5 +1,5 @@
-# Esquema de colores MedleyOS oscuro. Formato de esquema de color de KDE.
-# Paleta: fondo gris azulado, acento verde azulado (#1fa89a) y ámbar (#e5a83b).
+# MedleyOS Dark color scheme, in KDE color scheme format.
+# Palette: blue-gray background, teal accent (#1fa89a) and amber (#e5a83b).
 [ColorEffects:Disabled]
 Color=56,61,68
 ColorAmount=0
@@ -134,7 +134,7 @@ ForegroundVisited=165,138,214
 
 [General]
 ColorScheme=MedleyOSDark
-Name=MedleyOS oscuro
+Name=MedleyOS Dark
 shadeSortColumn=true
 
 [KDE]

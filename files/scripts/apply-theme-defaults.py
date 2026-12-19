@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Hace que el tema MedleyOS sea el predeterminado para los usuarios nuevos.
+"""Makes the MedleyOS theme the default for new users.
 
-Se ejecuta al compilar la imagen (módulo script de BlueBuild).
+Runs at image build time (BlueBuild script module).
 
-Cómo funciona: KDE lee su configuración por capas. Primero las carpetas del
-sistema (XDG_CONFIG_DIRS, normalmente /etc/xdg) y encima la del usuario
-(~/.config). Un usuario nuevo no tiene nada en ~/.config, así que ve lo que
-pongamos aquí. Si luego cambia algo, se guarda en su ~/.config y manda lo suyo.
+How it works: KDE reads its configuration in layers. First the system
+folders (XDG_CONFIG_DIRS, usually /etc/xdg), then the user's own folder
+(~/.config) on top. A new user has nothing in ~/.config, so they see what
+is written here. Anything they change later is saved in their ~/.config and
+takes precedence.
 
-Fedora guarda además sus propios valores por defecto en
-/usr/share/kde-settings/kde-profile/default/xdg. Si esa carpeta existe,
-escribimos también en ella para que la marca de Fedora no tape la nuestra.
+Fedora also keeps its own defaults in
+/usr/share/kde-settings/kde-profile/default/xdg. If that folder exists, the
+script writes there too, so that Fedora branding does not hide ours.
 
-Usamos kwriteconfig6 (de KDE) en vez de copiar archivos enteros para no
-borrar los valores que ya trae la imagen base en esos mismos archivos.
+kwriteconfig6 (from KDE) is used instead of copying whole files, so that
+values the base image already sets in those files are kept.
 """
 
 import re
@@ -28,7 +29,7 @@ WALLPAPER_URL = "file:///usr/share/wallpapers/MedleyOS/"
 TARGET_DIRS = [Path("/etc/xdg"),
                Path("/usr/share/kde-settings/kde-profile/default/xdg")]
 
-# (archivo, [grupos anidados], clave, valor)
+# (file, [nested groups], key, value)
 DEFAULTS = [
     ("kdeglobals", ["KDE"], "LookAndFeelPackage", LOOK_AND_FEEL),
     ("kdeglobals", ["KDE"], "widgetStyle", "Breeze"),
@@ -38,8 +39,8 @@ DEFAULTS = [
     ("kwinrc", ["org.kde.kdecoration2"], "library", "org.kde.breeze"),
     ("kwinrc", ["org.kde.kdecoration2"], "theme", "Breeze"),
     ("plasmarc", ["Theme"], "name", "default"),
-    # Fondo por defecto para escritorios que se creen después del primer
-    # inicio de sesión (por ejemplo, al conectar otro monitor).
+    # Default wallpaper for desktops created after the first login
+    # (for example, when another monitor is connected).
     ("plasmarc", ["Wallpapers"], "defaultWallpaperTheme", "MedleyOS"),
     ("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"],
      "Image", WALLPAPER_URL),
@@ -56,11 +57,11 @@ def write(directory, file_name, groups, key, value):
 
 
 def color_scheme_entries():
-    """Lee el .colors y devuelve (grupos, clave, valor) de cada color.
+    """Reads the .colors file and returns (groups, key, value) for each color.
 
-    Plasma copia los colores del esquema dentro de kdeglobals; con solo
-    poner el nombre del esquema no basta. Copiamos los grupos de colores
-    y [WM]; [General] y [KDE] del esquema no hacen falta.
+    Plasma copies the scheme colors into kdeglobals; setting the scheme name
+    alone is not enough. The color groups and [WM] are copied; the scheme's
+    [General] and [KDE] groups are not needed.
     """
     entries = []
     groups = None
@@ -83,13 +84,13 @@ def main():
     colors = color_scheme_entries()
     for directory in TARGET_DIRS:
         if not directory.is_dir():
-            print(f"{directory} no existe en esta imagen; se omite")
+            print(f"{directory} does not exist in this image; skipping")
             continue
         for file_name, groups, key, value in DEFAULTS:
             write(directory, file_name, groups, key, value)
         for groups, key, value in colors:
             write(directory, "kdeglobals", groups, key, value)
-        print(f"Tema MedleyOS escrito como predeterminado en {directory}")
+        print(f"MedleyOS theme written as default to {directory}")
 
 
 if __name__ == "__main__":
