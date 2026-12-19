@@ -90,7 +90,9 @@ La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
 
 La ISO se crea a partir de una imagen publicada, así que los paquetes de las imágenes en GitHub tienen que ser públicos.
 
-La forma recomendada es el flujo `build-iso`. En la pestaña Actions del repositorio, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones y las adjunta a la ejecución como artefactos (`medleyos-iso` y `medleyos-nvidia-iso`), que puedes descargar durante 7 días. El instalador de estas ISO muestra el nombre de MedleyOS.
+Las ISO ya creadas se publican en la página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio. GitHub no acepta archivos de 2 GiB o más en una release, así que una ISO grande se divide en archivos `.part01`, `.part02`...; las notas de la release explican cómo unirlos.
+
+Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días y las publica en una release nueva. El instalador de estas ISO muestra el nombre de MedleyOS.
 
 Si prefieres crear la ISO en tu equipo, necesitas Podman (o Docker) y la herramienta `bluebuild`. El instalador de una ISO creada así dice que instala Fedora, porque `bluebuild generate-iso` no puede aplicar la plantilla con la marca de MedleyOS (`iso/medleyos-branding.tmpl`). El sistema instalado es MedleyOS en los dos casos. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
 
