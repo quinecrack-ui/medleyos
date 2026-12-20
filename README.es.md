@@ -34,7 +34,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 
 - Waydroid y Distrobox como paquetes del sistema, porque necesitan integrarse con el kernel y los contenedores.
 - Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque.
-- Los ajustes del kernel que exige Easy Anti-Cheat Linux v2, una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
+- Soporte opcional para Easy Anti-Cheat Linux v2: una orden que activa los ajustes del kernel que exige (desactivados por defecto, porque quitan la hibernación y las herramientas de undervolt), una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
 - La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: un esquema de colores oscuro propio, iconos y cursor Breeze, un único panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
 
 ### Estructura del repositorio
@@ -46,8 +46,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `recipes/common/` | Módulos comunes a las dos ediciones |
 | `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
-| `files/system/usr/lib/bootc/kargs.d/` | Parámetros del kernel que exige Easy Anti-Cheat Linux v2 |
-| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: comprobación de antitrampas e instalador del Epic Games Launcher |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
 | `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
@@ -122,7 +121,7 @@ La ISO se guarda en la carpeta actual. Ocupa varios GB y tarda un rato. El insta
 
 El driver de Nvidia es un módulo del kernel firmado con la clave de Universal Blue, no con la de Fedora. La ISO deja esa clave preparada para inscribirla como MOK (Machine Owner Key). En el primer arranque después de instalar aparece una pantalla azul de MokManager: elige "Enroll MOK" y escribe la contraseña `universalblue`. La clave de Universal Blue es una de las que Epic acepta para Easy Anti-Cheat. La edición general usa el kernel de Fedora sin módulos añadidos y no necesita esta clave.
 
-Importante para la edición Nvidia: MedleyOS arranca con `lockdown=integrity` (lo exige Easy Anti-Cheat). Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no tiene en cuenta las MOK inscritas. Si Secure Boot está desactivado, o la clave no se inscribió, el driver de Nvidia no se carga y puedes quedarte con la pantalla en negro o sin sesión gráfica. Activa Secure Boot antes de instalar (ver [Ajustes del firmware](#ajustes-del-firmware)).
+Importante para la edición Nvidia si activas el soporte de antitrampas: añade `lockdown=integrity` a los parámetros del kernel (ver [Juegos con antitrampas](#juegos-con-antitrampas)). Con lockdown, el kernel solo carga módulos firmados con claves en las que confía, y con Secure Boot desactivado no tiene en cuenta las MOK inscritas. Si Secure Boot está desactivado, o la clave no se inscribió, el driver de Nvidia no se carga y puedes quedarte con la pantalla en negro o sin sesión gráfica. `medleyos-anticheat enable` se niega a seguir en la edición Nvidia si Secure Boot está desactivado, pero el problema puede aparecer igual si desactivas Secure Boot después o se borra la clave. Sin el soporte de antitrampas, que es lo predeterminado, el driver de Nvidia se carga con Secure Boot activado o sin él.
 
 Si te pasa, prueba esto en orden. Los tres primeros pasos no necesitan el menú de arranque.
 
@@ -135,14 +134,14 @@ Si te pasa, prueba esto en orden. Los tres primeros pasos no necesitan el menú 
     ```
 
     `mokutil` pide una contraseña; usa `universalblue` o cualquiera que vayas a recordar. En el siguiente arranque aparece MokManager: elige "Enroll MOK" y escribe esa contraseña.
-3. Si no puedes usar Secure Boot, quita el parámetro de lockdown desde la consola de texto y reinicia. Los juegos con Easy Anti-Cheat Linux v2 no funcionarán hasta que lo vuelvas a poner con `--append=lockdown=integrity`:
+3. Si no puedes usar Secure Boot, desactiva el soporte de antitrampas desde la consola de texto y reinicia. Los juegos con Easy Anti-Cheat Linux v2 no funcionarán hasta que lo vuelvas a activar:
 
     ```bash
-    sudo rpm-ostree kargs --delete=lockdown=integrity
+    sudo medleyos-anticheat disable
     systemctl reboot
     ```
 
-4. Si ni siquiera funciona la consola de texto, usa el menú de arranque. MedleyOS arranca con GRUB, que esconde su menú si el arranque anterior fue bien: mantén pulsada Mayúsculas, o pulsa Esc varias veces, justo después del logo del firmware para que aparezca. Elige la entrada de MedleyOS, pulsa `e`, borra `lockdown=integrity` de la línea que empieza por `linux` y pulsa Ctrl+X para arrancar una vez sin él. Después sigue el paso 2 o el 3.
+4. Si ni siquiera funciona la consola de texto, usa el menú de arranque. MedleyOS arranca con GRUB, que esconde su menú si el arranque anterior fue bien: mantén pulsada Mayúsculas, o pulsa Esc varias veces, justo después del logo del firmware para que aparezca. Elige la entrada de MedleyOS, pulsa `e`, borra `lockdown=integrity` de la línea que empieza por `linux` y pulsa Ctrl+X para arrancar una vez sin él. También puedes elegir la entrada de debajo, que es la versión de antes de activar el soporte de antitrampas. Después sigue el paso 2 o el 3.
 
 ## Probar en una máquina virtual
 
@@ -229,12 +228,27 @@ Desde el 2 de diciembre de 2026, Easy Anti-Cheat tiene versión para Linux (EAC 
 | Secure Boot activado, arrancando solo con claves conocidas | Tú, en el firmware |
 | TPM 2.0 activado | Tú, en el firmware (fTPM en AMD, PTT en Intel) |
 | Arranque medido | MedleyOS: GRUB lo hace por defecto |
-| IOMMU activado en el firmware y sin modo de paso en el kernel | Tú en el firmware; MedleyOS pone `iommu.passthrough=0` e `intel_iommu=on` |
-| Lockdown del kernel en modo integrity | MedleyOS: `lockdown=integrity` |
-| kexec desactivado | MedleyOS: `sysctl.kernel.kexec_load_disabled=1` |
+| IOMMU activado en el firmware y sin modo de paso en el kernel | Tú en el firmware; `medleyos-anticheat enable` pone `iommu.passthrough=0` e `intel_iommu=on` |
+| Lockdown del kernel en modo integrity | `medleyos-anticheat enable`: `lockdown=integrity` |
+| kexec desactivado | `medleyos-anticheat enable`: `sysctl.kernel.kexec_load_disabled=1` |
 | LSM de BPF activo | Kernel de Fedora (compruébalo con la orden de abajo) |
 
-Los parámetros del kernel están en `files/system/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml` y son los mismos que usa Bazzite. Tienen un coste: `lockdown=integrity` desactiva la hibernación y bloquea las herramientas que escriben en `/dev/mem` o en registros de la CPU, como las de undervolt y algunas de control de ventiladores.
+### Activar y desactivar el soporte de antitrampas
+
+MedleyOS arranca sin los parámetros del kernel que exige EAC Linux v2, porque tienen un coste que no debe pagar quien no juega a estos juegos: `lockdown=integrity` desactiva la hibernación y bloquea las herramientas que escriben en `/dev/mem` o en registros de la CPU, como las de undervolt y algunas de control de ventiladores. Los parámetros son los mismos que usa Bazzite.
+
+Para activarlos, abre "Enable Anti-Cheat Support" en el menú de aplicaciones, o ejecuta:
+
+```bash
+sudo medleyos-anticheat enable
+systemctl reboot
+```
+
+Para quitarlos, abre "Disable Anti-Cheat Support", o ejecuta `sudo medleyos-anticheat disable` y reinicia. `sudo medleyos-anticheat status` muestra qué parámetros hay en este arranque y cuáles habrá en el siguiente. El cambio se mantiene al actualizar.
+
+`enable` se detiene sin cambiar nada si Secure Boot está desactivado en la edición Nvidia, si hay módulos del kernel sin firmar cargados o si el IOMMU está apagado con un parámetro del kernel. También quita los parámetros que contradicen a los de EAC, como `iommu=pt`. `disable` deja `intel_iommu=on` si el sistema está preparado para pasar la tarjeta gráfica a una máquina virtual (VFIO).
+
+### Comprobar tu equipo e instalar el Epic Games Launcher
 
 Para comprobar tu equipo, abre "Check Anti-Cheat Requirements" en el menú de aplicaciones, o ejecuta:
 
@@ -305,6 +319,6 @@ Las licencias de lo que ejecutes en MedleyOS son responsabilidad tuya. Eso inclu
 
 ## Licencia
 
-El código y los recursos de este repositorio (recetas, scripts, tema, logo y fondo) tienen licencia Apache 2.0, la misma que la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` está adaptado de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también con licencia Apache 2.0. Cada componente instalado mantiene su propia licencia. La imagen no contiene componentes de Windows ni software de pago (ver la sección anterior).
+El código y los recursos de este repositorio (recetas, scripts, tema, logo y fondo) tienen licencia Apache 2.0, la misma que la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` y `medleyos-anticheat` están adaptados de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también con licencia Apache 2.0. Cada componente instalado mantiene su propia licencia. La imagen no contiene componentes de Windows ni software de pago (ver la sección anterior).
 
 Las contribuciones son bienvenidas: ver [CONTRIBUTING.md](CONTRIBUTING.md), en inglés.
