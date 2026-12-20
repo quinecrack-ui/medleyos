@@ -105,14 +105,28 @@ A phase 1 requirement. Checked on 2026-12-19 in [Epic's announcement](https://on
 What MedleyOS does:
 
 - Kernel: the Fedora kernel shipped by `kinoite-main`, signed by Fedora. Nvidia driver: the Universal Blue one (`akmods` module), signed with the "Universal Blue, ublue kernel" key. The key the ISO enrolls by default (Bazzite's) and the one in `ublue-os/akmods` are the same certificate (SHA-256 `4E:5C:68:47:…:70:D1`). MedleyOS does not build its own kernel or add its own kernel modules.
-- Kernel arguments in `/usr/lib/bootc/kargs.d/10-medleyos-anticheat.toml`: `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`. They are the ones Bazzite sets with `ujust check-anticheat --set-kargs`, including `intel_iommu=on` on AMD, because EAC looks for it on the command line.
+- Kernel arguments (opt-in since 2026-12-20, see the next entry): `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`. They are the ones Bazzite sets with `ujust check-anticheat --set-kargs`, including `intel_iommu=on` on AMD, because EAC looks for it on the command line.
 - No `lsm=` argument: it replaces the kernel's whole LSM list, and Bazzite does not touch it either unless bpf is missing. The virtual machine test checks that `/sys/kernel/security/lsm` includes `bpf`.
 - `medleyos-check-anticheat` checks all of the above. It is adapted from Bazzite's `ujust check-anticheat` (Apache License 2.0), without depending on `ujust`.
 - Epic Games Launcher: Epic publishes an official AppImage for Fedora 43 or later. It is not shipped in the image because it is proprietary software and its license does not allow redistribution; a menu entry downloads it from Epic.
 
 Accepted risk: Bazzite makes these arguments opt-in, and MedleyOS sets them by default. In the Nvidia edition, with Secure Boot disabled, the kernel does not trust MOKs and lockdown prevents loading the Nvidia driver: the computer boots with no picture. The README asks users to enable Secure Boot before installing and explains how to remove `lockdown=integrity` from GRUB if that happens. The standard edition does not have this problem, because it has no modules outside the Fedora kernel. Lockdown also disables hibernation and undervolting tools.
 
-If the risk turns out to be too high, the alternative is Bazzite's approach: remove the `kargs.d` file and provide a command that adds the arguments with `rpm-ostree kargs`.
+Superseded on 2026-12-20 by the next entry: the arguments are now opt-in.
+
+### Anti-cheat kernel arguments are opt-in (2026-12-20)
+
+The maintainer asked for a version of MedleyOS without the EAC requirements, for people who use it only for work or programming. Three options were considered: four images (standard and Nvidia, each with and without EAC), keeping the arguments by default with a command to remove them, or Bazzite's approach. The maintainer chose Bazzite's approach.
+
+- The `kargs.d` file is removed. Both images boot without `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`.
+- `medleyos-anticheat enable|disable|status` adds or removes them with `rpm-ostree kargs --append-if-missing` and `--delete-if-present`. Local kernel arguments are kept across updates, and each change creates a new deployment, so the previous one in the boot menu still boots without them. It is adapted from Bazzite's `ujust check-anticheat --set-kargs` and `--unset-kargs` (Apache License 2.0).
+- `enable` refuses when Secure Boot is off and the Nvidia driver is installed, when unsigned modules were loaded in this boot, and when the IOMMU is turned off with a kernel argument. This removes the black screen risk of the previous entry for anyone who does not opt in. `disable` keeps `intel_iommu=on` when VFIO passthrough is set up.
+- Menu entries "Enable Anti-Cheat Support" and "Disable Anti-Cheat Support" run the command in Konsole, so that no one needs to open a terminal. The first-boot assistant (phase 2) will ask whether the user plays EAC games and run `medleyos-anticheat enable --yes`.
+- The rest of the EAC support does not change: Fedora kernel, Universal Blue Nvidia driver, `medleyos-check-anticheat` and the Epic Games Launcher shortcut. None of them affect people who do not play.
+
+Rejected: four images, because they double the builds, the ISOs (about 5.8 GB and 9 GB each) and the downloads to choose from, for a difference of four kernel arguments that can be changed without reinstalling.
+
+Systems installed before this change got the arguments from `kargs.d`. bootc removes arguments that came from a `kargs.d` file when the new image no longer has it, so after updating they may boot without them. Run `sudo medleyos-anticheat status`, and `enable` if needed.
 
 ## License
 

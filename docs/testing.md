@@ -18,7 +18,10 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 
 ## Anti-cheat
 
-- [ ] `cat /proc/cmdline` includes `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`.
+- [ ] On a fresh install, `cat /proc/cmdline` does not include `lockdown=integrity`, and `sudo medleyos-anticheat status` says "off".
+- [ ] "Enable Anti-Cheat Support" in the menu opens Konsole, asks for the password and for confirmation, and says "Done". In a virtual machine with the Nvidia edition and Secure Boot off, it refuses instead: that is expected.
+- [ ] After a reboot, `cat /proc/cmdline` includes `lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1`, and `sudo medleyos-anticheat status` says "on".
+- [ ] `sudo medleyos-anticheat disable` and a reboot remove them again. Turn them back on before the next checks.
 - [ ] `cat /sys/kernel/security/lsm` includes `bpf`.
 - [ ] `sudo medleyos-check-anticheat` runs and prints a result for each requirement. In a virtual machine, Secure Boot, TPM or IOMMU fail unless you enabled them for the VM: that is expected. Paste the output in your report.
 - [ ] "Install Epic Games Launcher" in the menu downloads the launcher, "Epic Games Launcher" appears in the menu, and it opens.
@@ -65,7 +68,7 @@ Use the edition that matches your graphics card, and follow the README sections 
 - [ ] The other operating systems still boot as before.
 - [ ] MedleyOS boots from the firmware boot menu.
 - [ ] Nvidia edition: on first boot, the MokManager screen appears and accepts the password `universalblue`.
-- [ ] `sudo medleyos-check-anticheat` passes every check. If "Only well-known MOKs" fails, attach the output before changing anything.
+- [ ] `sudo medleyos-anticheat enable` and a reboot, then `sudo medleyos-check-anticheat` passes every check. If "Only well-known MOKs" fails, attach the output before changing anything.
 - [ ] An EAC Linux v2 game (for example Fortnite, from the Epic Games Launcher) starts a regular match. Tournaments are not supported on Linux.
 - [ ] Nvidia edition: `nvidia-smi` shows the graphics card.
 - [ ] A light Steam game with Proton starts and runs smoothly.
