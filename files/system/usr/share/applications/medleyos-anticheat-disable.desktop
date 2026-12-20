@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disable Anti-Cheat Support
+Comment=Remove the kernel arguments that Easy Anti-Cheat Linux v2 requires (takes effect after a reboot)
+Exec=konsole --hold -e medleyos-anticheat disable
+Icon=security-low
+Categories=Game;System;
+Terminal=false

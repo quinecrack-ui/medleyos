@@ -118,7 +118,7 @@ elif has_karg iommu=pt || has_karg iommu.passthrough=1 || has_karg amd_iommu=pt;
 elif has_karg iommu.passthrough=0 && has_karg intel_iommu=on; then
     pass "IOMMU enabled, without passthrough"
 else
-    fail "IOMMU without passthrough" "iommu.passthrough=0 and intel_iommu=on are missing from the kernel command line."
+    fail "IOMMU without passthrough" "iommu.passthrough=0 and intel_iommu=on are missing from the kernel command line. Run: sudo medleyos-anticheat enable"
 fi
 
 # 8. Lockdown in integrity mode, requested on the kernel command line
@@ -126,14 +126,14 @@ LOCKDOWN=$(sed -n 's/.*\[\(.*\)\].*/\1/p' /sys/kernel/security/lockdown 2>/dev/n
 if [[ $LOCKDOWN == integrity ]] && has_karg lockdown=integrity; then
     pass "Lockdown in integrity mode"
 else
-    fail "Lockdown in integrity mode" "Current mode: '${LOCKDOWN:-not available}'. lockdown=integrity is required on the kernel command line."
+    fail "Lockdown in integrity mode" "Current mode: '${LOCKDOWN:-not available}'. lockdown=integrity is required on the kernel command line. Run: sudo medleyos-anticheat enable"
 fi
 
 # 9. kexec disabled, requested on the kernel command line
 if [[ $(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null) == 1 ]] && has_karg sysctl.kernel.kexec_load_disabled=1; then
     pass "kexec disabled"
 else
-    fail "kexec disabled" "sysctl.kernel.kexec_load_disabled=1 is required on the kernel command line."
+    fail "kexec disabled" "sysctl.kernel.kexec_load_disabled=1 is required on the kernel command line. Run: sudo medleyos-anticheat enable"
 fi
 
 # 10. BPF LSM active

@@ -4,8 +4,8 @@
 # identity and default theme.
 modules:
   # Copies files/system/* to the image root: logo, Plasma global theme,
-  # color scheme, wallpaper, kernel arguments for Easy Anti-Cheat
-  # (/usr/lib/bootc/kargs.d) and the medleyos-* commands.
+  # color scheme, wallpaper and the medleyos-* commands (including
+  # medleyos-anticheat, which sets the Easy Anti-Cheat kernel arguments).
   - type: files
     files:
       - source: system

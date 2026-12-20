@@ -1,0 +1,182 @@
+#!/usr/bin/bash
+# Turns on or off the kernel arguments that Easy Anti-Cheat Linux v2 requires
+# (Fortnite and other EAC v2 games). MedleyOS boots without them by default;
+# they cost hibernation and undervolting tools, so only people who play these
+# games need them. See docs/decisions.md, section Anti-cheat.
+#
+# Usage: sudo medleyos-anticheat status|enable|disable [--yes]
+#
+#   status   Show which arguments are set now and for the next boot.
+#   enable   Add the arguments for the next boot.
+#   disable  Remove them for the next boot.
+#   --yes    Do not ask for confirmation (for the first-boot assistant).
+#
+# The changes are made with `rpm-ostree kargs`, are kept across updates and
+# apply after a reboot. Adapted from `ujust check-anticheat --set-kargs` in
+# Bazzite (Universal Blue, Apache License 2.0): https://github.com/ublue-os/bazzite
+set -uo pipefail
+
+usage() {
+    echo "Usage: sudo medleyos-anticheat status|enable|disable [--yes]"
+}
+
+ACTION=""
+ASSUME_YES=0
+for arg in "$@"; do
+    case $arg in
+        status | enable | disable) ACTION=$arg ;;
+        --yes | -y) ASSUME_YES=1 ;;
+        -h | --help) usage; exit 0 ;;
+        *) usage; exit 2 ;;
+    esac
+done
+[[ -n $ACTION ]] || { usage; exit 2; }
+
+if (( EUID != 0 )); then
+    exec pkexec "$0" "$@"
+fi
+
+# The same arguments as Bazzite. intel_iommu=on is needed on AMD too, because
+# EAC looks for it on the command line.
+EAC_KARGS=(lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+# Arguments that contradict EAC's; enable removes them.
+CONFLICTING_KARGS=(iommu=pt iommu.passthrough=1 amd_iommu=pt lockdown=confidentiality)
+# Usually set because the hardware has problems with the IOMMU on. enable
+# never removes them; it stops and lets the user decide.
+IOMMU_OFF_KARGS=(iommu=off amd_iommu=off intel_iommu=off)
+
+refuse() {
+    echo "$1"
+    exit 1
+}
+
+CMDLINE=()
+read -ra CMDLINE </proc/cmdline
+NEXT_KARGS=$(rpm-ostree kargs 2>/dev/null) || refuse "Could not read the kernel arguments from rpm-ostree. Nothing was changed."
+NEXT=()
+read -ra NEXT <<<"$NEXT_KARGS"
+
+in_list() {
+    local wanted=$1 arg
+    shift
+    for arg in "$@"; do
+        [[ $arg == "$wanted" ]] && return 0
+    done
+    return 1
+}
+
+count_set() {
+    local n=0 arg
+    for arg in "${EAC_KARGS[@]}"; do
+        in_list "$arg" "$@" && n=$((n + 1))
+    done
+    echo "$n"
+}
+
+describe() {
+    local n=$1 total=${#EAC_KARGS[@]}
+    if (( n == total )); then
+        echo "on"
+    elif (( n == 0 )); then
+        echo "off"
+    else
+        echo "partly on (${n} of ${total} arguments)"
+    fi
+}
+
+NOW_COUNT=$(count_set "${CMDLINE[@]}")
+NEXT_COUNT=$(count_set "${NEXT[@]}")
+
+if [[ $ACTION == status ]]; then
+    echo "Anti-cheat kernel arguments in this boot: $(describe "$NOW_COUNT")"
+    echo "Anti-cheat kernel arguments for the next boot: $(describe "$NEXT_COUNT")"
+    for arg in "${EAC_KARGS[@]}"; do
+        if in_list "$arg" "${NEXT[@]}"; then
+            printf '  [set]     %s\n' "$arg"
+        else
+            printf '  [not set] %s\n' "$arg"
+        fi
+    done
+    [[ $NOW_COUNT != "$NEXT_COUNT" ]] && echo "Reboot to apply the pending change."
+    exit 0
+fi
+
+FIX=()
+if [[ $ACTION == enable ]]; then
+    # Secure Boot off: the kernel ignores enrolled MOKs, and lockdown would stop
+    # the Universal Blue Nvidia driver from loading (no picture on next boot).
+    SB_STATE=$(mokutil --sb-state 2>&1)
+    SECURE_BOOT=0
+    [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+    if (( ! SECURE_BOOT )) && modinfo -F filename nvidia &>/dev/null; then
+        refuse "Secure Boot is off. With it off, lockdown stops the Nvidia driver from loading and the next boot would have no picture. Enable Secure Boot in the firmware setup (see the README, section Firmware settings), then run this again."
+    fi
+    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+    if [[ $TAINTED =~ ^[0-9]+$ ]] && (( TAINTED & 8192 )); then
+        refuse "Unsigned kernel modules were loaded during this boot, and lockdown would stop them from loading. Remove them, reboot, then run this again."
+    fi
+    IOMMU_OFF=()
+    for arg in "${IOMMU_OFF_KARGS[@]}"; do
+        in_list "$arg" "${NEXT[@]}" && IOMMU_OFF+=("$arg")
+    done
+    if (( ${#IOMMU_OFF[@]} )); then
+        refuse "The IOMMU is turned off with ${IOMMU_OFF[*]}, usually because this hardware has problems with it on. If you are sure it is safe, run 'sudo rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+    fi
+    for arg in "${CONFLICTING_KARGS[@]}"; do
+        in_list "$arg" "${NEXT[@]}" && FIX+=("--delete-if-present=${arg}")
+    done
+    for arg in "${EAC_KARGS[@]}"; do
+        in_list "$arg" "${NEXT[@]}" || FIX+=("--append-if-missing=${arg}")
+    done
+else
+    VFIO=0
+    for arg in "${NEXT[@]}"; do
+        [[ $arg == rd.driver.pre=vfio-pci || $arg == vfio_pci.ids=* ]] && VFIO=1
+    done
+    for arg in "${EAC_KARGS[@]}"; do
+        in_list "$arg" "${NEXT[@]}" || continue
+        # GPU passthrough to a virtual machine needs the IOMMU on.
+        if (( VFIO )) && [[ $arg == intel_iommu=on ]]; then
+            echo "Keeping ${arg}, which VFIO passthrough needs."
+            continue
+        fi
+        FIX+=("--delete-if-present=${arg}")
+    done
+fi
+
+if (( ! ${#FIX[@]} )); then
+    if [[ $ACTION == enable ]]; then
+        echo "The anti-cheat kernel arguments are already set."
+    else
+        echo "The anti-cheat kernel arguments are not set."
+    fi
+    [[ $NOW_COUNT != "$NEXT_COUNT" ]] && echo "Reboot to apply the pending change."
+    exit 0
+fi
+
+echo "This will run: rpm-ostree kargs ${FIX[*]}"
+if [[ $ACTION == enable ]]; then
+    in_list --append-if-missing=lockdown=integrity "${FIX[@]}" &&
+        echo "Lockdown turns off hibernation and blocks tools that write to /dev/mem or CPU registers, such as undervolting and some fan control tools."
+    PROMPT="Turn on the anti-cheat kernel arguments? [y/N] "
+else
+    echo "Games that use Easy Anti-Cheat Linux v2, such as Fortnite, will not start without them."
+    PROMPT="Turn off the anti-cheat kernel arguments? [y/N] "
+fi
+if (( ! ASSUME_YES )); then
+    printf '%s' "$PROMPT"
+    REPLY=""
+    read -r REPLY
+    [[ -t 0 ]] || echo
+    if [[ ! ${REPLY,,} =~ ^y(es)?$ ]]; then
+        echo "Cancelled. Nothing was changed."
+        exit 0
+    fi
+fi
+
+rpm-ostree kargs "${FIX[@]}" || refuse "rpm-ostree could not change the kernel arguments. Nothing was changed."
+echo "Done. Reboot to apply."
+if [[ $ACTION == enable ]]; then
+    echo "After rebooting, run 'sudo medleyos-check-anticheat' to check every requirement."
+    echo "If it does not boot, hold Shift or press Esc right after the firmware logo to open the boot menu, choose the previous entry, then run 'sudo medleyos-anticheat disable'."
+fi
