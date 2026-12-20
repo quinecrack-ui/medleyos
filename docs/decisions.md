@@ -114,6 +114,12 @@ Accepted risk: Bazzite makes these arguments opt-in, and MedleyOS sets them by d
 
 If the risk turns out to be too high, the alternative is Bazzite's approach: remove the `kargs.d` file and provide a command that adds the arguments with `rpm-ostree kargs`.
 
+## Universal launcher
+
+### Opening Windows and Android files without questions (2026-12-20)
+
+The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
+
 ## License
 
 ### Apache License 2.0 for everything in the repository (2026-12-19)

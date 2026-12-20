@@ -44,6 +44,19 @@ A program registered as a file type handler (`.desktop` entries with `MimeType=`
 | AppImage | Directly, with the executable bit set |
 | `.flatpakref`, `.flatpak` | Flatpak |
 
+Requirements (added 2026-12-20):
+
+- Double-clicking an `.exe`, `.msi` or `.apk` file opens the app directly, with no menus or questions.
+- If a Wine bottle or Waydroid is needed and does not exist yet, the launcher creates or sets it up by itself the first time, with default values. Later files reuse it.
+- If the file is an installer, the launcher installs it and adds a shortcut to the app menu, like any native app. Opening that shortcut starts the installed app, not the installer again.
+
+To decide when designing it:
+
+- How to tell an installer from a program that runs as it is. An `.msi` and an `.apk` are always installed; an `.exe` can be either. Possible signals are the file's version information, known installer formats (Inno Setup, NSIS, InstallShield) and whether the run creates new `.lnk` shortcuts in the bottle.
+- The default bottle: one shared bottle for all apps, or one per app. Bottles, Lutris and blendOS each do it differently.
+- Waydroid with default values: whether to download the image without Google Apps, how long the first download takes and how to show progress without asking anything. If the first-boot assistant (phase 2) already set Waydroid up, the launcher uses that setup.
+- Errors: when an app cannot run (for example, it needs a Windows kernel driver), the launcher says so in one notification and may suggest WinBoat. This is the only case where it shows anything.
+
 Before designing it, study blendOS, which already installs APK, DEB and RPM files with a double click using containers, and reuse what fits: how it registers file types, how it creates and reuses containers, and how it exports the apps installed inside them to the menu. Check its license before reusing any code.
 
 ## Phase 4: desktop bridge for Windows apps
