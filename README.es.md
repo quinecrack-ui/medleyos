@@ -2,6 +2,8 @@
 
 *NotSoAmbitiOS*
 
+Sí, he creado esto con IA. Solamente quería un OS que tuviera todo lo que necesitara sin tener que cambiar de un OS a otro. Espero que no me critiquen mucho.
+
 Traducción al español de [README.md](README.md). Si las dos versiones no coinciden, la inglesa es la de referencia.
 
 MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
