@@ -126,7 +126,9 @@ The maintainer asked for a version of MedleyOS without the EAC requirements, for
 
 Rejected: four images, because they double the builds, the ISOs (about 5.8 GB and 9 GB each) and the downloads to choose from, for a difference of four kernel arguments that can be changed without reinstalling.
 
-Systems installed before this change got the arguments from `kargs.d`. bootc removes arguments that came from a `kargs.d` file when the new image no longer has it, so after updating they may boot without them. Run `sudo medleyos-anticheat status`, and `enable` if needed.
+Another reason: the [bootc documentation](https://github.com/bootc-dev/bootc/blob/main/docs/src/building/bootc-kernel-arguments.7.md) says removing locally an argument that comes from `kargs.d` is undefined behavior, which is what the README told Nvidia users without Secure Boot to do. Arguments added with `rpm-ostree kargs` are machine-local and can be removed safely.
+
+Systems installed before this change got the arguments from `kargs.d`. According to the same page, bootc applies the difference between the old and new `kargs.d` sets on upgrade, so after `bootc upgrade` they should boot without them. Not yet checked in a virtual machine. Run `sudo medleyos-anticheat status`, and `enable` if needed.
 
 ## License
 
