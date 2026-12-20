@@ -2,6 +2,8 @@
 
 *NotSoAmbitiOS*
 
+Yeah, I coded this with AI. I just wanted an OS that had everything I needed without having to switch from one OS to another. Hope I don't get too criticised for it.
+
 MedleyOS is a free and open source operating system based on Fedora Atomic, with KDE Plasma 6 on Wayland. The goal is a single desktop where Linux, Windows and Android apps open side by side, each in its own window:
 
 - Linux apps: Flatpak, with Flathub as the main source.
