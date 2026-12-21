@@ -130,6 +130,12 @@ Another reason: the [bootc documentation](https://github.com/bootc-dev/bootc/blo
 
 Systems installed before this change got the arguments from `kargs.d`. According to the same page, bootc applies the difference between the old and new `kargs.d` sets on upgrade, so after `bootc upgrade` they should boot without them. Not yet checked in a virtual machine. Run `sudo medleyos-anticheat status`, and `enable` if needed.
 
+## Universal launcher
+
+### Opening Windows and Android files without questions (2026-12-20)
+
+The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
+
 ## License
 
 ### Apache License 2.0 for everything in the repository (2026-12-19)
