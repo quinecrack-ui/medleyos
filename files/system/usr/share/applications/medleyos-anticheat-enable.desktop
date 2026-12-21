@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Enable Anti-Cheat Support
-Comment=Set the kernel arguments that Easy Anti-Cheat Linux v2 requires (takes effect after a reboot)
-Exec=konsole --hold -e medleyos-anticheat enable
-Icon=security-high
-Categories=Game;System;
-Terminal=false
