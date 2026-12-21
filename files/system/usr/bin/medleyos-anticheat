@@ -4,12 +4,24 @@
 # they cost hibernation and undervolting tools, so only people who play these
 # games need them. See docs/decisions.md, section Anti-cheat.
 #
-# Usage: sudo medleyos-anticheat status|enable|disable [--yes]
+# Usage: medleyos-anticheat status [--machine]
+#        sudo medleyos-anticheat enable|disable [--yes]
 #
-#   status   Show which arguments are set now and for the next boot.
-#   enable   Add the arguments for the next boot.
-#   disable  Remove them for the next boot.
-#   --yes    Do not ask for confirmation (for the first-boot assistant).
+#   status     Show which arguments are set now and for the next boot.
+#              Does not need root.
+#   enable     Add the arguments for the next boot.
+#   disable    Remove them for the next boot.
+#   --yes      Do not ask for confirmation (System Settings module and
+#              first-boot assistant).
+#   --machine  With status: print key=value lines for programs (see below).
+#
+# The System Settings module (kcm/anticheat) reads `status --machine` and runs
+# `pkexec medleyos-anticheat enable|disable --yes`. Its output is:
+#   now=on|off|partial    arguments in the running kernel
+#   next=on|off|partial   arguments for the next boot
+#   blocker=CODE          why enable would refuse, or empty. CODE is one of
+#                         secure-boot-nvidia, unsigned-modules, iommu-off.
+# Keep these names stable: the module depends on them.
 #
 # The changes are made with `rpm-ostree kargs`, are kept across updates and
 # apply after a reboot. Adapted from `ujust check-anticheat --set-kargs` in
@@ -17,22 +29,26 @@
 set -uo pipefail
 
 usage() {
-    echo "Usage: sudo medleyos-anticheat status|enable|disable [--yes]"
+    echo "Usage: medleyos-anticheat status [--machine]"
+    echo "       sudo medleyos-anticheat enable|disable [--yes]"
 }
 
 ACTION=""
 ASSUME_YES=0
+MACHINE=0
 for arg in "$@"; do
     case $arg in
         status | enable | disable) ACTION=$arg ;;
         --yes | -y) ASSUME_YES=1 ;;
+        --machine) MACHINE=1 ;;
         -h | --help) usage; exit 0 ;;
         *) usage; exit 2 ;;
     esac
 done
 [[ -n $ACTION ]] || { usage; exit 2; }
 
-if (( EUID != 0 )); then
+# Reading the kernel arguments needs no privileges; changing them does.
+if [[ $ACTION != status ]] && (( EUID != 0 )); then
     exec pkexec "$0" "$@"
 fi
 
@@ -84,8 +100,51 @@ describe() {
     fi
 }
 
+# Why enable would refuse. Sets BLOCKER (a stable code) and BLOCKER_TEXT, or
+# leaves both empty. Every check here works without root.
+BLOCKER=""
+BLOCKER_TEXT=""
+IOMMU_OFF=()
+for arg in "${IOMMU_OFF_KARGS[@]}"; do
+    in_list "$arg" "${NEXT[@]}" && IOMMU_OFF+=("$arg")
+done
+SB_STATE=$(mokutil --sb-state 2>&1)
+SECURE_BOOT=0
+[[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
+TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
+# Secure Boot off: the kernel ignores enrolled MOKs, and lockdown would stop
+# the Universal Blue Nvidia driver from loading (no picture on next boot).
+if (( ! SECURE_BOOT )) && modinfo -F filename nvidia &>/dev/null; then
+    BLOCKER=secure-boot-nvidia
+    BLOCKER_TEXT="Secure Boot is off. With it off, lockdown stops the Nvidia driver from loading and the next boot would have no picture. Enable Secure Boot in the firmware setup (see the README, section Firmware settings), then run this again."
+elif [[ $TAINTED =~ ^[0-9]+$ ]] && (( TAINTED & 8192 )); then
+    BLOCKER=unsigned-modules
+    BLOCKER_TEXT="Unsigned kernel modules were loaded during this boot, and lockdown would stop them from loading. Remove them, reboot, then run this again."
+elif (( ${#IOMMU_OFF[@]} )); then
+    BLOCKER=iommu-off
+    BLOCKER_TEXT="The IOMMU is turned off with ${IOMMU_OFF[*]}, usually because this hardware has problems with it on. If you are sure it is safe, run 'sudo rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
+fi
+
 NOW_COUNT=$(count_set "${CMDLINE[@]}")
 NEXT_COUNT=$(count_set "${NEXT[@]}")
+
+state_word() {
+    local n=$1
+    if (( n == ${#EAC_KARGS[@]} )); then
+        echo on
+    elif (( n == 0 )); then
+        echo off
+    else
+        echo partial
+    fi
+}
+
+if [[ $ACTION == status ]] && (( MACHINE )); then
+    echo "now=$(state_word "$NOW_COUNT")"
+    echo "next=$(state_word "$NEXT_COUNT")"
+    echo "blocker=${BLOCKER}"
+    exit 0
+fi
 
 if [[ $ACTION == status ]]; then
     echo "Anti-cheat kernel arguments in this boot: $(describe "$NOW_COUNT")"
@@ -98,30 +157,13 @@ if [[ $ACTION == status ]]; then
         fi
     done
     [[ $NOW_COUNT != "$NEXT_COUNT" ]] && echo "Reboot to apply the pending change."
+    [[ -n $BLOCKER_TEXT ]] && echo "Turning them on is not possible now: ${BLOCKER_TEXT}"
     exit 0
 fi
 
 FIX=()
 if [[ $ACTION == enable ]]; then
-    # Secure Boot off: the kernel ignores enrolled MOKs, and lockdown would stop
-    # the Universal Blue Nvidia driver from loading (no picture on next boot).
-    SB_STATE=$(mokutil --sb-state 2>&1)
-    SECURE_BOOT=0
-    [[ $SB_STATE == *"SecureBoot enabled"* && $SB_STATE != *"validation is disabled"* ]] && SECURE_BOOT=1
-    if (( ! SECURE_BOOT )) && modinfo -F filename nvidia &>/dev/null; then
-        refuse "Secure Boot is off. With it off, lockdown stops the Nvidia driver from loading and the next boot would have no picture. Enable Secure Boot in the firmware setup (see the README, section Firmware settings), then run this again."
-    fi
-    TAINTED=$(cat /proc/sys/kernel/tainted 2>/dev/null)
-    if [[ $TAINTED =~ ^[0-9]+$ ]] && (( TAINTED & 8192 )); then
-        refuse "Unsigned kernel modules were loaded during this boot, and lockdown would stop them from loading. Remove them, reboot, then run this again."
-    fi
-    IOMMU_OFF=()
-    for arg in "${IOMMU_OFF_KARGS[@]}"; do
-        in_list "$arg" "${NEXT[@]}" && IOMMU_OFF+=("$arg")
-    done
-    if (( ${#IOMMU_OFF[@]} )); then
-        refuse "The IOMMU is turned off with ${IOMMU_OFF[*]}, usually because this hardware has problems with it on. If you are sure it is safe, run 'sudo rpm-ostree kargs$(printf ' --delete-if-present=%s' "${IOMMU_OFF[@]}")', reboot, then run this again."
-    fi
+    [[ -z $BLOCKER_TEXT ]] || refuse "$BLOCKER_TEXT"
     for arg in "${CONFLICTING_KARGS[@]}"; do
         in_list "$arg" "${NEXT[@]}" && FIX+=("--delete-if-present=${arg}")
     done
