@@ -26,6 +26,7 @@ MedleyOS is meant for anyone, on any computer. Claude writes most of the code; t
 - Base: `ghcr.io/ublue-os/kinoite-main`, `image-version: 45` (Plasma 6.8).
 - `files/system/` is copied to the image root: logo, global theme `org.medleyos.desktop`, color scheme `MedleyOSDark`, wallpaper `MedleyOS`.
 - `files/scripts/apply-theme-defaults.py` writes the theme values to `/etc/xdg` at build time.
+- `files/src/kcm_medleyos_anticheat/`: the Anti-Cheat page in System Settings (C++ plugin and QML), built in the `kcm-anticheat` stage (`recipes/common/stages.yml`). It only calls `medleyos-anticheat`; keep the logic in the command.
 - `tools/generate_wallpaper.py` generates the wallpaper; its images are committed.
 - Easy Anti-Cheat Linux v2 is a requirement from phase 1: Fedora kernel and Universal Blue Nvidia driver (keys Epic recognizes), kernel arguments that are opt-in through `medleyos-anticheat enable` (no `kargs.d` file, see `docs/decisions.md`), `medleyos-check-anticheat` and `medleyos-install-epic-launcher`. Do not build a custom kernel or add custom kernel modules, and do not ask users to enroll any MOK other than Universal Blue's. Cosign image signing is unrelated to Secure Boot. Anti-cheat systems that depend on a Windows kernel driver (Vanguard, Ricochet, FACEIT, Javelin) are not to be bypassed.
 - Phase 3: before designing the launcher, study blendOS (it installs APK, DEB and RPM files with a double click using containers).

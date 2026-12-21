@@ -44,6 +44,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `recipes/common/` | Modules shared by both editions |
 | `files/system/` | Files copied as-is into the image root |
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
+| `files/src/kcm_medleyos_anticheat/` | Source of the Anti-Cheat page in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | MedleyOS commands: anti-cheat support on and off, anti-cheat check and Epic Games Launcher installer |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
 | `.github/workflows/build.yml` | GitHub Actions workflow that builds and signs both editions |
@@ -132,7 +133,7 @@ If it happens, try these in order. The first three do not need the boot menu.
     ```
 
     `mokutil` asks for a password; use `universalblue`, or any password you will remember. On the next boot, MokManager appears: choose "Enroll MOK" and enter that password.
-3. If you cannot use Secure Boot, turn off anti-cheat support from the text console and reboot. Games that use Easy Anti-Cheat Linux v2 will not work until you turn it on again:
+3. If you cannot use Secure Boot, turn off anti-cheat support from the text console and reboot (the System Settings switch needs the desktop, so use the command here). Games that use Easy Anti-Cheat Linux v2 will not work until you turn it on again:
 
     ```bash
     sudo medleyos-anticheat disable
@@ -235,16 +236,18 @@ Since 2 December 2026, Easy Anti-Cheat has a Linux version (EAC Linux v2), and F
 
 MedleyOS boots without the kernel arguments that EAC Linux v2 requires, because they have a cost that people who do not play these games should not pay: `lockdown=integrity` disables hibernation and blocks tools that write to `/dev/mem` or CPU registers, such as undervolting tools and some fan control tools. The arguments are the same ones Bazzite uses.
 
-To turn them on, open "Enable Anti-Cheat Support" from the app menu, or run:
+To turn them on or off, open System Settings > Security & Privacy > Anti-Cheat (or search for "Anti-Cheat" in the app menu) and use the "Support for games with Easy Anti-Cheat" switch. It is gray when off and teal when on. It asks for your password, and then offers to restart the computer now or later: the change takes effect on the next boot. The page also has a button that runs the requirements check below.
+
+From a terminal, or from the text console if the computer does not start the desktop, the same change is:
 
 ```bash
-sudo medleyos-anticheat enable
+sudo medleyos-anticheat enable     # or: disable
 systemctl reboot
 ```
 
-To turn them off again, open "Disable Anti-Cheat Support", or run `sudo medleyos-anticheat disable` and reboot. `sudo medleyos-anticheat status` shows which arguments are set in this boot and for the next one. The change is kept across updates.
+`medleyos-anticheat status` shows which arguments are set in this boot and for the next one. The change is kept across updates.
 
-`enable` stops without changing anything if Secure Boot is off on the Nvidia edition, if unsigned kernel modules are loaded, or if the IOMMU is turned off with a kernel argument. It also removes arguments that contradict EAC's, such as `iommu=pt`. `disable` keeps `intel_iommu=on` if the system is set up for GPU passthrough to a virtual machine (VFIO).
+If turning support on is not possible, the switch stays gray and the page says why. `enable` stops without changing anything if Secure Boot is off on the Nvidia edition, if unsigned kernel modules are loaded, or if the IOMMU is turned off with a kernel argument. It also removes arguments that contradict EAC's, such as `iommu=pt`. `disable` keeps `intel_iommu=on` if the system is set up for GPU passthrough to a virtual machine (VFIO).
 
 ### Checking your computer and installing the Epic Games Launcher
 

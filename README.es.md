@@ -46,6 +46,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `recipes/common/` | Módulos comunes a las dos ediciones |
 | `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
+| `files/src/kcm_medleyos_anticheat/` | Código de la página Antitrampas de Preferencias del sistema (C++ y QML), que se compila en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
@@ -134,7 +135,7 @@ Si te pasa, prueba esto en orden. Los tres primeros pasos no necesitan el menú 
     ```
 
     `mokutil` pide una contraseña; usa `universalblue` o cualquiera que vayas a recordar. En el siguiente arranque aparece MokManager: elige "Enroll MOK" y escribe esa contraseña.
-3. Si no puedes usar Secure Boot, desactiva el soporte de antitrampas desde la consola de texto y reinicia. Los juegos con Easy Anti-Cheat Linux v2 no funcionarán hasta que lo vuelvas a activar:
+3. Si no puedes usar Secure Boot, desactiva el soporte de antitrampas desde la consola de texto y reinicia (el interruptor de Preferencias del sistema necesita el escritorio, así que aquí usa la orden). Los juegos con Easy Anti-Cheat Linux v2 no funcionarán hasta que lo vuelvas a activar:
 
     ```bash
     sudo medleyos-anticheat disable
@@ -237,16 +238,18 @@ Desde el 2 de diciembre de 2026, Easy Anti-Cheat tiene versión para Linux (EAC 
 
 MedleyOS arranca sin los parámetros del kernel que exige EAC Linux v2, porque tienen un coste que no debe pagar quien no juega a estos juegos: `lockdown=integrity` desactiva la hibernación y bloquea las herramientas que escriben en `/dev/mem` o en registros de la CPU, como las de undervolt y algunas de control de ventiladores. Los parámetros son los mismos que usa Bazzite.
 
-Para activarlos, abre "Enable Anti-Cheat Support" en el menú de aplicaciones, o ejecuta:
+Para activarlos o quitarlos, abre Preferencias del sistema > Seguridad y privacidad > Antitrampas (o busca "Antitrampas" en el menú de aplicaciones) y usa el interruptor "Soporte para juegos con Easy Anti-Cheat". Está gris cuando está desactivado y turquesa cuando está activado. Pide tu contraseña y después ofrece reiniciar el ordenador ahora o más tarde: el cambio se aplica en el siguiente arranque. La página también tiene un botón que ejecuta la comprobación de requisitos de más abajo.
+
+Desde una terminal, o desde la consola de texto si el ordenador no llega al escritorio, el mismo cambio es:
 
 ```bash
-sudo medleyos-anticheat enable
+sudo medleyos-anticheat enable     # o: disable
 systemctl reboot
 ```
 
-Para quitarlos, abre "Disable Anti-Cheat Support", o ejecuta `sudo medleyos-anticheat disable` y reinicia. `sudo medleyos-anticheat status` muestra qué parámetros hay en este arranque y cuáles habrá en el siguiente. El cambio se mantiene al actualizar.
+`medleyos-anticheat status` muestra qué parámetros hay en este arranque y cuáles habrá en el siguiente. El cambio se mantiene al actualizar.
 
-`enable` se detiene sin cambiar nada si Secure Boot está desactivado en la edición Nvidia, si hay módulos del kernel sin firmar cargados o si el IOMMU está apagado con un parámetro del kernel. También quita los parámetros que contradicen a los de EAC, como `iommu=pt`. `disable` deja `intel_iommu=on` si el sistema está preparado para pasar la tarjeta gráfica a una máquina virtual (VFIO).
+Si no se puede activar el soporte, el interruptor se queda gris y la página explica por qué. `enable` se detiene sin cambiar nada si Secure Boot está desactivado en la edición Nvidia, si hay módulos del kernel sin firmar cargados o si el IOMMU está apagado con un parámetro del kernel. También quita los parámetros que contradicen a los de EAC, como `iommu=pt`. `disable` deja `intel_iommu=on` si el sistema está preparado para pasar la tarjeta gráfica a una máquina virtual (VFIO).
 
 ### Comprobar tu equipo e instalar el Epic Games Launcher
 

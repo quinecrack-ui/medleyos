@@ -121,7 +121,7 @@ The maintainer asked for a version of MedleyOS without the EAC requirements, for
 - The `kargs.d` file is removed. Both images boot without `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`.
 - `medleyos-anticheat enable|disable|status` adds or removes them with `rpm-ostree kargs --append-if-missing` and `--delete-if-present`. Local kernel arguments are kept across updates, and each change creates a new deployment, so the previous one in the boot menu still boots without them. It is adapted from Bazzite's `ujust check-anticheat --set-kargs` and `--unset-kargs` (Apache License 2.0).
 - `enable` refuses when Secure Boot is off and the Nvidia driver is installed, when unsigned modules were loaded in this boot, and when the IOMMU is turned off with a kernel argument. This removes the black screen risk of the previous entry for anyone who does not opt in. `disable` keeps `intel_iommu=on` when VFIO passthrough is set up.
-- Menu entries "Enable Anti-Cheat Support" and "Disable Anti-Cheat Support" run the command in Konsole, so that no one needs to open a terminal. The first-boot assistant (phase 2) will ask whether the user plays EAC games and run `medleyos-anticheat enable --yes`.
+- A page in System Settings turns it on and off with a switch (see the next entry). The first-boot assistant (phase 2) will ask whether the user plays EAC games and run `medleyos-anticheat enable --yes`.
 - The rest of the EAC support does not change: Fedora kernel, Universal Blue Nvidia driver, `medleyos-check-anticheat` and the Epic Games Launcher shortcut. None of them affect people who do not play.
 
 Rejected: four images, because they double the builds, the ISOs (about 5.8 GB and 9 GB each) and the downloads to choose from, for a difference of four kernel arguments that can be changed without reinstalling.
@@ -135,6 +135,21 @@ Systems installed before this change got the arguments from `kargs.d`. According
 ### Opening Windows and Android files without questions (2026-12-20)
 
 The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
+
+### Anti-cheat switch in System Settings (2026-12-21)
+
+The maintainer asked for a switch in the settings instead of a command: gray when off, in the color of the wallpaper hexagons when on, with no "On" or "Off" text, and a dialog after the change that says a restart is needed, with "Restart Now" and "Restart Later".
+
+- It is a System Settings module (KCM), `kcm_medleyos_anticheat`, under Security & Privacy. A KCM is the only way to put a control inside System Settings: an "external app" entry only opens a separate window. Plasma 6 KCMs need a small C++ plugin (`KQuickConfigModule`); the page itself is QML. Source in `files/src/kcm_medleyos_anticheat/`.
+- The module holds no logic of its own. It reads `medleyos-anticheat status --machine` (no password needed: `rpm-ostree kargs` reads the next boot's arguments without root) and runs `pkexec medleyos-anticheat enable|disable --yes`. The command stays as the single implementation, for the terminal, for the text console when the desktop does not start, and for the phase 2 assistant. The polkit action `org.medleyos.anticheat` gives the password prompt a clear message.
+- Switch color: the Breeze switch uses the color scheme's highlight color, which in MedleyOSDark is the teal of the hexagons (#1fa89a). If a user picks another color scheme, the switch follows it, like every other control.
+- The restart dialog appears after turning it on and after turning it off, whenever the next boot differs from the current one. "Restart Now" makes the same D-Bus call as Plasma's own restart without confirmation (`org.kde.Shutdown.logoutAndReboot`); "Restart Later" closes the dialog, and the page keeps a reminder with its own restart button.
+- When turning it on is not possible (`blocker` in the status output: Nvidia without Secure Boot, unsigned modules, IOMMU off), the switch is disabled and a warning explains why. Turning it off is always possible.
+- Translations: English strings with a Spanish catalog in `po/es/`, installed by `ki18n_install`.
+- Build: a BlueBuild stage (`recipes/common/stages.yml`) starts from the same base image, installs the compiler and KDE development packages, and builds with `files/scripts/build-kcm-anticheat.sh`. Only the installed files in `/out` are copied into the image, so the image gets no compiler. The stage tag must match `image-version`.
+- The "Enable/Disable Anti-Cheat Support" menu entries from the previous entry are removed; the page is found by searching "Anti-Cheat" in the app menu.
+
+Rejected: a Python app with PySide6 (adds a large runtime to the image and opens as a separate window, not inside System Settings).
 
 ## License
 
