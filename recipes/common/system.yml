@@ -11,6 +11,14 @@ modules:
       - source: system
         destination: /
 
+  # The Anti-Cheat module for System Settings, compiled in the kcm-anticheat
+  # stage (common/stages.yml). /out holds only the installed files: the
+  # plugin and its Spanish translation.
+  - type: copy
+    from: kcm-anticheat
+    src: /out/
+    dest: /
+
   # RPM packages. Only what cannot be a Flatpak goes here, because it needs
   # system integration (kernel, services, containers).
   - type: dnf
