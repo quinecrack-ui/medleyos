@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Kernel settings for games with Easy Anti-Cheat",
+        "Description[es]": "Ajustes del kernel para juegos con Easy Anti-Cheat",
+        "Icon": "security-high",
+        "Name": "Anti-Cheat",
+        "Name[es]": "Antitrampas"
+    },
+    "X-KDE-Keywords": "anti-cheat,anticheat,Easy Anti-Cheat,EAC,Fortnite,Epic,games,lockdown,kernel",
+    "X-KDE-Keywords[es]": "antitrampas,anti-cheat,Easy Anti-Cheat,EAC,Fortnite,Epic,juegos,lockdown,kernel",
+    "X-KDE-System-Settings-Parent-Category": "security-privacy",
+    "X-KDE-Weight": 80
+}
