@@ -6,6 +6,7 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 
 - [ ] The ISO boots in UEFI mode and the installer opens.
 - [ ] The installer lets you create a user and password, and installs without errors.
+- [ ] While the system starts, the screen shows the MedleyOS logo with a spinner below (the firmware logo may appear for a moment before it). The same screen appears when restarting and shutting down.
 - [ ] After rebooting, the system reaches the login screen (SDDM) and logs into Plasma.
 - [ ] The session is Wayland: `echo $XDG_SESSION_TYPE` prints `wayland`.
 

@@ -23,8 +23,13 @@ modules:
   - type: akmods
     nvidia-driver: nvidia-open
 
-  # Regenerates the initramfs so that it includes the Nvidia modules and the
-  # nouveau blacklist. Must come after akmods.
+  # Regenerates the initramfs so that it includes the MedleyOS boot splash,
+  # the Nvidia modules and the nouveau blacklist. Must come after akmods.
   - type: initramfs
+
+  # Stops the build if the boot splash is missing from the initramfs.
+  - type: script
+    scripts:
+      - check-boot-splash.sh
 
   - type: signing

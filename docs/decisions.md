@@ -16,7 +16,7 @@ Only the visible name changes. The documentation of BlueBuild's `os-release` mod
 
 ### Logo (2026-12-19)
 
-Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu and in System Settings > About this System (through `LOGO=medleyos-logo` in os-release).
+Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu, in System Settings > About this System (through `LOGO=medleyos-logo` in os-release) and in the boot splash.
 
 ## Base image
 
@@ -95,6 +95,16 @@ At build time, `files/scripts/apply-theme-defaults.py` writes the theme values t
 The script also sets `DefaultLightLookAndFeel` and `DefaultDarkLookAndFeel` to the MedleyOS theme and `AutomaticLookAndFeel=false`, and makes every file it writes world-readable (2026-12-19). The first test in a virtual machine showed two problems. Plasma's automatic light/dark switcher applied Fedora's dark global theme before the first login finished, so new users got Fedora's panel and wallpaper. And KConfig creates new files readable only by root, so users could not read some of the defaults.
 
 If a new user still does not get the theme, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout` at first login.
+
+### Own boot splash (2026-12-23)
+
+Fedora's default Plymouth theme (`bgrt`) keeps the firmware logo on screen while the system starts: the computer manufacturer's, or TianoCore in a virtual machine. The maintainer asked for a MedleyOS logo instead and left the design open. The `medleyos` theme shows the existing logo and the name on black, with Plymouth's own spinner and password box, on boot, shutdown and restart. It reuses the logo instead of adding a second one, so the menu, the system information and the boot screen match.
+
+The firmware still shows its own logo for a moment before the system starts; an operating system cannot change that. Plymouth starts from the initramfs, so both recipes regenerate it with BlueBuild's `initramfs` module, and `check-boot-splash.sh` stops the build if the splash is not in it.
+
+### Updates do not change the desktop of existing accounts (2026-12-23)
+
+Plasma saves the panel and the wallpaper in each user's `~/.config` at first login, so accounts created before the fix of 2026-12-19, or on another Fedora Atomic system, keep the old ones after updating. MedleyOS does not overwrite them, because it cannot tell a default from a choice. The README gives the command that applies the theme by hand.
 
 ## Anti-cheat
 

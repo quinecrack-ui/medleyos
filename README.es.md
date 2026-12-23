@@ -53,6 +53,8 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
 | `files/src/kcm_medleyos_anticheat/` | Código de la página Antitrampas de Preferencias del sistema (C++ y QML), que se compila en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
+| `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
+| `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
 | `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
@@ -62,6 +64,14 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 ### Tema
 
 El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea el panel y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
+
+Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. Para aplicar el tema de MedleyOS a una cuenta que ya existe (por ejemplo, si vienes de otro sistema Fedora Atomic), ejecuta esto con ese usuario, sin `sudo`. Sustituye la disposición del panel y el fondo:
+
+```bash
+plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
+```
+
+La pantalla de arranque es el tema de Plymouth de `files/system/usr/share/plymouth/themes/medleyos/`. `tools/generate_boot_logo.py` genera su logo, y `files/scripts/set-boot-splash.sh` lo pone como predeterminado al compilar la imagen.
 
 Para cambiar el fondo, edita los parámetros del principio de `tools/generate_wallpaper.py` (semilla, colores, tamaño de los hexágonos) y ejecútalo desde la raíz del repositorio. Necesita Pillow:
 

@@ -51,7 +51,9 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
 | `files/src/kcm_medleyos_anticheat/` | Source of the Anti-Cheat page in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | MedleyOS commands: anti-cheat support on and off, anti-cheat check and Epic Games Launcher installer |
+| `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
+| `tools/generate_boot_logo.py` | Generates the logo of the boot screen |
 | `.github/workflows/build.yml` | GitHub Actions workflow that builds and signs both editions |
 | `.github/workflows/build-iso.yml` | Manually run workflow that builds the installation ISOs |
 | `iso/medleyos-branding.tmpl` | Lorax template that shows the MedleyOS name in the installer |
@@ -60,6 +62,14 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 ### Theme
 
 The global theme (Look and Feel) lives in `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` sets colors, icons, cursor and window decorations, and `contents/layouts/org.kde.plasma.desktop-layout.js` creates the panel and sets the wallpaper the first time a user logs in. At build time, `apply-theme-defaults.py` writes the same values to `/etc/xdg`, where KDE reads system-wide defaults. New users inherit them; any change a user makes is saved in their own `~/.config` and takes precedence.
+
+Updates do not change the desktop of accounts that already exist, because Plasma saves the panel and the wallpaper in each user's folder at first login. To apply the MedleyOS theme to an existing account (for example, after switching from another Fedora Atomic system), run this as that user, without `sudo`. It replaces the panel layout and the wallpaper:
+
+```bash
+plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
+```
+
+The boot screen is the Plymouth theme in `files/system/usr/share/plymouth/themes/medleyos/`. `tools/generate_boot_logo.py` generates its logo, and `files/scripts/set-boot-splash.sh` makes it the default when the image is built.
 
 To change the wallpaper, edit the parameters at the top of `tools/generate_wallpaper.py` (seed, colors, hexagon size) and run it from the repository root. It needs Pillow:
 
