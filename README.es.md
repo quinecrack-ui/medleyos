@@ -6,6 +6,11 @@ Sí, he creado esto con IA. Solamente quería un OS que tuviera todo lo que nece
 
 Traducción al español de [README.md](README.md). Si las dos versiones no coinciden, la inglesa es la de referencia.
 
+> [!WARNING]
+> MedleyOS está en una fase muy temprana y la mayor parte de lo previsto todavía no está implementada. No lo instales esperando el sistema terminado.
+>
+> Lo que hay hoy es la base: Fedora Atomic con KDE Plasma, el tema de MedleyOS, y Steam, Bottles y Waydroid preinstalados, pero sin configurar. Todavía faltan el asistente de primer arranque, WinBoat, abrir archivos `.exe`, `.msi` y `.apk` con doble clic, y el soporte para apps de Windows que dibujan en el escritorio, como Wallpaper Engine. Se ha probado poco, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
+
 MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
 
 - Apps de Linux: Flatpak, con Flathub como fuente principal.
@@ -15,7 +20,7 @@ MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Ato
 
 El sistema se puede personalizar igual que cualquier otro escritorio KDE Plasma. Las apps de macOS quedan fuera de la primera versión.
 
-MedleyOS está en una fase temprana. La hoja de ruta del proyecto y el motivo de cada decisión están en [`docs/`](docs/), en inglés.
+La hoja de ruta del proyecto y el motivo de cada decisión están en [`docs/`](docs/), en inglés.
 
 ## Ediciones
 
