@@ -11,11 +11,11 @@ modules:
       - source: system
         destination: /
 
-  # The Anti-Cheat module for System Settings, compiled in the kcm-anticheat
-  # stage (common/stages.yml). /out holds only the installed files: the
-  # plugin and its Spanish translation.
+  # The MedleyOS pages for System Settings (Anti-Cheat and Updates), compiled
+  # in the kcms stage (common/stages.yml). /out holds only the installed
+  # files: the plugins and their Spanish translations.
   - type: copy
-    from: kcm-anticheat
+    from: kcms
     src: /out/
     dest: /
 
@@ -48,6 +48,12 @@ modules:
   - type: script
     scripts:
       - apply-theme-defaults.py
+
+  # System updates are installed only when the user asks (medleyos-update and
+  # the Updates page). Flatpak apps keep updating by themselves.
+  - type: script
+    scripts:
+      - disable-automatic-updates.sh
 
   # Makes the MedleyOS boot splash the default. It only shows if the recipe
   # regenerates the initramfs afterwards (`initramfs` module).
