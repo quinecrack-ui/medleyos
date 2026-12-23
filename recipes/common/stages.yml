@@ -3,13 +3,13 @@
 # Build stages shared by both editions. A stage runs before the image is
 # built, and only the files the main build copies from it reach the image.
 stages:
-  # Compiles the Anti-Cheat module for System Settings
-  # (files/src/kcm_medleyos_anticheat). It starts from the same base image as
+  # Compiles the MedleyOS pages for System Settings (Anti-Cheat and Updates,
+  # in files/src/kcm_medleyos_*). It starts from the same base image as
   # the recipes, so keep the tag in step with image-version in recipe.yml and
   # recipe-nvidia.yml.
-  - name: kcm-anticheat
+  - name: kcms
     from: ghcr.io/ublue-os/kinoite-main:45
     modules:
       - type: script
         scripts:
-          - build-kcm-anticheat.sh
+          - build-kcms.sh
