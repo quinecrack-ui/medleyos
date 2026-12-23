@@ -175,6 +175,12 @@ The installer (Anaconda) takes the product name it shows from the os-release fil
 
 The maintainer chose to host whole ISOs on SourceForge instead (2026-12-19): it is free for open source projects, has no published quota, and many distributions use it for large ISOs. The workflow uploads with rsync over SSH (secret `SOURCEFORGE_SSH_KEY`, variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT`), and the GitHub release links to the files and carries the checksums. If those settings are missing, it falls back to split parts. Cloudflare R2, which Universal Blue uses, was the alternative; it needs a Cloudflare account and costs a little beyond its 10 GB free tier.
 
+### ISOs always in parts on GitHub, and whole on SourceForge when it works (2026-12-23)
+
+On 2026-12-23 the SourceForge project and account returned 404 a few hours after the first successful upload, for a reason not known yet, and the release that only linked there was left without downloads. The maintainer decided that every GitHub release carries the ISOs in parts, and that whole ISOs are uploaded to SourceForge as well once it works again. The workflow therefore treats SourceForge as optional: it skips the upload if the project page is not available, and a failure there does not stop the release. The README explains how to join the parts on Windows, macOS and Linux.
+
+The `from_run` input publishes the ISOs of an earlier run without building them again. It is used to complete the release of 2026-12-23, and it can add the SourceForge links to a recent release later.
+
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 
 The template used v1.13; the latest release on 2026-12-19 is v1.14.2. `v1.14` receives fixes within that version.
