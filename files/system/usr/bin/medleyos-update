@@ -1,0 +1,178 @@
+#!/usr/bin/python3
+"""Looks for MedleyOS updates and installs them when the user asks.
+
+Usage: medleyos-update status|check [--machine]
+       sudo medleyos-update install
+
+  status     Say whether an installed update is waiting for a restart. Does
+             not use the network.
+  check      Also ask the image registry whether there is a newer image.
+             Nothing is downloaded or installed.
+  install    Download and install the newest image. It is used after the next
+             restart; the running system does not change.
+  --machine  Print key=value lines for programs (see below).
+
+Only install needs root. MedleyOS never installs system updates by itself
+(see docs/decisions.md, "System updates only when the user asks").
+
+The Updates page in System Settings (files/src/kcm_medleyos_updates) reads
+`check --machine` and `status --machine`, and runs `pkexec medleyos-update
+install`. The output is:
+  state=STATE   ready       an update is installed and waits for a restart
+                installing  an update is being installed now
+                available   there is a newer image (check only)
+                current     this is the newest image (check only)
+                unknown     nothing is pending; not checked (status only)
+  date=DATE     build date of the newer image (YYYY-MM-DD), or empty
+On failure, the last line explains why and the exit code is not 0. Keep
+these names stable: the page depends on them.
+"""
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+# The installation runs in its own systemd unit, so that closing System
+# Settings does not interrupt it.
+UNIT = "medleyos-update.service"
+NETWORK_TIMEOUT = 60  # seconds
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def run(command, error):
+    """Runs a command and returns its output as bytes, or stops with error."""
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=NETWORK_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        fail(error)
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr.decode(errors="replace"))
+        sys.stderr.flush()
+        fail(error)
+    return result.stdout
+
+
+def deployments():
+    output = run(["rpm-ostree", "status", "--json"],
+                 "Could not read the installed version from rpm-ostree.")
+    return json.loads(output)["deployments"]
+
+
+def installing():
+    result = subprocess.run(["systemctl", "is-active", "--quiet", UNIT], check=False)
+    return result.returncode == 0
+
+
+def digest(deployment):
+    return deployment.get("container-image-reference-digest", "")
+
+
+def registry_image(deployment):
+    """"ostree-image-signed:docker://ghcr.io/x/y:tag" -> "docker://ghcr.io/x/y:tag"."""
+    reference = deployment.get("container-image-reference", "")
+    match = re.search(r"(?:docker://|registry:)(.+)$", reference)
+    if not match:
+        fail("This system was not installed from an image registry, so it cannot be updated here.")
+    return "docker://" + match.group(1)
+
+
+def newest_digests(image):
+    """Every digest that means "the newest image".
+
+    A tag can point to an index (a list with one image per architecture), and
+    the installed digest can be that of the index or that of the image in it.
+    """
+    raw = run(["skopeo", "inspect", "--raw", image],
+              "Could not reach the image registry. Check the internet connection and try again.")
+    digests = {"sha256:" + hashlib.sha256(raw).hexdigest()}
+    for manifest in json.loads(raw).get("manifests", []):
+        digests.add(manifest["digest"])
+    return digests
+
+
+def build_date(image):
+    """Build date of the newest image. Only informative, so errors are ignored."""
+    try:
+        result = subprocess.run(["skopeo", "inspect", "--no-tags", image],
+                                capture_output=True, timeout=NETWORK_TIMEOUT, check=True)
+        created = json.loads(result.stdout).get("Created") or ""
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return ""
+    return created[:10] if re.match(r"\d{4}-\d{2}-\d{2}", created) else ""
+
+
+def find_state(check):
+    """Returns (state, date)."""
+    if installing():
+        return "installing", ""
+    listed = deployments()
+    booted = next((d for d in listed if d.get("booted")), None)
+    if booted is None:
+        fail("This command only works in an installed MedleyOS system.")
+    # The first deployment is the one that starts after a restart. A change of
+    # kernel arguments also creates one, but with the same image.
+    upcoming = listed[0]
+    ready = bool(upcoming.get("staged")) and digest(upcoming) != digest(booted)
+    if not check:
+        return ("ready" if ready else "unknown"), ""
+    image = registry_image(booted)
+    newest = newest_digests(image)
+    if ready and digest(upcoming) in newest:
+        return "ready", ""
+    if digest(booted) in newest:
+        return "current", ""
+    return "available", build_date(image)
+
+
+def install():
+    if os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), "install"])
+    if installing():
+        fail("An update is already being installed.")
+    # rpm-ostree rather than bootc: it also works on systems where the user
+    # has added packages with `rpm-ostree install`.
+    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+                             f"--unit={UNIT}", "rpm-ostree", "upgrade"], check=False)
+    if result.returncode != 0:
+        fail("The update could not be installed. The system has not changed.")
+    print("Done. Restart to use the new version.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    machine = "--machine" in arguments
+    actions = [a for a in arguments if a != "--machine"]
+    if actions in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if len(actions) != 1 or actions[0] not in ("status", "check", "install"):
+        print("Usage: medleyos-update status|check [--machine]")
+        print("       sudo medleyos-update install")
+        sys.exit(2)
+    if actions[0] == "install":
+        install()
+        return
+    state, date = find_state(check=actions[0] == "check")
+    if machine:
+        print(f"state={state}")
+        print(f"date={date}")
+        return
+    print({
+        "ready": "An update is installed. Restart to use it.",
+        "installing": "An update is being installed.",
+        "available": "There is an update" + (f", built on {date}" if date else "")
+                     + ". Install it with: sudo medleyos-update install",
+        "current": "MedleyOS is up to date.",
+        "unknown": "No update is waiting for a restart. Look for one with: medleyos-update check",
+    }[state])
+
+
+if __name__ == "__main__":
+    main()

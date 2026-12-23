@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when the Updates page in System Settings, or the
+     medleyos-update command, installs a system update. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.update">
+    <description>Install a MedleyOS update</description>
+    <description xml:lang="es">Instalar una actualización de MedleyOS</description>
+    <message>Authentication is required to install the MedleyOS update.</message>
+    <message xml:lang="es">Se necesita autenticación para instalar la actualización de MedleyOS.</message>
+    <icon_name>system-software-update</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-update</annotate>
+  </action>
+</policyconfig>
