@@ -48,3 +48,9 @@ modules:
   - type: script
     scripts:
       - apply-theme-defaults.py
+
+  # Makes the MedleyOS boot splash the default. It only shows if the recipe
+  # regenerates the initramfs afterwards (`initramfs` module).
+  - type: script
+    scripts:
+      - set-boot-splash.sh

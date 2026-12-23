@@ -18,4 +18,13 @@ stages:
 modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml
+
+  # Regenerates the initramfs so that it includes the MedleyOS boot splash.
+  - type: initramfs
+
+  # Stops the build if the boot splash is missing from the initramfs.
+  - type: script
+    scripts:
+      - check-boot-splash.sh
+
   - type: signing

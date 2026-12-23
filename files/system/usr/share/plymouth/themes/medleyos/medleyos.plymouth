@@ -1,0 +1,70 @@
+# Boot, shutdown and restart screen of MedleyOS: the logo on black with a
+# spinner below. Based on Plymouth's own "spinner" theme.
+# watermark.png comes from tools/generate_boot_logo.py. The spinner, password
+# box and keyboard images are copied from the "spinner" theme when the image
+# is built (files/scripts/set-boot-splash.sh).
+#
+# Unlike Fedora's default ("bgrt"), it does not keep the firmware logo (the
+# computer manufacturer's, or TianoCore in a virtual machine) on screen.
+
+[Plymouth Theme]
+Name=MedleyOS
+Description=MedleyOS logo with a spinner
+ModuleName=two-step
+
+[two-step]
+Font=Noto Sans 12
+TitleFont=Noto Sans 24
+ImageDir=/usr/share/plymouth/themes/medleyos
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.7
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.62
+HorizontalAlignment=.5
+VerticalAlignment=.7
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.4
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarBackgroundColor=0x303840
+ProgressBarForegroundColor=0x1fa89a
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer
+
+[system-reset]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Resetting System...
+SubTitle=Do not turn off your computer

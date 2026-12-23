@@ -16,7 +16,7 @@ Only the visible name changes. The documentation of BlueBuild's `os-release` mod
 
 ### Logo (2026-12-19)
 
-Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu and in System Settings > About this System (through `LOGO=medleyos-logo` in os-release).
+Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu, in System Settings > About this System (through `LOGO=medleyos-logo` in os-release) and in the boot splash.
 
 ## Base image
 
@@ -96,6 +96,16 @@ The script also sets `DefaultLightLookAndFeel` and `DefaultDarkLookAndFeel` to t
 
 If a new user still does not get the theme, plan B is a one-time autostart entry that runs `plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout` at first login.
 
+### Own boot splash (2026-12-23)
+
+Fedora's default Plymouth theme (`bgrt`) keeps the firmware logo on screen while the system starts: the computer manufacturer's, or TianoCore in a virtual machine. The maintainer asked for a MedleyOS logo instead and left the design open. The `medleyos` theme shows the existing logo and the name on black, with Plymouth's own spinner and password box, on boot, shutdown and restart. It reuses the logo instead of adding a second one, so the menu, the system information and the boot screen match.
+
+The firmware still shows its own logo for a moment before the system starts; an operating system cannot change that. Plymouth starts from the initramfs, so both recipes regenerate it with BlueBuild's `initramfs` module, and `check-boot-splash.sh` stops the build if the splash is not in it.
+
+### Updates do not change the desktop of existing accounts (2026-12-23)
+
+Plasma saves the panel and the wallpaper in each user's `~/.config` at first login, so accounts created before the fix of 2026-12-19, or on another Fedora Atomic system, keep the old ones after updating. MedleyOS does not overwrite them, because it cannot tell a default from a choice. The README gives the command that applies the theme by hand.
+
 ## Anti-cheat
 
 ### Easy Anti-Cheat Linux v2 requirements out of the box (2026-12-19)
@@ -174,6 +184,12 @@ MedleyOS is meant for anyone, not for one computer. Documentation, comments, doc
 The installer (Anaconda) takes the product name it shows from the os-release file of its own environment, which is a Fedora boot image, so ISOs made with `bluebuild generate-iso` say they are installing Fedora. `.github/workflows/build-iso.yml` calls JasonN3/build-container-installer, the tool `bluebuild generate-iso` uses, directly, so it can add `iso/medleyos-branding.tmpl`. That Lorax template changes only `NAME` and `PRETTY_NAME` in the installer environment; `ID` and `VARIANT_ID` stay, because Anaconda uses them to choose its Fedora Kinoite profile. The workflow runs by hand, keeps the ISOs as artifacts for 7 days and publishes them in a GitHub release. Release files must be smaller than 2 GiB, so larger ISOs are split into 1900 MiB parts with `split`, and the release notes explain how to join them with `cat` or `copy /b`. 
 
 The maintainer chose to host whole ISOs on SourceForge instead (2026-12-19): it is free for open source projects, has no published quota, and many distributions use it for large ISOs. The workflow uploads with rsync over SSH (secret `SOURCEFORGE_SSH_KEY`, variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT`), and the GitHub release links to the files and carries the checksums. If those settings are missing, it falls back to split parts. Cloudflare R2, which Universal Blue uses, was the alternative; it needs a Cloudflare account and costs a little beyond its 10 GB free tier.
+
+### ISOs always in parts on GitHub, and whole on SourceForge when it works (2026-12-23)
+
+On 2026-12-23 the SourceForge project and account returned 404 a few hours after the first successful upload, for a reason not known yet, and the release that only linked there was left without downloads. The maintainer decided that every GitHub release carries the ISOs in parts, and that whole ISOs are uploaded to SourceForge as well once it works again. The workflow therefore treats SourceForge as optional: it skips the upload if the project page is not available, and a failure there does not stop the release. The README explains how to join the parts on Windows, macOS and Linux.
+
+The `from_run` input publishes the ISOs of an earlier run without building them again. It is used to complete the release of 2026-12-23, and it can add the SourceForge links to a recent release later.
 
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 

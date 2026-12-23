@@ -10,9 +10,16 @@ on:
         description: Publish the ISOs in a GitHub release
         type: boolean
         default: true
+      from_run:
+        description: >-
+          Publish the ISOs of an earlier run instead of building new ones (run
+          ID from its URL; artifacts are kept for 7 days). Leave empty to build.
+        type: string
+        default: ""
 
 jobs:
   build-iso:
+    if: ${{ inputs.from_run == '' }}
     name: Build ISO (${{ matrix.image }})
     runs-on: ubuntu-latest
     permissions:
@@ -63,19 +70,24 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-  # Publishes a release. If SourceForge is configured (secret
-  # SOURCEFORGE_SSH_KEY, variables SOURCEFORGE_USER and SOURCEFORGE_PROJECT),
-  # the whole ISOs are uploaded there and the release links to them, because
-  # GitHub release assets must be smaller than 2 GiB. Otherwise the ISOs are
-  # split into parts and attached to the release.
+  # Publishes a release with the ISOs split into parts, because GitHub release
+  # files must be smaller than 2 GiB. If SourceForge is configured (secret
+  # SOURCEFORGE_SSH_KEY, variables SOURCEFORGE_USER and SOURCEFORGE_PROJECT)
+  # and works, the whole ISOs are also uploaded there and the release links to
+  # them. A SourceForge failure does not stop the release.
   release:
     name: Publish release
     needs: build-iso
-    if: ${{ inputs.publish }}
+    # Also runs when build-iso is skipped because from_run is set.
+    if: ${{ !cancelled() && inputs.publish && (needs.build-iso.result == 'success' || inputs.from_run != '') }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: ${{ inputs.from_run || github.run_id }}
       SF_USER: ${{ vars.SOURCEFORGE_USER }}
       SF_PROJECT: ${{ vars.SOURCEFORGE_PROJECT }}
       SF_KEY: ${{ secrets.SOURCEFORGE_SSH_KEY }}
@@ -85,17 +97,33 @@ jobs:
         with:
           path: iso
           merge-multiple: true
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
 
+      # The tag, date and commit are those of the run that built the ISOs, so
+      # publishing an earlier run again updates its release.
       - name: Set release tag
         run: |
-          echo "TAG=iso-$(date -u +%Y%m%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
-          # SourceForge short (UNIX) names are lowercase, but the variable may
-          # hold the display name, for example "MedleyOS".
-          echo "SF_PROJECT=${SF_PROJECT,,}" >> "$GITHUB_ENV"
+          gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" > run.json
+          created=$(jq -r .created_at run.json)
+          {
+            echo "TAG=iso-$(date -u -d "$created" +%Y%m%d)-$(jq -r .run_number run.json)"
+            echo "BUILD_DATE=$(date -u -d "$created" +%Y-%m-%d)"
+            echo "BUILD_SHA=$(jq -r .head_sha run.json)"
+            # SourceForge short (UNIX) names are lowercase, but the variable
+            # may hold the display name, for example "MedleyOS".
+            echo "SF_PROJECT=${SF_PROJECT,,}"
+          } >> "$GITHUB_ENV"
 
-      - name: Upload ISOs to SourceForge
+      - name: Upload whole ISOs to SourceForge
+        id: sourceforge
         if: ${{ env.SF_KEY != '' && env.SF_USER != '' && env.SF_PROJECT != '' }}
+        continue-on-error: true
         run: |
+          if ! curl -fsSL --retry 3 -o /dev/null "https://sourceforge.net/projects/$SF_PROJECT/"; then
+            echo "::warning::The SourceForge project '$SF_PROJECT' is not available. The release will only have the ISOs in parts."
+            exit 0
+          fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SF_KEY" > ~/.ssh/sourceforge
           chmod 600 ~/.ssh/sourceforge
@@ -120,53 +148,71 @@ jobs:
             iso/*.iso iso/*-CHECKSUM \
             "$SF_USER@frs.sourceforge.net:/home/frs/project/$SF_PROJECT/$TAG/"
           rm -f ~/.ssh/sourceforge
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+
+      - name: Split ISOs and write the release notes
+        env:
+          SF_UPLOADED: ${{ steps.sourceforge.outputs.uploaded }}
+        run: |
+          readme="https://github.com/$GH_REPO/blob/main/README.md"
           {
             echo "Installation ISOs built from the \`latest\` images on GitHub Container Registry."
             echo
-            for iso in iso/*.iso; do
-              name=$(basename "$iso")
-              echo "- [$name](https://sourceforge.net/projects/$SF_PROJECT/files/$TAG/$name/download) ($(numfmt --to=iec --suffix=B "$(stat -c %s "$iso")"))"
-            done
+            echo "- \`medleyos.iso\`: standard edition (AMD or Intel graphics, virtual machines)."
+            echo "- \`medleyos-nvidia.iso\`: Nvidia edition (GeForce RTX 20 series or newer, GTX 16 series)."
             echo
-            echo "\`medleyos.iso\` is the standard edition (AMD or Intel graphics, virtual machines); \`medleyos-nvidia.iso\` is the Nvidia edition (GeForce RTX 20 series or newer, GTX 16 series)."
-            echo
-            echo "The ISOs are hosted on SourceForge because GitHub does not accept release files of 2 GiB or more. Check a downloaded ISO against the \`-CHECKSUM\` file attached here (\`sha256sum -c medleyos.iso-CHECKSUM\`). Installation steps are in the README."
-          } > notes.md
-          rm iso/*.iso
-
-      - name: Split large files
-        if: ${{ !(env.SF_KEY != '' && env.SF_USER != '' && env.SF_PROJECT != '') }}
-        working-directory: iso
-        run: |
-          for iso in *.iso; do
-            if [ "$(stat -c %s "$iso")" -ge 2000000000 ]; then
-              split --bytes=1900M --numeric-suffixes=1 --suffix-length=2 "$iso" "$iso.part"
-              rm "$iso"
+            if [ "$SF_UPLOADED" = true ]; then
+              echo "Whole ISOs, on SourceForge:"
+              echo
+              for iso in iso/*.iso; do
+                name=$(basename "$iso")
+                echo "- [$name](https://sourceforge.net/projects/$SF_PROJECT/files/$TAG/$name/download) ($(numfmt --to=iec --suffix=B "$(stat -c %s "$iso")"))"
+              done
+              echo
             fi
+            echo "GitHub does not accept release files of 2 GiB or more, so the ISOs attached here are split into parts. Download every part of your edition and its \`-CHECKSUM\` file into the same folder, and join them there. The README explains it [step by step](${readme}#joining-the-parts)."
+          } > notes.md
+          cd iso
+          for iso in *.iso; do
+            split --bytes=1900M --numeric-suffixes=1 --suffix-length=2 "$iso" "$iso.part"
+            rm "$iso"
+            parts=("$iso".part*)
+            windows=$(printf '+%s' "${parts[@]}")
+            {
+              echo
+              echo "### $iso (${#parts[@]} parts)"
+              echo
+              echo "Linux:"
+              echo
+              echo '```bash'
+              echo "cat $iso.part* > $iso"
+              echo "sha256sum -c $iso-CHECKSUM"
+              echo '```'
+              echo
+              echo "macOS (Terminal):"
+              echo
+              echo '```bash'
+              echo "cat $iso.part* > $iso"
+              echo "shasum -a 256 -c $iso-CHECKSUM"
+              echo '```'
+              echo
+              echo "Windows (Command Prompt, not PowerShell). Compare the result of the second command with the contents of the \`-CHECKSUM\` file:"
+              echo
+              echo '```bat'
+              echo "copy /b ${windows#+} $iso"
+              echo "certutil -hashfile $iso SHA256"
+              echo '```'
+            } >> ../notes.md
           done
-          cat > ../notes.md <<'NOTES'
-          Installation ISOs built from the `latest` images on GitHub Container Registry.
 
-          - `medleyos.iso`: standard edition (AMD or Intel graphics, virtual machines).
-          - `medleyos-nvidia.iso`: Nvidia edition (GeForce RTX 20 series or newer, GTX 16 series).
-
-          If an ISO is split into `.part01`, `.part02`... files, download every part and join them:
-
-          ```bash
-          cat medleyos.iso.part* > medleyos.iso       # Linux and macOS
-          ```
-
-          On Windows (Command Prompt): `copy /b medleyos.iso.part01 + medleyos.iso.part02 + medleyos.iso.part03 medleyos.iso`, listing every part in order.
-
-          Then check the ISO against its `-CHECKSUM` file (`sha256sum -c medleyos.iso-CHECKSUM`). Installation steps are in the README.
-          NOTES
-
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Create or update the release
         run: |
-          gh release create "$TAG" iso/* \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
-            --title "Installation ISOs $(date -u +%Y-%m-%d)" \
-            --notes-file notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" iso/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" iso/* \
+              --target "$BUILD_SHA" \
+              --title "Installation ISOs $BUILD_DATE" \
+              --notes-file notes.md
+          fi

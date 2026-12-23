@@ -53,6 +53,8 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
 | `files/src/kcm_medleyos_anticheat/` | Código de la página Antitrampas de Preferencias del sistema (C++ y QML), que se compila en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
+| `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
+| `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
 | `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
@@ -62,6 +64,14 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 ### Tema
 
 El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea el panel y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
+
+Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. Para aplicar el tema de MedleyOS a una cuenta que ya existe (por ejemplo, si vienes de otro sistema Fedora Atomic), ejecuta esto con ese usuario, sin `sudo`. Sustituye la disposición del panel y el fondo:
+
+```bash
+plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
+```
+
+La pantalla de arranque es el tema de Plymouth de `files/system/usr/share/plymouth/themes/medleyos/`. `tools/generate_boot_logo.py` genera su logo, y `files/scripts/set-boot-splash.sh` lo pone como predeterminado al compilar la imagen.
 
 Para cambiar el fondo, edita los parámetros del principio de `tools/generate_wallpaper.py` (semilla, colores, tamaño de los hexágonos) y ejecútalo desde la raíz del repositorio. Necesita Pillow:
 
@@ -97,9 +107,54 @@ La firma de imágenes con cosign no tiene nada que ver con Secure Boot.
 
 La ISO se crea a partir de una imagen publicada, así que los paquetes de las imágenes en GitHub tienen que ser públicos.
 
-Descarga las ISO ya creadas desde el [proyecto MedleyOS en SourceForge](https://sourceforge.net/projects/medleyos/files/). Cada compilación es una carpeta `iso-AAAAMMDD-N` con las dos ISO y sus sumas de comprobación. La página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio muestra las mismas compilaciones y enlaza a los archivos, porque GitHub no acepta archivos de 2 GiB o más en una release.
+Descarga las ISO ya creadas desde la página [Releases](https://github.com/quinecrack-ui/medleyos/releases) del repositorio. Cada release se llama `iso-AAAAMMDD-N` y tiene las ISO de las dos ediciones: `medleyos.iso` (general) y `medleyos-nvidia.iso` (Nvidia). GitHub no acepta archivos de 2 GiB o más en una release, así que cada ISO está dividida en partes que se juntan después de descargarlas. Cuando las notas de la release enlacen también a las ISO enteras en SourceForge, puedes descargar esas y saltarte el apartado siguiente.
 
-Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días, las sube a SourceForge y publica una release nueva que enlaza a ellas. Para subirlas hacen falta un proyecto en SourceForge y tres ajustes del repositorio (Settings > Secrets and variables > Actions): el secreto `SOURCEFORGE_SSH_KEY`, una clave SSH privada cuya clave pública esté añadida a la cuenta de SourceForge, y las variables `SOURCEFORGE_USER` y `SOURCEFORGE_PROJECT` (el nombre corto del proyecto). Sin ellos, el flujo adjunta las ISO a la release partidas en trozos de menos de 2 GiB, y las notas explican cómo unirlos. El instalador de estas ISO muestra el nombre de MedleyOS.
+### Juntar las partes
+
+1. Descarga de una misma release todas las partes de tu edición (`medleyos.iso.part01`, `medleyos.iso.part02` y siguientes) y su suma de comprobación (`medleyos.iso-CHECKSUM`) en la misma carpeta, sin archivos de otras releases. Los ejemplos usan la carpeta Descargas.
+2. Comprueba que tienes espacio libre: al juntarlas hace falta otra vez lo que ocupa la ISO, unos 6 GB en la edición general y 9 GB en la edición Nvidia. El disco no puede ser FAT32, que no admite archivos de más de 4 GB.
+3. Junta las partes y comprueba el resultado con las órdenes de tu sistema.
+
+Las órdenes son para la edición general. Para la edición Nvidia, escribe `medleyos-nvidia.iso` en lugar de `medleyos.iso` en todas. Las notas de cada release tienen las órdenes exactas para sus archivos.
+
+Linux, en una terminal (si tu carpeta se llama `Downloads`, cambia el nombre en la primera orden):
+
+```bash
+cd ~/Descargas
+cat medleyos.iso.part* > medleyos.iso
+sha256sum -c medleyos.iso-CHECKSUM
+```
+
+macOS, en la aplicación Terminal (la carpeta se llama `Downloads` aunque el Finder muestre "Descargas"):
+
+```bash
+cd ~/Downloads
+cat medleyos.iso.part* > medleyos.iso
+shasum -a 256 -c medleyos.iso-CHECKSUM
+```
+
+En Linux y macOS, la última orden tiene que responder `medleyos.iso: OK` (o `La suma coincide`, según el idioma).
+
+Windows, en el símbolo del sistema (busca `cmd` en el menú Inicio; estas órdenes no funcionan en PowerShell):
+
+```bat
+cd /d "%USERPROFILE%\Downloads"
+copy /b medleyos.iso.part01+medleyos.iso.part02+medleyos.iso.part03 medleyos.iso
+certutil -hashfile medleyos.iso SHA256
+type medleyos.iso-CHECKSUM
+```
+
+Escribe todas las partes que hayas descargado, en orden; el número de partes puede cambiar de una release a otra, y la edición Nvidia tiene más. El código largo que muestra `certutil` tiene que ser igual al que aparece al principio de la última línea.
+
+Si la comprobación falla, falta una parte o alguna no se descargó entera: compara el tamaño de cada una con el que aparece en la página de la release y vuelve a descargarla. Si es correcta, puedes borrar las partes.
+
+### Publicar una release
+
+Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días y publica una release con las ISO en partes. Para volver a publicar las ISO de una ejecución anterior sin crearlas de nuevo, escribe su identificador en `from_run`; así se actualiza la release de esa ejecución. El instalador de estas ISO muestra el nombre de MedleyOS.
+
+El flujo también sube las ISO enteras a SourceForge y las enlaza en las notas de la release si existen tres ajustes del repositorio (Settings > Secrets and variables > Actions): el secreto `SOURCEFORGE_SSH_KEY`, una clave SSH privada cuya clave pública esté añadida a la cuenta de SourceForge, y las variables `SOURCEFORGE_USER` y `SOURCEFORGE_PROJECT` (el nombre corto del proyecto). Si faltan o SourceForge no está disponible, la release solo tiene las partes.
+
+### Crear una ISO en tu equipo
 
 Si prefieres crear la ISO en tu equipo, necesitas Podman (o Docker) y la herramienta `bluebuild`. El instalador de una ISO creada así dice que instala Fedora, porque `bluebuild generate-iso` no puede aplicar la plantilla con la marca de MedleyOS (`iso/medleyos-branding.tmpl`). El sistema instalado es MedleyOS en los dos casos. En Fedora, `sudo dnf install podman cargo`; en Debian o Ubuntu, `sudo apt install podman cargo`. Después:
 

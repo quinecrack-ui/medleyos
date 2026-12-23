@@ -51,7 +51,9 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
 | `files/src/kcm_medleyos_anticheat/` | Source of the Anti-Cheat page in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
 | `files/system/usr/bin/medleyos-*` | MedleyOS commands: anti-cheat support on and off, anti-cheat check and Epic Games Launcher installer |
+| `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
+| `tools/generate_boot_logo.py` | Generates the logo of the boot screen |
 | `.github/workflows/build.yml` | GitHub Actions workflow that builds and signs both editions |
 | `.github/workflows/build-iso.yml` | Manually run workflow that builds the installation ISOs |
 | `iso/medleyos-branding.tmpl` | Lorax template that shows the MedleyOS name in the installer |
@@ -60,6 +62,14 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 ### Theme
 
 The global theme (Look and Feel) lives in `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` sets colors, icons, cursor and window decorations, and `contents/layouts/org.kde.plasma.desktop-layout.js` creates the panel and sets the wallpaper the first time a user logs in. At build time, `apply-theme-defaults.py` writes the same values to `/etc/xdg`, where KDE reads system-wide defaults. New users inherit them; any change a user makes is saved in their own `~/.config` and takes precedence.
+
+Updates do not change the desktop of accounts that already exist, because Plasma saves the panel and the wallpaper in each user's folder at first login. To apply the MedleyOS theme to an existing account (for example, after switching from another Fedora Atomic system), run this as that user, without `sudo`. It replaces the panel layout and the wallpaper:
+
+```bash
+plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
+```
+
+The boot screen is the Plymouth theme in `files/system/usr/share/plymouth/themes/medleyos/`. `tools/generate_boot_logo.py` generates its logo, and `files/scripts/set-boot-splash.sh` makes it the default when the image is built.
 
 To change the wallpaper, edit the parameters at the top of `tools/generate_wallpaper.py` (seed, colors, hexagon size) and run it from the repository root. It needs Pillow:
 
@@ -95,9 +105,54 @@ Image signing with cosign is unrelated to Secure Boot.
 
 The ISO is built from a published image, so the image packages on GitHub must be public.
 
-Download ready-made ISOs from the [MedleyOS project on SourceForge](https://sourceforge.net/projects/medleyos/files/). Each build is a folder named `iso-YYYYMMDD-N` with both ISOs and their checksums. The repository's [Releases](https://github.com/quinecrack-ui/medleyos/releases) page lists the same builds and links to the files, because GitHub does not accept release files of 2 GiB or more.
+Download ready-made ISOs from the repository's [Releases](https://github.com/quinecrack-ui/medleyos/releases) page. Each release is named `iso-YYYYMMDD-N` and has the ISOs of both editions: `medleyos.iso` (standard) and `medleyos-nvidia.iso` (Nvidia). GitHub does not accept release files of 2 GiB or more, so each ISO is split into parts that you join after downloading. When the release notes also link to whole ISOs on SourceForge, you can download those instead and skip the next section.
 
-Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days, uploads them to SourceForge and publishes a new release that links to them. Uploading needs a SourceForge project and three repository settings (Settings > Secrets and variables > Actions): the secret `SOURCEFORGE_SSH_KEY`, a private SSH key whose public key is added to the SourceForge account, and the variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT` (the project's short name). Without them, the workflow attaches the ISOs to the release split into parts of less than 2 GiB, and the release notes explain how to join them. The installer in these ISOs shows the MedleyOS name.
+### Joining the parts
+
+1. From one release, download every part of your edition (`medleyos.iso.part01`, `medleyos.iso.part02` and so on) and its checksum (`medleyos.iso-CHECKSUM`) into the same folder, with nothing else from other releases in it. The examples use the Downloads folder.
+2. Check that you have enough free space: joining needs as much space again as the ISO takes, about 6 GB for the standard edition and 9 GB for the Nvidia edition. The disk cannot be FAT32, which does not allow files larger than 4 GB.
+3. Join the parts and check the result with the commands for your system.
+
+The commands are for the standard edition. For the Nvidia edition, write `medleyos-nvidia.iso` instead of `medleyos.iso` everywhere. The notes of each release have the exact commands for its files.
+
+Linux, in a terminal:
+
+```bash
+cd ~/Downloads
+cat medleyos.iso.part* > medleyos.iso
+sha256sum -c medleyos.iso-CHECKSUM
+```
+
+macOS, in the Terminal app:
+
+```bash
+cd ~/Downloads
+cat medleyos.iso.part* > medleyos.iso
+shasum -a 256 -c medleyos.iso-CHECKSUM
+```
+
+On Linux and macOS, the last command must answer `medleyos.iso: OK`.
+
+Windows, in Command Prompt (search for `cmd` in the Start menu; these commands do not work in PowerShell):
+
+```bat
+cd /d "%USERPROFILE%\Downloads"
+copy /b medleyos.iso.part01+medleyos.iso.part02+medleyos.iso.part03 medleyos.iso
+certutil -hashfile medleyos.iso SHA256
+type medleyos.iso-CHECKSUM
+```
+
+List every part you downloaded, in order; the number of parts can change between releases, and the Nvidia edition has more. The long code that `certutil` prints must be the same as the one at the start of the last line.
+
+If the check fails, a part is missing or was not downloaded completely: compare the size of each part with the one on the release page and download it again. If it passes, you can delete the parts.
+
+### Publishing a release
+
+Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days and publishes a release with the ISOs in parts. To publish the ISOs of an earlier run again without building them, enter its run ID in `from_run`; this updates the release of that run. The installer in these ISOs shows the MedleyOS name.
+
+The workflow also uploads the whole ISOs to SourceForge and links to them in the release notes, if three repository settings exist (Settings > Secrets and variables > Actions): the secret `SOURCEFORGE_SSH_KEY`, a private SSH key whose public key is added to the SourceForge account, and the variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT` (the project's short name). If they are missing or SourceForge is not available, the release only has the parts.
+
+### Building an ISO on your computer
 
 To build an ISO on your own computer instead, you need Podman (or Docker) and the `bluebuild` CLI. The installer of an ISO built this way says it is installing Fedora, because `bluebuild generate-iso` cannot apply the MedleyOS branding template (`iso/medleyos-branding.tmpl`); the installed system is MedleyOS either way. On Fedora, `sudo dnf install podman cargo`; on Debian or Ubuntu, `sudo apt install podman cargo`. Then:
 
