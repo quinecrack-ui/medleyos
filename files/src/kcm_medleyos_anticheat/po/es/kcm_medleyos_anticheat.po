@@ -1,0 +1,67 @@
+# Spanish translation of the MedleyOS Anti-Cheat module for System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_anticheat\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Could not read the current settings: %1"
+msgstr "No se pudieron leer los ajustes actuales: %1"
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "The change was interrupted. Nothing was changed."
+msgstr "El cambio se interrumpió. No se ha cambiado nada."
+
+msgid "Could not ask for the password: pkexec is missing."
+msgstr "No se pudo pedir la contraseña: falta pkexec."
+
+msgid "Could not restart the computer. Restart it from the application menu."
+msgstr "No se pudo reiniciar el ordenador. Reinícialo desde el menú de aplicaciones."
+
+msgid "Secure Boot is off. With it off, the anti-cheat settings stop the Nvidia driver from loading and the computer would start with a black screen. Enable Secure Boot in the firmware setup, then come back here."
+msgstr "Secure Boot está desactivado. Sin él, los ajustes de antitrampas impiden que se cargue el driver de Nvidia y el ordenador arrancaría con la pantalla en negro. Activa Secure Boot en la configuración del firmware y vuelve aquí."
+
+msgid "Unsigned kernel modules were loaded during this session, and the anti-cheat settings would stop them from loading. Remove them and restart the computer, then come back here."
+msgstr "En esta sesión se han cargado módulos del kernel sin firmar, y los ajustes de antitrampas impedirían cargarlos. Quítalos, reinicia el ordenador y vuelve aquí."
+
+msgid "The IOMMU is turned off with a kernel argument, usually because this hardware has problems with it on. Support cannot be turned on while it is off."
+msgstr "El IOMMU está desactivado con un parámetro del kernel, normalmente porque este equipo da problemas con él activado. El soporte no se puede activar mientras siga desactivado."
+
+msgid "Restart the computer to apply the change."
+msgstr "Reinicia el ordenador para aplicar el cambio."
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Support for games with Easy Anti-Cheat:"
+msgstr "Soporte para juegos con Easy Anti-Cheat:"
+
+msgid "Support for games with Easy Anti-Cheat"
+msgstr "Soporte para juegos con Easy Anti-Cheat"
+
+msgid "Needed by games that use Easy Anti-Cheat on Linux, such as Fortnite. It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games."
+msgstr "Lo necesitan los juegos que usan Easy Anti-Cheat en Linux, como Fortnite. Activa el lockdown del kernel y otros ajustes del kernel, que desactivan la hibernación y bloquean las herramientas de undervolt y algunas de control de ventiladores. Déjalo desactivado si no juegas a estos juegos."
+
+msgid "Some of these settings are set and others are not. Turn the switch on to set all of them."
+msgstr "Algunos de estos ajustes están puestos y otros no. Activa el interruptor para ponerlos todos."
+
+msgid "Other requirements:"
+msgstr "Otros requisitos:"
+
+msgid "Check This Computer…"
+msgstr "Comprobar este equipo…"
+
+msgid "Restart Required"
+msgstr "Hace falta reiniciar"
+
+msgid "To apply this change, you need to restart the computer."
+msgstr "Para aplicar este cambio, tienes que reiniciar el ordenador."
+
+msgid "Restart Later"
+msgstr "Reiniciar más tarde"

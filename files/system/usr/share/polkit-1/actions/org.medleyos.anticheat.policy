@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when the Anti-Cheat module in System Settings, or the
+     medleyos-anticheat command, changes the kernel arguments. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.anticheat">
+    <description>Change the kernel settings for Easy Anti-Cheat</description>
+    <description xml:lang="es">Cambiar los ajustes del kernel para Easy Anti-Cheat</description>
+    <message>Authentication is required to change the kernel settings for games with Easy Anti-Cheat.</message>
+    <message xml:lang="es">Se necesita autenticación para cambiar los ajustes del kernel para juegos con Easy Anti-Cheat.</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-anticheat</annotate>
+  </action>
+</policyconfig>

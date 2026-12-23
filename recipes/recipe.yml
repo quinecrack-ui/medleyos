@@ -11,6 +11,10 @@ description: MedleyOS, a KDE Plasma desktop that brings together Linux, Windows 
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: 45
 
+# Build stages (compiled programs). See common/stages.yml.
+stages:
+  - from-file: common/stages.yml
+
 modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml

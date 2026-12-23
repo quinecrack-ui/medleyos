@@ -4,12 +4,20 @@
 # identity and default theme.
 modules:
   # Copies files/system/* to the image root: logo, Plasma global theme,
-  # color scheme, wallpaper, kernel arguments for Easy Anti-Cheat
-  # (/usr/lib/bootc/kargs.d) and the medleyos-* commands.
+  # color scheme, wallpaper and the medleyos-* commands (including
+  # medleyos-anticheat, which sets the Easy Anti-Cheat kernel arguments).
   - type: files
     files:
       - source: system
         destination: /
+
+  # The Anti-Cheat module for System Settings, compiled in the kcm-anticheat
+  # stage (common/stages.yml). /out holds only the installed files: the
+  # plugin and its Spanish translation.
+  - type: copy
+    from: kcm-anticheat
+    src: /out/
+    dest: /
 
   # RPM packages. Only what cannot be a Flatpak goes here, because it needs
   # system integration (kernel, services, containers).
