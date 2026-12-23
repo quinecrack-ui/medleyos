@@ -106,6 +106,19 @@ The firmware still shows its own logo for a moment before the system starts; an 
 
 Plasma saves the panel and the wallpaper in each user's `~/.config` at first login, so accounts created before the fix of 2026-12-19, or on another Fedora Atomic system, keep the old ones after updating. MedleyOS does not overwrite them, because it cannot tell a default from a choice. The README gives the command that applies the theme by hand.
 
+## Updates
+
+### System updates only when the user asks (2026-12-24)
+
+The maintainer asked for a "Look for Updates" button in the settings that offers "Update" and "Later" when it finds one, and never installs an update directly. It is a first version; a more complete updater may replace it.
+
+- The base image did the opposite: Universal Blue enables `rpm-ostreed-automatic.timer` with the `stage` policy, which downloads the newest image every night and installs it for the next restart. `files/scripts/disable-automatic-updates.sh` disables the timer and sets the policy to `none` at build time. The cost is that a user who never opens the page gets no security fixes for the system, because nothing notifies them yet. The page and the README say so.
+- Flatpak apps keep updating by themselves (`flatpak-system-update.timer`, also from the base): they include the web browser, and an app update does not need a restart.
+- `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both.
+- Looking for updates compares the digest of the installed image with the one in the registry (`skopeo inspect`). It downloads no image and needs no password. The tag points to an index, so both the digest of the index and those of the images in it count as "newest".
+- Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
+- The page opens without using the network. It has its own name, "MedleyOS Updates", because Discover adds a page called "Software Update" to the same category.
+
 ## Anti-cheat
 
 ### Easy Anti-Cheat Linux v2 requirements out of the box (2026-12-19)
@@ -156,7 +169,7 @@ The maintainer asked for a switch in the settings instead of a command: gray whe
 - The restart dialog appears after turning it on and after turning it off, whenever the next boot differs from the current one. "Restart Now" makes the same D-Bus call as Plasma's own restart without confirmation (`org.kde.Shutdown.logoutAndReboot`); "Restart Later" closes the dialog, and the page keeps a reminder with its own restart button.
 - When turning it on is not possible (`blocker` in the status output: Nvidia without Secure Boot, unsigned modules, IOMMU off), the switch is disabled and a warning explains why. Turning it off is always possible.
 - Translations: English strings with a Spanish catalog in `po/es/`, installed by `ki18n_install`.
-- Build: a BlueBuild stage (`recipes/common/stages.yml`) starts from the same base image, installs the compiler and KDE development packages, and builds with `files/scripts/build-kcm-anticheat.sh`. Only the installed files in `/out` are copied into the image, so the image gets no compiler. The stage tag must match `image-version`.
+- Build: a BlueBuild stage (`recipes/common/stages.yml`) starts from the same base image, installs the compiler and KDE development packages, and builds with `files/scripts/build-kcms.sh`. Only the installed files in `/out` are copied into the image, so the image gets no compiler. The stage tag must match `image-version`.
 - The "Enable/Disable Anti-Cheat Support" menu entries from the previous entry are removed; the page is found by searching "Anti-Cheat" in the app menu.
 
 Rejected: a Python app with PySide6 (adds a large runtime to the image and opens as a separate window, not inside System Settings).
