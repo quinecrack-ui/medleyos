@@ -95,9 +95,54 @@ Image signing with cosign is unrelated to Secure Boot.
 
 The ISO is built from a published image, so the image packages on GitHub must be public.
 
-Download ready-made ISOs from the [MedleyOS project on SourceForge](https://sourceforge.net/projects/medleyos/files/). Each build is a folder named `iso-YYYYMMDD-N` with both ISOs and their checksums. The repository's [Releases](https://github.com/quinecrack-ui/medleyos/releases) page lists the same builds and links to the files, because GitHub does not accept release files of 2 GiB or more.
+Download ready-made ISOs from the repository's [Releases](https://github.com/quinecrack-ui/medleyos/releases) page. Each release is named `iso-YYYYMMDD-N` and has the ISOs of both editions: `medleyos.iso` (standard) and `medleyos-nvidia.iso` (Nvidia). GitHub does not accept release files of 2 GiB or more, so each ISO is split into parts that you join after downloading. When the release notes also link to whole ISOs on SourceForge, you can download those instead and skip the next section.
 
-Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days, uploads them to SourceForge and publishes a new release that links to them. Uploading needs a SourceForge project and three repository settings (Settings > Secrets and variables > Actions): the secret `SOURCEFORGE_SSH_KEY`, a private SSH key whose public key is added to the SourceForge account, and the variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT` (the project's short name). Without them, the workflow attaches the ISOs to the release split into parts of less than 2 GiB, and the release notes explain how to join them. The installer in these ISOs shows the MedleyOS name.
+### Joining the parts
+
+1. From one release, download every part of your edition (`medleyos.iso.part01`, `medleyos.iso.part02` and so on) and its checksum (`medleyos.iso-CHECKSUM`) into the same folder, with nothing else from other releases in it. The examples use the Downloads folder.
+2. Check that you have enough free space: joining needs as much space again as the ISO takes, about 6 GB for the standard edition and 9 GB for the Nvidia edition. The disk cannot be FAT32, which does not allow files larger than 4 GB.
+3. Join the parts and check the result with the commands for your system.
+
+The commands are for the standard edition. For the Nvidia edition, write `medleyos-nvidia.iso` instead of `medleyos.iso` everywhere. The notes of each release have the exact commands for its files.
+
+Linux, in a terminal:
+
+```bash
+cd ~/Downloads
+cat medleyos.iso.part* > medleyos.iso
+sha256sum -c medleyos.iso-CHECKSUM
+```
+
+macOS, in the Terminal app:
+
+```bash
+cd ~/Downloads
+cat medleyos.iso.part* > medleyos.iso
+shasum -a 256 -c medleyos.iso-CHECKSUM
+```
+
+On Linux and macOS, the last command must answer `medleyos.iso: OK`.
+
+Windows, in Command Prompt (search for `cmd` in the Start menu; these commands do not work in PowerShell):
+
+```bat
+cd /d "%USERPROFILE%\Downloads"
+copy /b medleyos.iso.part01+medleyos.iso.part02+medleyos.iso.part03 medleyos.iso
+certutil -hashfile medleyos.iso SHA256
+type medleyos.iso-CHECKSUM
+```
+
+List every part you downloaded, in order; the number of parts can change between releases, and the Nvidia edition has more. The long code that `certutil` prints must be the same as the one at the start of the last line.
+
+If the check fails, a part is missing or was not downloaded completely: compare the size of each part with the one on the release page and download it again. If it passes, you can delete the parts.
+
+### Publishing a release
+
+Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days and publishes a release with the ISOs in parts. To publish the ISOs of an earlier run again without building them, enter its run ID in `from_run`; this updates the release of that run. The installer in these ISOs shows the MedleyOS name.
+
+The workflow also uploads the whole ISOs to SourceForge and links to them in the release notes, if three repository settings exist (Settings > Secrets and variables > Actions): the secret `SOURCEFORGE_SSH_KEY`, a private SSH key whose public key is added to the SourceForge account, and the variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT` (the project's short name). If they are missing or SourceForge is not available, the release only has the parts.
+
+### Building an ISO on your computer
 
 To build an ISO on your own computer instead, you need Podman (or Docker) and the `bluebuild` CLI. The installer of an ISO built this way says it is installing Fedora, because `bluebuild generate-iso` cannot apply the MedleyOS branding template (`iso/medleyos-branding.tmpl`); the installed system is MedleyOS either way. On Fedora, `sudo dnf install podman cargo`; on Debian or Ubuntu, `sudo apt install podman cargo`. Then:
 
