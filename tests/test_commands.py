@@ -1,0 +1,119 @@
+"""Logic of medleyos-android, medleyos-winboat and medleyos-update-notify."""
+
+import contextlib
+import hashlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from helpers import BIN, load
+
+android = load(BIN / "medleyos-android")
+winboat = load(BIN / "medleyos-winboat")
+notify = load(BIN / "medleyos-update-notify")
+
+
+class AndroidTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def graphics(self, *drivers):
+        drm = self.folder / "drm"
+        for number, driver in enumerate(drivers):
+            target = self.folder / "drivers" / driver
+            target.mkdir(parents=True, exist_ok=True)
+            device = drm / f"renderD{128 + number}" / "device"
+            device.mkdir(parents=True)
+            (device / "driver").symlink_to(target)
+        return drm
+
+    def test_rendering(self):
+        self.assertEqual(android.rendering(self.graphics("nvidia")), "software")
+        self.assertEqual(android.rendering(self.folder / "missing"), "software")
+
+    def test_rendering_with_two_cards(self):
+        self.assertEqual(android.rendering(self.graphics("nvidia", "amdgpu")), "hardware")
+
+    def test_software_rendering_is_added_and_removed(self):
+        path = self.folder / "waydroid.cfg"
+        path.write_text("[waydroid]\nsystem_ota = https://x/GAPPS.json\n\n"
+                        "[properties]\npersist.waydroid.width = 50%\n")
+        self.assertTrue(android.set_rendering("software", path))
+        self.assertFalse(android.set_rendering("software", path))
+        config = android.read_config(path)
+        self.assertEqual(config["properties"]["ro.hardware.egl"], "swiftshader")
+        self.assertEqual(config["properties"]["ro.hardware.gralloc"], "default")
+        self.assertTrue(android.has_google(config))
+        self.assertTrue(android.set_rendering("hardware", path))
+        self.assertEqual(dict(android.read_config(path)["properties"]),
+                         {"persist.waydroid.width": "50%"})
+
+    def test_progress(self):
+        lines = [
+            "[12:00:00] Downloading https://example.org/images/system/lineage/a-GAPPS.zip",
+            "[Downloading]   0.0 MB/800.0 MB       0 kB/s(approx.) ",
+            "[Downloading] 200.0 MB/800.0 MB     9.5 MB/s(approx.) ",
+            "[Downloading] 201.0 MB/800.0 MB     9.5 MB/s(approx.) ",
+            "[12:01:00] Validating system image",
+            "[12:02:00] Downloading https://example.org/images/vendor/waydroid/b.zip",
+            "[Downloading] 190.0 MB/190.0 MB     9.5 MB/s(approx.) ",
+        ]
+        output = io.StringIO()
+        progress = android.Progress(machine=True)
+        with contextlib.redirect_stdout(output):
+            for line in lines:
+                progress.feed(line)
+        self.assertEqual(output.getvalue().split(), [
+            "step=system", "progress=0", "progress=25", "step=vendor", "progress=100"])
+
+
+class WinboatTest(unittest.TestCase):
+    def test_memory(self):
+        self.assertAlmostEqual(winboat.memory_gb("MemTotal:       16777216 kB\nMemFree: 1 kB\n"), 16)
+        self.assertEqual(winboat.memory_gb(""), 0)
+
+    def test_download_gives_the_checksum_and_the_progress(self):
+        content = b"x" * (3 * 1024 * 1024)
+        response = io.BytesIO(content)
+        response.headers = {"Content-Length": str(len(content))}
+        target, seen = io.BytesIO(), []
+        with mock.patch.object(winboat.urllib.request, "urlopen", return_value=response):
+            checksum = winboat.download("https://example.org", target, seen.append)
+        self.assertEqual(target.getvalue(), content)
+        self.assertEqual(checksum, hashlib.sha256(content).hexdigest())
+        self.assertEqual(seen, [33, 66, 100])
+
+    def test_a_wrong_download_is_not_installed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            appimage = Path(folder) / "Applications/WinBoat.AppImage"
+            with mock.patch.object(winboat, "APPIMAGE", appimage), \
+                    mock.patch.object(winboat, "download", return_value="0" * 64), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                winboat.install(machine=True)
+            self.assertEqual(list(appimage.parent.iterdir()), [])
+
+
+class UpdateNotifyTest(unittest.TestCase):
+    def test_only_when_there_is_an_update(self):
+        now = 1_800_000_000
+        for state in ("current", "ready", "installing", "unknown"):
+            self.assertFalse(notify.should_notify({"state": state}, 0, now))
+        self.assertFalse(notify.should_notify({}, 0, now))
+        self.assertTrue(notify.should_notify({"state": "available"}, 0, now))
+
+    def test_not_every_day(self):
+        now, day = 1_800_000_000, 24 * 3600
+        answer = {"state": "available"}
+        self.assertFalse(notify.should_notify(answer, now - day, now))
+        self.assertTrue(notify.should_notify(answer, now - 3 * day, now))
+        # A clock that was wrong does not silence the notices for ever.
+        self.assertTrue(notify.should_notify(answer, now + 365 * day, now))
+
+
+if __name__ == "__main__":
+    unittest.main()
