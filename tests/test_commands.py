@@ -57,6 +57,14 @@ class AndroidTest(unittest.TestCase):
         self.assertEqual(dict(android.read_config(path)["properties"]),
                          {"persist.waydroid.width": "50%"})
 
+    def test_a_repeated_line_does_not_lose_the_configuration(self):
+        path = self.folder / "waydroid.cfg"
+        path.write_text("[waydroid]\narch = x86_64\n\n[properties]\n"
+                        + "ro.hardware.egl = swiftshader\n" * 2)
+        self.assertTrue(android.set_rendering("software", path))
+        self.assertEqual(android.read_config(path)["waydroid"]["arch"], "x86_64")
+        self.assertEqual(path.read_text().count("ro.hardware.egl"), 1)
+
     def test_progress(self):
         lines = [
             "[12:00:00] Downloading https://example.org/images/system/lineage/a-GAPPS.zip",

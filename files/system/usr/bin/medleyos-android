@@ -75,7 +75,8 @@ def rendering(drm=DRM):
 
 
 def read_config(path=None):
-    config = configparser.ConfigParser(interpolation=None)
+    # Not strict: a line repeated by hand must not hide the rest of the file.
+    config = configparser.ConfigParser(interpolation=None, strict=False)
     try:
         config.read(path or CONFIG)
     except (OSError, configparser.Error):
