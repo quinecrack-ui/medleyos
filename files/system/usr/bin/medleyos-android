@@ -55,6 +55,8 @@ VENDOR_CHANNEL = "https://ota.waydro.id/vendor"
 # https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm
 SOFTWARE_RENDERING = {"ro.hardware.gralloc": "default",
                       "ro.hardware.egl": "swiftshader"}
+# https://docs.waydro.id/usage/waydroid-prop-options
+OWN_WINDOWS = "persist.waydroid.multi_windows"
 
 
 def fail(message):
@@ -93,8 +95,12 @@ def has_google(config):
     return "GAPPS" in config.get("waydroid", "system_ota", fallback="")
 
 
-def set_rendering(mode, path=None):
-    """Adds or removes the software rendering properties. True if it changed."""
+def set_properties(mode, path=None):
+    """Configures Android for this computer and desktop. True if it changed.
+
+    Adds or removes the software rendering properties, and gives each app its
+    own window unless the file already says something about that.
+    """
     path = path or CONFIG
     config = read_config(path)
     if not config.has_section("properties"):
@@ -106,6 +112,8 @@ def set_rendering(mode, path=None):
             properties[key] = value
         elif properties.get(key) == value:
             del properties[key]
+    if OWN_WINDOWS not in properties:
+        properties[OWN_WINDOWS] = "true"
     if dict(properties) == before:
         return False
     with open(path, "w", encoding="utf-8") as handle:
@@ -203,8 +211,8 @@ def setup(google, machine):
         subprocess.run(["restorecon", "-R", "-x", str(WORK)], check=False)
     if machine:
         print("step=configure", flush=True)
-    if set_rendering(rendering()) and run_waydroid(["upgrade", "--offline"], progress) != 0:
-        fail("Android was downloaded, but its graphics could not be configured. Try again.")
+    if set_properties(rendering()) and run_waydroid(["upgrade", "--offline"], progress) != 0:
+        fail("Android was downloaded, but it could not be configured. Try again.")
     service = subprocess.run(["systemctl", "enable", "--now", "waydroid-container.service"],
                              check=False)
     if service.returncode != 0:

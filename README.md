@@ -262,6 +262,8 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 
 Waydroid cannot use Nvidia graphics cards, nor most of the virtual ones in virtual machines. If the computer has no other, the assistant configures it to draw with the processor: simple apps work, but games and video are slow. If there are AMD or Intel graphics as well, it uses those.
 
+Each Android app appears in the application menu and opens in its own window. To install an `.apk` file, open Waydroid first and then open the file: it is installed without showing anything, and the app appears in the menu. Apps made only for ARM processors do not work on a PC. In a virtual machine, or without graphics acceleration, 3D games may not start.
+
 With Google Apps, the Play Store asks you to register the device with your Google account the first time. The [Waydroid documentation](https://docs.waydro.id/faq/google-play-certification) explains how.
 
 ### WinBoat

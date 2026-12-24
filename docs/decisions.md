@@ -156,6 +156,7 @@ BlueBuild's `yafti` module says in its own README that yafti is unmaintained and
 - The connection is blamed only when Waydroid could not reach the server. For any other error the assistant also shows Waydroid's own message.
 - Waydroid draws its progress for terminals, so the command runs it in a pseudo-terminal and turns it into `progress=` lines.
 - Software rendering is configured only if the computer has no graphics card Waydroid can use. Waydroid itself rejects only the `nvidia` driver. The command also rejects the graphics cards of virtual machines: Waydroid tries to use them, but its documentation knows only QEMU with 3D acceleration to work, and in the first test in a virtual machine Android's `surfaceflinger` crashed over and over. Someone with working 3D in a virtual machine can remove the two properties from `/var/lib/waydroid/waydroid.cfg` and run `sudo waydroid upgrade --offline`. A computer with Nvidia and integrated graphics uses the integrated ones, with acceleration. The two properties are the ones in the [Waydroid documentation](https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm).
+- Each Android app opens in its own window (`persist.waydroid.multi_windows`), which is the goal of MedleyOS. Waydroid's default is a single window for all of Android.
 - The default is without Google Apps: they are proprietary, and Google asks to register each device by hand.
 
 ### WinBoat with Docker, in the image and turned off (2026-12-24)

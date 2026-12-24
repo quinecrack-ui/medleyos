@@ -183,8 +183,8 @@ msgid "Could not download Android. Check the internet connection and try again."
 msgstr "No se pudo descargar Android. Comprueba la conexión a internet e inténtalo de nuevo."
 
 #. Printed by /usr/bin/medleyos-android; keep in step with it.
-msgid "Android was downloaded, but its graphics could not be configured. Try again."
-msgstr "Android se ha descargado, pero no se pudieron configurar sus gráficos. Inténtalo de nuevo."
+msgid "Android was downloaded, but it could not be configured. Try again."
+msgstr "Android se ha descargado, pero no se pudo configurar. Inténtalo de nuevo."
 
 #. Printed by /usr/bin/medleyos-android; keep in step with it.
 msgid "Android was downloaded, but its service did not start. Restart the computer."

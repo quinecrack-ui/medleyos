@@ -47,21 +47,26 @@ class AndroidTest(unittest.TestCase):
         path = self.folder / "waydroid.cfg"
         path.write_text("[waydroid]\nsystem_ota = https://x/GAPPS.json\n\n"
                         "[properties]\npersist.waydroid.width = 50%\n")
-        self.assertTrue(android.set_rendering("software", path))
-        self.assertFalse(android.set_rendering("software", path))
+        self.assertTrue(android.set_properties("software", path))
+        self.assertFalse(android.set_properties("software", path))
         config = android.read_config(path)
         self.assertEqual(config["properties"]["ro.hardware.egl"], "swiftshader")
         self.assertEqual(config["properties"]["ro.hardware.gralloc"], "default")
         self.assertTrue(android.has_google(config))
-        self.assertTrue(android.set_rendering("hardware", path))
+        self.assertTrue(android.set_properties("hardware", path))
         self.assertEqual(dict(android.read_config(path)["properties"]),
-                         {"persist.waydroid.width": "50%"})
+                         {"persist.waydroid.width": "50%", "persist.waydroid.multi_windows": "true"})
+
+    def test_a_choice_about_windows_is_kept(self):
+        path = self.folder / "waydroid.cfg"
+        path.write_text("[properties]\npersist.waydroid.multi_windows = false\n")
+        self.assertFalse(android.set_properties("hardware", path))
 
     def test_a_repeated_line_does_not_lose_the_configuration(self):
         path = self.folder / "waydroid.cfg"
         path.write_text("[waydroid]\narch = x86_64\n\n[properties]\n"
                         + "ro.hardware.egl = swiftshader\n" * 2)
-        self.assertTrue(android.set_rendering("software", path))
+        self.assertTrue(android.set_properties("software", path))
         self.assertEqual(android.read_config(path)["waydroid"]["arch"], "x86_64")
         self.assertEqual(path.read_text().count("ro.hardware.egl"), 1)
 
