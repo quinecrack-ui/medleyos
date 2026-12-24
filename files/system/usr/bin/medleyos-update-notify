@@ -1,0 +1,97 @@
+#!/usr/bin/python3
+"""Shows a notification if there is a MedleyOS update. Installs nothing.
+
+Usage: medleyos-update-notify
+
+Each user session runs it once a day (medleyos-update-notify.timer in
+/usr/lib/systemd/user). It asks `medleyos-update check`, which only compares
+the installed image with the newest one. The notification has a button that
+opens the MedleyOS Updates page in System Settings, where the user decides.
+
+MedleyOS publishes an image almost every day, so there is at most one notice
+every three days. To stop the notices:
+  systemctl --user mask --now medleyos-update-notify.timer
+"""
+
+import gettext
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPEAT_AFTER = 3 * 24 * 3600  # seconds
+STATE = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+         / "medleyos/last-update-notice")
+
+# The texts are translated in the catalog of the Updates page
+# (files/src/kcm_medleyos_updates/po).
+_ = gettext.translation("kcm_medleyos_updates", "/usr/share/locale", fallback=True).gettext
+
+
+def parse(output):
+    """Turns key=value lines into a dictionary."""
+    return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+
+
+def check():
+    """Answer of `medleyos-update check --machine`, or {} if it failed."""
+    try:
+        result = subprocess.run(["/usr/bin/medleyos-update", "check", "--machine"],
+                                capture_output=True, text=True, timeout=300, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    # Without a connection there is nothing to say: it tries again tomorrow.
+    return parse(result.stdout) if result.returncode == 0 else {}
+
+
+def should_notify(answer, last, now):
+    """True if there is an update and the last notice (a time) is old enough."""
+    if answer.get("state") != "available":
+        return False
+    return not 0 <= now - last < REPEAT_AFTER
+
+
+def last_notice():
+    """Time of the last notice, or 0."""
+    try:
+        return int(STATE.read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        return 0
+
+
+def notify():
+    """Shows the notification and waits. Returns True if the button is used."""
+    result = subprocess.run(
+        ["notify-send", "--app-name=MedleyOS", "--icon=system-software-update",
+         "--hint=string:desktop-entry:systemsettings",
+         "--action=default=" + _("Open MedleyOS Updates"),
+         "--action=open=" + _("Open MedleyOS Updates"),
+         _("Update Available"),
+         _("There is a new version of MedleyOS. It is not installed until you ask for it.")],
+        capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        sys.exit(1)
+    return result.stdout.strip() in ("default", "open")
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if sys.argv[1:]:
+        print("Usage: medleyos-update-notify")
+        sys.exit(2)
+    if not should_notify(check(), last_notice(), time.time()):
+        return
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(str(int(time.time())), encoding="ascii")
+    if notify():
+        # In its own unit: this service ends now and would take it along.
+        subprocess.run(["systemd-run", "--user", "--collect", "--quiet",
+                        "systemsettings", "kcm_medleyos_updates"], check=False)
+
+
+if __name__ == "__main__":
+    main()

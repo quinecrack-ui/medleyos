@@ -1,0 +1,12 @@
+[Unit]
+Description=Notify if there is a MedleyOS update
+Documentation=https://github.com/quinecrack-ui/medleyos
+# Notifications need the desktop session.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The command stays while the notification is on screen, to react to its button.
+Type=exec
+ExecStart=/usr/bin/medleyos-update-notify
+RuntimeMaxSec=12h

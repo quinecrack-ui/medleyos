@@ -106,18 +106,75 @@ The firmware still shows its own logo for a moment before the system starts; an 
 
 Plasma saves the panel and the wallpaper in each user's `~/.config` at first login, so accounts created before the fix of 2026-12-19, or on another Fedora Atomic system, keep the old ones after updating. MedleyOS does not overwrite them, because it cannot tell a default from a choice. The README gives the command that applies the theme by hand.
 
+### Wallpaper Engine wallpapers: a plugin built from source (2026-12-24)
+
+- What: `wallpaper-engine-kde-plugin` adds a wallpaper type to Plasma that plays the wallpapers a user has subscribed to in Wallpaper Engine. It is free software (GPL 2.0) and contains nothing from Wallpaper Engine, which each user buys on Steam.
+- Which one: the original repository (`catsout/wallpaper-engine-kde-plugin`) stopped in 2026 and points to a new project. The image uses the maintained fork, [RainyPixel/wallpaper-engine-kde-plugin](https://github.com/RainyPixel/wallpaper-engine-kde-plugin), which is made for Plasma 6 and finds the library of the Steam Flatpak by itself.
+- How it is packaged today: it is not in Fedora or RPM Fusion. There are COPR repositories that package the original, and the fork only offers an RPM for Fedora 43. A plugin that runs inside the desktop has to match the image's Qt and Plasma, so a BlueBuild stage (`wallpaper-engine` in `recipes/common/stages.yml`) compiles a fixed commit against the same base image. `check-wallpaper-engine.sh` stops the build if a library or a QML module is missing.
+- Scene wallpapers do not need a separate library: the renderer is inside the plugin (`src/backend_scene`). They do need Wallpaper Engine installed in Steam, because they use its shaders and images.
+- Risk: the plugin runs inside `plasmashell`, and its authors warn that some scene wallpapers crash it. The README explains how to recover. It does nothing until the user picks that wallpaper type.
+
+Alternative: [waywallen](https://github.com/waywallen/waywallen), the project the original author moved to. It is a separate program with a Flatpak, so a crash would not take the desktop with it. It needs a third-party plugin installed by hand for scene and web wallpapers, and it was changing daily when this was written. Worth another look in phase 4.
+
 ## Updates
 
 ### System updates only when the user asks (2026-12-24)
 
 The maintainer asked for a "Look for Updates" button in the settings that offers "Update" and "Later" when it finds one, and never installs an update directly. It is a first version; a more complete updater may replace it.
 
-- The base image did the opposite: Universal Blue enables `rpm-ostreed-automatic.timer` with the `stage` policy, which downloads the newest image every night and installs it for the next restart. `files/scripts/disable-automatic-updates.sh` disables the timer and sets the policy to `none` at build time. The cost is that a user who never opens the page gets no security fixes for the system, because nothing notifies them yet. The page and the README say so.
+- The base image did the opposite: Universal Blue enables `rpm-ostreed-automatic.timer` with the `stage` policy, which downloads the newest image every night and installs it for the next restart. `files/scripts/disable-automatic-updates.sh` disables the timer and sets the policy to `none` at build time. The cost is that a user who never opens the page gets no security fixes for the system, because nothing notified them; since phase 2 there is a notice (see "Update notice").
 - Flatpak apps keep updating by themselves (`flatpak-system-update.timer`, also from the base): they include the web browser, and an app update does not need a restart.
-- `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both.
+- `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both (and, since phase 2, the assistant).
 - Looking for updates compares the digest of the installed image with the one in the registry (`skopeo inspect`). It downloads no image and needs no password. The tag points to an index, so both the digest of the index and those of the images in it count as "newest".
 - Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
 - The page opens without using the network. It has its own name, "MedleyOS Updates", because Discover adds a page called "Software Update" to the same category.
+
+## First-boot assistant
+
+### A Qt/QML app, not `yafti` (2026-12-24)
+
+BlueBuild's `yafti` module says in its own README that yafti is unmaintained and deprecated by Universal Blue. It also uses GTK, and its screens can only run a fixed list of commands: it cannot show the progress of a download or hide an option that does not apply to the computer. `medleyos-welcome` is a small Qt app with Kirigami pages, built in the `kcms` stage like the System Settings pages, so it adds no new toolkit to the image and it looks like the rest of Plasma. Source in `files/src/medleyos_welcome/`.
+
+- It holds no system logic. Each step reads `medleyos-* --machine` and runs the same commands a user can run in a terminal. What needs root goes through `pkexec`, and each command has its own polkit action with a message that says what will change.
+- `/etc/xdg/autostart` runs `medleyos-welcome --autostart` at every login. It opens a window only if that user has never seen it, and then writes `~/.config/medleyos/assistant.conf`. It is written on opening, not on finishing: someone who closes it has already answered. Accounts created before phase 2 also see it once.
+- After `medleyos-anticheat enable`, the assistant remembers in which boot it happened and opens again once, in a later boot, on the anti-cheat page. The requirements check is one click away instead of starting by itself, because it needs root (it reads the MOK list and the TPM event log) and a password prompt right after login, without context, teaches people to type their password without reading.
+- The steps stay loaded once visited, so a download goes on while the user looks at other steps, and closing the window during one asks first.
+- Spanish catalog in `po/es/`. `tests/test_translations.py` fails if a text of any of the three programs, or an error message of their commands, has no translation.
+
+### Look: light colors and panel position (2026-12-24)
+
+`MedleyOSLight` is the light counterpart of `MedleyOSDark`: the same blue-gray, teal and amber. The teal and amber are darker (`#14857a` and `#965c08`), because the originals are hard to read on a light background. White text on the light selection color has a contrast of 4.5:1.
+
+`medleyos-appearance theme` changes the color scheme and the icons with Plasma's own tools (`plasma-apply-colorscheme` and `plasma-changeicons`). It does not apply the whole global theme, because `plasma-apply-lookandfeel` also replaces the wallpaper, and the user has not asked for that. The light version is also a global theme (`org.medleyos.light`), for people who look for it in System Settings.
+
+`medleyos-appearance panel` moves the panel that has the application menu, through Plasma's scripting interface. Other panels are left alone.
+
+### Android: Waydroid set up by `medleyos-android` (2026-12-24)
+
+- It runs `waydroid init --force`, with `GAPPS` or `VANILLA`. `--force` makes a retry after a failed download work like the first attempt. Waydroid checks the SHA-256 of what it downloads.
+- It passes Waydroid's official download channels (`https://ota.waydro.id`) explicitly. Fedora's package removes the defaults, and without them `waydroid init` stops with "You must provide 'System OTA' and 'Vendor OTA' URLs" and exit code 0. Bazzite passes the same two addresses.
+- The connection is blamed only when Waydroid could not reach the server. For any other error the assistant also shows Waydroid's own message.
+- Waydroid draws its progress for terminals, so the command runs it in a pseudo-terminal and turns it into `progress=` lines.
+- Software rendering is configured only if the computer has no graphics card Waydroid can use. Waydroid itself rejects only the `nvidia` driver. The command also rejects the graphics cards of virtual machines: Waydroid tries to use them, but its documentation knows only QEMU with 3D acceleration to work, and in the first test in a virtual machine Android's `surfaceflinger` crashed over and over. Someone with working 3D in a virtual machine can remove the two properties from `/var/lib/waydroid/waydroid.cfg` and run `sudo waydroid upgrade --offline`. A computer with Nvidia and integrated graphics uses the integrated ones, with acceleration. The two properties are the ones in the [Waydroid documentation](https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm).
+- Each Android app opens in its own window (`persist.waydroid.multi_windows`), which is the goal of MedleyOS. Waydroid's default is a single window for all of Android.
+- The default is without Google Apps: they are proprietary, and Google asks to register each device by hand.
+
+### WinBoat with Docker, in the image and turned off (2026-12-24)
+
+Checked on 2026-12-24 in [WinBoat's README](https://github.com/TibixDev/winboat) (version 0.9.0, beta, MIT license): it needs KVM, 4 GB of memory, 32 GB of disk, FreeRDP 3, and Docker with Compose v2 or Podman with podman-compose.
+
+- Docker (`moby-engine` and `docker-compose`, from Fedora's repositories) is in the image and turned off, as Bluefin DX does. Layering it with `rpm-ostree install` would make each update slower, needs a restart before it can even be configured, and leaves a system that no longer matches the published image. Fedora enables `docker.socket` by default: `configure-services.sh` disables it and a systemd preset keeps it off.
+- `medleyos-winboat enable-docker` turns the socket on and adds the user to the `docker` group, which WinBoat requires. That group is equivalent to root without a password. The assistant and the password prompt say so, and `disable-docker` undoes it.
+- WinBoat itself is not in the image, because it would add about 150 MB for everyone. `medleyos-winboat install` downloads the official AppImage of a fixed version and checks its SHA-256, which is written in the command. A new version is adopted by changing both values.
+- Nothing from Windows is in the image. WinBoat downloads Windows from Microsoft, and the license is the user's responsibility.
+
+Alternative to reconsider: Podman. Since version 0.9.0, WinBoat also works with it. It is already in the base image, runs without root and does not need the `docker` group, so it would be safer. Docker was chosen because it is what the maintainer asked for, it is the first option in WinBoat's README, and with Podman WinBoat does not support USB devices. If tests on real hardware show that Podman works well, moving to it means removing two packages and most of `medleyos-winboat`.
+
+### Update notice (2026-12-24)
+
+Phase 1 left system updates to the user, and nothing told them there was one. `medleyos-update-notify.timer` runs in each user session once a day (up to 30 minutes after login if the computer was off), asks `medleyos-update check`, and shows a notification with a button that opens MedleyOS Updates. It downloads and installs nothing, and without a connection it says nothing.
+
+MedleyOS publishes an image almost every day, so a notice for each new image would be a notice every day. There is at most one every three days. It is a user unit and not a system one because the notification belongs to a desktop session.
 
 ## Anti-cheat
 
@@ -153,12 +210,6 @@ Another reason: the [bootc documentation](https://github.com/bootc-dev/bootc/blo
 
 Systems installed before this change got the arguments from `kargs.d`. According to the same page, bootc applies the difference between the old and new `kargs.d` sets on upgrade, so after `bootc upgrade` they should boot without them. Not yet checked in a virtual machine. Run `sudo medleyos-anticheat status`, and `enable` if needed.
 
-## Universal launcher
-
-### Opening Windows and Android files without questions (2026-12-20)
-
-The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
-
 ### Anti-cheat switch in System Settings (2026-12-21)
 
 The maintainer asked for a switch in the settings instead of a command: gray when off, in the color of the wallpaper hexagons when on, with no "On" or "Off" text, and a dialog after the change that says a restart is needed, with "Restart Now" and "Restart Later".
@@ -173,6 +224,29 @@ The maintainer asked for a switch in the settings instead of a command: gray whe
 - The "Enable/Disable Anti-Cheat Support" menu entries from the previous entry are removed; the page is found by searching "Anti-Cheat" in the app menu.
 
 Rejected: a Python app with PySide6 (adds a large runtime to the image and opens as a separate window, not inside System Settings).
+
+### Plain-language anti-cheat check (2026-12-24)
+
+`medleyos-check-anticheat --machine` prints an identifier for each requirement, and the assistant explains each one in plain words: what fails and where to fix it. The explanations are in the assistant and not in the command, so that they can be translated. The normal output of the command does not change.
+
+### Games that do not work: data from Are We Anti-Cheat Yet (2026-12-24)
+
+`medleyos-games` crosses the installed Steam games with the list of [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet).
+
+- License: MIT, checked in its repository. The notice is in `/usr/share/licenses/medleyos-anticheat-list/`.
+- The data comes from `games.json` in the project's Git repository, not from its web page. A copy with the four fields that are needed is committed, and each image build tries to refresh it (`files/scripts/update-anticheat-list.py`). If the download fails, or fewer than 500 games can be read because the format changed, the build keeps the committed copy. On the user's computer it works without a connection, and nobody learns which games are installed.
+- Games are matched by Steam id. The list has no id for about 40 % of its games; for those, and only for those, the whole name has to be the same.
+- `denied`, `broken` and `planned` count as not working. Games that are not in the list are not mentioned, because the lack of a report is not a guarantee.
+
+### Restart into Windows (2026-12-24)
+
+`medleyos-windows next` runs `efibootmgr --bootnext` with the firmware's `Windows Boot Manager` entry. It writes one firmware variable, which the firmware deletes after using it, and it does not mount or write to any EFI partition. The option is shown only if that entry exists. If there are several, the first active one in the boot order is used. The command only sets the variable, and the restart goes through Plasma, so that open programs can ask to save.
+
+## Universal launcher
+
+### Opening Windows and Android files without questions (2026-12-20)
+
+The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
 
 ## License
 
@@ -207,3 +281,9 @@ The `from_run` input publishes the ISOs of an earlier run without building them 
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 
 The template used v1.13; the latest release on 2026-12-19 is v1.14.2. `v1.14` receives fixes within that version.
+
+### Checks without a virtual machine (2026-12-24)
+
+`.github/workflows/checks.yml` runs shellcheck, the tests in `tests/`, and validators for the polkit, `.desktop` and systemd files on every pull request. It takes about a minute, while the images take more than ten. The tests use Python's `unittest`, because the new commands are in Python and it needs no installation. New commands are written in Python instead of Bash when they parse something, so that the parsing can be tested with sample data.
+
+What depends on the image (programs, libraries and services that must be there) is checked inside the image build instead, in `configure-services.sh` and `check-wallpaper-engine.sh`.

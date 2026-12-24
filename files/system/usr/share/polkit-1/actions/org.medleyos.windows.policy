@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when the first-boot assistant, or the medleyos-windows
+     command, chooses Windows for the next restart. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.windows">
+    <description>Restart into Windows once</description>
+    <description xml:lang="es">Reiniciar en Windows una vez</description>
+    <message>Authentication is required to choose Windows for the next restart. Only the next one changes, and nothing is written to any disk.</message>
+    <message xml:lang="es">Se necesita autenticación para elegir Windows para el próximo reinicio. Solo cambia el próximo, y no se escribe en ningún disco.</message>
+    <icon_name>system-reboot</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-windows</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when the first-boot assistant, or the medleyos-check-anticheat
+     command, reads the firmware keys and the TPM event log. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.check-anticheat">
+    <description>Check the anti-cheat requirements</description>
+    <description xml:lang="es">Comprobar los requisitos de los antitrampas</description>
+    <message>Authentication is required to check whether this computer meets the requirements of Easy Anti-Cheat. Nothing is changed.</message>
+    <message xml:lang="es">Se necesita autenticación para comprobar si este equipo cumple los requisitos de Easy Anti-Cheat. No se cambia nada.</message>
+    <icon_name>security-high</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-check-anticheat</annotate>
+  </action>
+</policyconfig>

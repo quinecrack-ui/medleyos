@@ -25,7 +25,14 @@ Results of the checklist in [docs/testing.md](docs/testing.md) are welcome too, 
     bluebuild validate recipes/recipe-nvidia.yml
     ```
 
-4. Run `shellcheck` on any shell script you change, and `python3 -m py_compile` on Python files.
+4. Run the quick checks, which GitHub Actions also runs:
+
+    ```bash
+    shellcheck files/scripts/*.sh
+    python3 -m unittest discover -s tests
+    ```
+
+    Run `shellcheck` on the Bash commands you change in `files/system/usr/bin/` too. If you change what a command prints or parses, add a test. If you add or change a text of the assistant or of the System Settings pages, update its Spanish catalog (`po/es/`); a test fails if a translation is missing.
 5. Open a pull request against `main`. GitHub Actions builds both editions; the build must pass before review. Pull requests are merged by a maintainer after review; nobody pushes directly to `main`.
 6. If the change affects what users see or do, test it in a virtual machine (see the README) and say in the pull request what you checked.
 

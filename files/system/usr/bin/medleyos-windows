@@ -1,0 +1,113 @@
+#!/usr/bin/python3
+"""Restarts the computer into Windows once, for games whose anti-cheat does
+not work on Linux.
+
+Usage: medleyos-windows status [--machine]
+       sudo medleyos-windows next
+       sudo medleyos-windows cancel
+
+  status     Say whether the firmware can start Windows. Does not need root.
+  next       Start Windows on the next restart, once. It does not restart the
+             computer: run `systemctl reboot` afterwards.
+  cancel     Undo `next`.
+  --machine  Print key=value lines for programs (see below).
+
+`next` runs `efibootmgr --bootnext`, which writes a variable of the firmware
+(BootNext). The firmware deletes it after using it, so the restart after that
+one starts the usual system. Nothing is written to any disk or EFI partition.
+
+The first-boot assistant (files/src/medleyos_welcome) reads `status
+--machine`. Keep these names stable:
+  windows=yes|no   the firmware has a Windows Boot Manager entry
+  next=yes|no      the next restart goes to Windows
+"""
+
+import os
+import re
+import subprocess
+import sys
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def efibootmgr(*arguments):
+    """Output of efibootmgr, or None if it failed (no UEFI, for example)."""
+    try:
+        result = subprocess.run(["efibootmgr", *arguments], capture_output=True,
+                                text=True, errors="replace", timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def parse(output):
+    """Returns (Windows entry or None, BootNext entry or None).
+
+    An entry line is "Boot0003* Windows Boot Manager<tab>HD(...)"; the
+    asterisk marks active entries, and older versions of efibootmgr print
+    only the name. With several Windows entries, the first active one in the
+    firmware's own order (BootOrder) wins.
+    """
+    entries = {}
+    for number, active, label in re.findall(
+            r"^Boot([0-9A-Fa-f]{4})(\*?)\s+(.*)$", output, re.MULTILINE):
+        if re.match(r"Windows Boot Manager(\t|\s*$)", label):
+            entries[number.upper()] = bool(active)
+    order = re.search(r"^BootOrder:\s*(\S+)", output, re.MULTILINE)
+    order = order.group(1).upper().split(",") if order else []
+    following = re.search(r"^BootNext:\s*([0-9A-Fa-f]{4})", output, re.MULTILINE)
+
+    def priority(number):
+        position = order.index(number) if number in order else len(order)
+        return (not entries[number], position, number)
+
+    windows = min(entries, key=priority) if entries else None
+    return windows, following.group(1).upper() if following else None
+
+
+def main():
+    arguments = sys.argv[1:]
+    machine = "--machine" in arguments
+    actions = [a for a in arguments if a != "--machine"]
+    if actions in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if len(actions) != 1 or actions[0] not in ("status", "next", "cancel"):
+        print("Usage: medleyos-windows status [--machine]")
+        print("       sudo medleyos-windows next|cancel")
+        sys.exit(2)
+    action = actions[0]
+    if action != "status" and os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), action])
+
+    windows, following = parse(efibootmgr() or "")
+    chosen = windows is not None and windows == following
+    if action == "status":
+        if machine:
+            print(f"windows={'yes' if windows else 'no'}")
+            print(f"next={'yes' if chosen else 'no'}")
+        elif not windows:
+            print("The firmware has no Windows Boot Manager entry.")
+        else:
+            print(f"The firmware can start Windows (entry {windows}).")
+            if chosen:
+                print("The next restart goes to Windows.")
+    elif action == "next":
+        if not windows:
+            fail("The firmware has no Windows Boot Manager entry.")
+        if efibootmgr("--bootnext", windows) is None:
+            fail("The firmware did not accept the change. Nothing was changed.")
+        print("Done. The next restart goes to Windows, once.")
+    elif not chosen:
+        print("The next restart does not go to Windows. Nothing to undo.")
+    elif efibootmgr("--delete-bootnext") is None:
+        fail("The firmware did not accept the change. Nothing was changed.")
+    else:
+        print("Done. The next restart starts the usual system.")
+
+
+if __name__ == "__main__":
+    main()

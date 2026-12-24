@@ -3,8 +3,8 @@
 # Build stages shared by both editions. A stage runs before the image is
 # built, and only the files the main build copies from it reach the image.
 stages:
-  # Compiles the MedleyOS pages for System Settings (Anti-Cheat and Updates,
-  # in files/src/kcm_medleyos_*). It starts from the same base image as
+  # Compiles the MedleyOS programs in files/src/: the pages for System Settings
+  # (kcm_medleyos_*) and the first-boot assistant (medleyos_welcome). It starts from the same base image as
   # the recipes, so keep the tag in step with image-version in recipe.yml and
   # recipe-nvidia.yml.
   - name: kcms
@@ -13,3 +13,12 @@ stages:
       - type: script
         scripts:
           - build-kcms.sh
+
+  # Compiles wallpaper-engine-kde-plugin, the Plasma wallpaper plugin for
+  # Wallpaper Engine wallpapers. Same base image and same tag as above.
+  - name: wallpaper-engine
+    from: ghcr.io/ublue-os/kinoite-main:45
+    modules:
+      - type: script
+        scripts:
+          - build-wallpaper-engine.sh

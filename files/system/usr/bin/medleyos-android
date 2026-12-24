@@ -1,0 +1,259 @@
+#!/usr/bin/python3
+"""Sets up Waydroid, which runs Android apps next to the other windows.
+
+Usage: medleyos-android status [--machine]
+       sudo medleyos-android setup [--google] [--machine]
+
+  status     Say whether Android is set up. Does not need root.
+  setup      Download Android (more than 1 GB) and turn on its service. If it
+             fails, run it again. If Android is already set up, it changes to
+             the chosen version; apps and data are kept.
+  --google   Include Google Apps (Play Store). Google asks to register each
+             device: see https://docs.waydro.id/faq/google-play-certification
+  --machine  Print key=value lines for programs (see below).
+
+With only an Nvidia graphics card, or in a virtual machine, Waydroid has no
+graphics acceleration, and setup configures software rendering (SwiftShader).
+Computers that also have AMD or Intel graphics use those.
+
+The first-boot assistant (files/src/medleyos_welcome) uses --machine. Keep
+these names stable. status prints:
+  android=yes|no        Android is set up
+  google=yes|no         ... with Google Apps
+  rendering=hardware|software   what this computer can use
+setup prints, while it works:
+  step=system|vendor|configure   the two downloads, then the configuration
+  progress=0..100                of the current download
+  detail=TEXT            on failure, what Waydroid itself said, in English
+On failure, the last line explains why and the exit code is not 0.
+"""
+
+import configparser
+import os
+import pty
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+WORK = Path("/var/lib/waydroid")
+CONFIG = WORK / "waydroid.cfg"
+# Kernel drivers Waydroid cannot draw with. It rejects "nvidia" by itself
+# (tools/helpers/gpu.py). The others are the graphics cards of virtual machines
+# (QEMU, VMware and VirtualBox): Waydroid tries to use them, but most virtual
+# machines have no working 3D, and then Android crashes over and over.
+UNSUPPORTED = {"nvidia", "virtio_gpu", "virtio-pci", "vmwgfx", "vboxvideo"}
+DRM = Path("/sys/class/drm")
+FREE_SPACE = 5  # GB: the downloads and the images extracted from them
+
+# Where Android is downloaded from: Waydroid's official channels. Fedora's
+# package has no default for them, and without them "waydroid init" stops.
+SYSTEM_CHANNEL = "https://ota.waydro.id/system"
+VENDOR_CHANNEL = "https://ota.waydro.id/vendor"
+
+# https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm
+SOFTWARE_RENDERING = {"ro.hardware.gralloc": "default",
+                      "ro.hardware.egl": "swiftshader"}
+# https://docs.waydro.id/usage/waydroid-prop-options
+OWN_WINDOWS = "persist.waydroid.multi_windows"
+
+
+def fail(message):
+    print(message, flush=True)
+    sys.exit(1)
+
+
+def rendering(drm=DRM):
+    """"hardware" if there is a graphics card Waydroid can use."""
+    for node in sorted(drm.glob("renderD*")):
+        try:
+            driver = (node / "device" / "driver").resolve(strict=True).name
+        except OSError:
+            continue
+        if driver not in UNSUPPORTED:
+            return "hardware"
+    return "software"
+
+
+def read_config(path=None):
+    # Not strict: a line repeated by hand must not hide the rest of the file.
+    config = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        config.read(path or CONFIG)
+    except (OSError, configparser.Error):
+        pass
+    return config
+
+
+def is_set_up():
+    """The same test Waydroid makes: it creates rootfs after the downloads."""
+    return CONFIG.is_file() and (WORK / "rootfs").is_dir()
+
+
+def has_google(config):
+    return "GAPPS" in config.get("waydroid", "system_ota", fallback="")
+
+
+def set_properties(mode, path=None):
+    """Configures Android for this computer and desktop. True if it changed.
+
+    Adds or removes the software rendering properties, and gives each app its
+    own window unless the file already says something about that.
+    """
+    path = path or CONFIG
+    config = read_config(path)
+    if not config.has_section("properties"):
+        config.add_section("properties")
+    properties = config["properties"]
+    before = dict(properties)
+    for key, value in SOFTWARE_RENDERING.items():
+        if mode == "software":
+            properties[key] = value
+        elif properties.get(key) == value:
+            del properties[key]
+    if OWN_WINDOWS not in properties:
+        properties[OWN_WINDOWS] = "true"
+    if dict(properties) == before:
+        return False
+    with open(path, "w", encoding="utf-8") as handle:
+        config.write(handle)
+    return True
+
+
+class Progress:
+    """Turns Waydroid's output into step= and progress= lines."""
+
+    def __init__(self, machine):
+        self.machine = machine
+        self.last = None
+        self.error = ""  # the last error Waydroid showed
+
+    def feed(self, line):
+        """Handles one line of output (split at \\r or \\n)."""
+        error = re.search(r"\bERROR: (.+)", line)
+        if error:
+            self.error = error.group(1).strip()
+        if not self.machine:
+            if line.strip():
+                print(line, end="\r" if "[Downloading]" in line else "\n", flush=True)
+            return
+        found = None
+        started = re.search(r"Downloading https?://\S*?/(system|vendor)/", line)
+        downloaded = re.search(r"\[Downloading\]\s*([\d.]+) MB/([\d.]+) MB", line)
+        if started:
+            found = f"step={started.group(1)}"
+        elif downloaded and float(downloaded.group(2)) > 0:
+            percent = 100 * float(downloaded.group(1)) / float(downloaded.group(2))
+            found = f"progress={min(100, int(percent))}"
+        if found and found != self.last:
+            self.last = found
+            print(found, flush=True)
+
+
+def run_waydroid(arguments, progress):
+    """Runs waydroid in a pseudo-terminal, so that it shows its progress."""
+    main_end, child_end = pty.openpty()
+    with subprocess.Popen(["waydroid", *arguments], stdin=subprocess.DEVNULL,
+                          stdout=child_end, stderr=child_end) as process:
+        os.close(child_end)
+        pending = b""
+        while True:
+            try:
+                data = os.read(main_end, 4096)
+            except OSError:  # the program closed its end
+                break
+            if not data:
+                break
+            *lines, pending = re.split(rb"[\r\n]+", pending + data)
+            for line in lines:
+                progress.feed(line.decode(errors="replace"))
+        os.close(main_end)
+    return process.returncode
+
+
+def is_connection_error(error):
+    """Whether Waydroid's error means that it could not reach the server.
+
+    Waydroid writes "error: -2" when there was no answer at all, and the HTTP
+    code when the server answered with an error (tools/helpers/http.py).
+    """
+    return bool(re.search(r"error: -2$|urlopen error|timed out|Connection (reset|refused)", error))
+
+
+def fail_download(progress):
+    """Explains why "waydroid init" did not finish."""
+    if progress.machine and progress.error:
+        print(f"detail={progress.error}", flush=True)
+    if is_connection_error(progress.error):
+        fail("Could not download Android. Check the internet connection and try again.")
+    fail("Waydroid could not set up Android. The internet connection may not be the problem.")
+
+
+def setup(google, machine):
+    WORK.mkdir(mode=0o755, exist_ok=True)
+    if shutil.disk_usage(WORK).free < FREE_SPACE * 10**9:
+        fail("There is not enough free space: Android needs 5 GB.")
+    progress = Progress(machine)
+    try:
+        # --force: also try again after a failed attempt, and change version.
+        code = run_waydroid(["init", "--force",
+                             "--system_channel", SYSTEM_CHANNEL,
+                             "--vendor_channel", VENDOR_CHANNEL,
+                             "--system_type", "GAPPS" if google else "VANILLA"], progress)
+    except OSError:
+        fail("Waydroid is not installed.")
+    # Some errors end with exit code 0, so any error counts.
+    if code != 0 or progress.error or not is_set_up():
+        fail_download(progress)
+    # The SELinux policy of Waydroid needs its own labels on these files.
+    if shutil.which("restorecon"):
+        subprocess.run(["restorecon", "-R", "-x", str(WORK)], check=False)
+    if machine:
+        print("step=configure", flush=True)
+    if set_properties(rendering()) and run_waydroid(["upgrade", "--offline"], progress) != 0:
+        fail("Android was downloaded, but it could not be configured. Try again.")
+    service = subprocess.run(["systemctl", "enable", "--now", "waydroid-container.service"],
+                             check=False)
+    if service.returncode != 0:
+        fail("Android was downloaded, but its service did not start. Restart the computer.")
+    if not machine:
+        print("Done. Open Waydroid from the application menu.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    options = {a for a in arguments if a.startswith("--")}
+    actions = [a for a in arguments if not a.startswith("--")]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if (actions not in (["status"], ["setup"]) or options - {"--google", "--machine"}
+            or (actions == ["status"] and "--google" in options)):
+        print("Usage: medleyos-android status [--machine]")
+        print("       sudo medleyos-android setup [--google] [--machine]")
+        sys.exit(2)
+    machine = "--machine" in options
+    if actions == ["setup"]:
+        if os.geteuid() != 0:
+            os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), *arguments])
+        setup("--google" in options, machine)
+        return
+    ready = is_set_up()
+    google = ready and has_google(read_config())
+    mode = rendering()
+    if machine:
+        print(f"android={'yes' if ready else 'no'}")
+        print(f"google={'yes' if google else 'no'}")
+        print(f"rendering={mode}")
+        return
+    if ready:
+        print("Android is set up" + (" with Google Apps." if google else " without Google Apps."))
+    else:
+        print("Android is not set up. Run: sudo medleyos-android setup")
+    if mode == "software":
+        print("This computer has no graphics card that Waydroid can use, so Android is slow.")
+
+
+if __name__ == "__main__":
+    main()

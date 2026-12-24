@@ -1,4 +1,6 @@
-# Testing checklist (phase 1)
+# Testing checklist
+
+The first sections are phase 1; [Phase 2](#phase-2) is at the end.
 
 What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a virtual machine with UEFI firmware, as described in the README. Note next to each item whether it works or what fails.
 
@@ -70,7 +72,7 @@ echo "$XDG_CONFIG_DIRS"
 - [ ] Firefox opens a web page.
 - [ ] Bottles opens and lets you create an "Application" bottle (nothing needs to be installed in it).
 - [ ] Steam opens and signs in (in a virtual machine games are slow or do not start: that is expected).
-- [ ] `waydroid --version` responds. It does not need to be initialized: that is phase 2.
+- [ ] `waydroid --version` responds. Setting it up is in the Phase 2 section.
 - [ ] `distrobox --version` responds.
 - [ ] Discover opens and shows apps from Flathub.
 
@@ -87,3 +89,100 @@ Use the edition that matches your graphics card, and follow the README sections 
 - [ ] An EAC Linux v2 game (for example Fortnite, from the Epic Games Launcher) starts a regular match. Tournaments are not supported on Linux.
 - [ ] Nvidia edition: `nvidia-smi` shows the graphics card.
 - [ ] A light Steam game with Proton starts and runs smoothly.
+
+# Phase 2
+
+`.github/workflows/checks.yml` already checks the logic of the commands. These checks are what it cannot see.
+
+## Phase 2 in a virtual machine
+
+Start with "Assistant", with a newly created user: it is what every user sees first, and the other sections depend on it.
+
+### Assistant
+
+- [ ] At the first login of a new user, "MedleyOS Assistant" opens by itself. The desktop behind it is complete (panel, wallpaper).
+- [ ] "Skip Everything" closes it. After logging out and in again, it does not open.
+- [ ] "MedleyOS Assistant" is in the application menu and opens it again. Opening it twice brings the same window to the front.
+- [ ] With "Next" you can reach the last step without choosing anything. Afterwards, `systemctl is-enabled docker.socket` prints `disabled`, `rpm-ostree kargs` has no `lockdown=integrity`, and `medleyos-android status` says Android is not set up.
+- [ ] With the system language set to Spanish, everything is in Spanish, including the password prompts.
+- [ ] Without a network connection it opens the same, and the Android and WinBoat downloads show an error and "Try Again".
+
+### Look
+
+- [ ] "Light" changes the colors and icons at once, in open windows too. Text is readable in Dolphin, System Settings and the panel. "Dark" goes back. The wallpaper does not change.
+- [ ] "Top" moves the panel to the top and "Bottom" moves it back, with the same widgets.
+- [ ] After logging out and in, the choice is kept.
+- [ ] System Settings > Global Theme shows "MedleyOS" and "MedleyOS Light".
+
+### Android
+
+- [ ] "Download and Set Up" asks for the password and shows the progress of two downloads. You can go to other steps meanwhile, and closing the window asks first.
+- [ ] Without a network connection, the error talks about the connection. Disconnecting the network halfway ends in an error. "Try Again" with the network back finishes the setup.
+- [ ] When it finishes, Waydroid opens from the application menu (slow in a virtual machine), shows the Android home screen without crash notifications, and Android has an internet connection. If it does not, note whether Docker was on, and attach `sudo firewall-cmd --get-zone-of-interface=waydroid0`.
+- [ ] An Android app opened from the application menu has its own window, which can be moved and resized, and its own icon in the panel.
+- [ ] `sudo medleyos-android setup --google` changes to the version with Google Apps.
+
+### WinBoat
+
+A virtual machine needs nested virtualization for this. Without it, "Processor virtualization" fails: that is expected, and only the first two checks can be done.
+
+- [ ] "Turn On Docker" asks for the password, and the step says that a restart is needed. After it, `docker ps` works without `sudo` and `medleyos-winboat status` says "yes" to Docker and its permission.
+- [ ] "Download WinBoat" shows the progress. WinBoat appears in the menu, with its icon, and opens. Its requirements page shows everything in green except what the virtual machine lacks.
+- [ ] "Turn Off Docker", and after a restart `systemctl is-active docker.socket docker.service` prints `inactive` twice.
+
+### Easy Anti-Cheat
+
+- [ ] "Yes, Turn On the Support" asks for the password and offers a restart. After it, the assistant opens by itself on the check page, only once.
+- [ ] "Check This Computer" lists every requirement in plain language, the ones that fail first, and says how to fix each one. In a virtual machine, Secure Boot, TPM and IOMMU can fail: that is expected.
+- [ ] On the Nvidia edition with Secure Boot off, the step explains why it cannot be turned on and there is no button.
+- [ ] The results match those of `sudo medleyos-check-anticheat`.
+
+### Games that do not work
+
+- [ ] Without Steam games, the page says so. `medleyos-games` in a terminal says the same.
+- [ ] With an installed Steam game that is in the list as not working (Destiny 2 is free; starting its download is enough), the page shows it with the reason.
+- [ ] In a virtual machine without Windows, "Restart into Windows" is not shown, and `medleyos-windows status` says there is no entry.
+
+### Update notice
+
+- [ ] `systemctl --user list-timers medleyos-update-notify.timer` shows the next run.
+- [ ] With an older image booted (for example, after `sudo bootc rollback` and a restart), `systemctl --user start medleyos-update-notify.service` shows a notification. Its button opens MedleyOS Updates, and nothing is downloaded: `rpm-ostree status` does not change.
+- [ ] Starting the service again shows nothing: there is at most one notice every three days. Deleting `~/.local/state/medleyos/last-update-notice` allows another one.
+
+### Wallpaper Engine plugin
+
+- [ ] Right click on the desktop > Desktop and Wallpaper > Wallpaper type lists "Wallpaper Engine for Kde". Choosing it does not close the panel or the desktop. Without Wallpaper Engine there is nothing to play; go back to "Image".
+
+## Phase 2 on a real computer
+
+These need specific hardware or programs. Do them after the virtual machine.
+
+### With an Nvidia graphics card
+
+- [ ] Without other graphics, the Android step warns that it will be slow, and after the setup Waydroid opens and draws correctly. `grep swiftshader /var/lib/waydroid/waydroid.cfg` finds a line.
+- [ ] With integrated AMD or Intel graphics turned on as well, there is no warning, and `medleyos-android status --machine` prints `rendering=hardware`.
+- [ ] Video, web and scene wallpapers from Wallpaper Engine play (see below).
+
+### With Windows installed
+
+Save the checksums of the Windows EFI partition first, as in the README section "Installing alongside other operating systems".
+
+- [ ] The step "Games that do not work on Linux" shows "Restart into Windows". It asks for the password and restarts into Windows.
+- [ ] Restarting from Windows comes back to the usual system.
+- [ ] `sudo medleyos-windows next` followed by `sudo medleyos-windows cancel` leaves the next restart as it was.
+- [ ] The checksums of the EFI partition have not changed.
+
+### With WinBoat and a Windows license
+
+- [ ] WinBoat installs Windows and opens a Windows program in its own window.
+- [ ] With Docker on, Waydroid still has an internet connection.
+
+### With Fortnite
+
+- [ ] After "Yes, Turn On the Support" and the restart, every requirement passes, and the page offers to install the Epic Games Launcher.
+- [ ] Fortnite starts a regular match.
+
+### With Wallpaper Engine (paid, on Steam)
+
+- [ ] After subscribing to one video, one web and one scene wallpaper in the Workshop, the three appear in the Plasma wallpaper settings without choosing a folder, and play.
+- [ ] After locking and unlocking the screen, and after a restart, the wallpaper is still there and Plasma has not crashed.

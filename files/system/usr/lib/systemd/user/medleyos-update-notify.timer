@@ -1,0 +1,12 @@
+[Unit]
+Description=Look for a MedleyOS update once a day
+
+[Timer]
+OnCalendar=daily
+# If the computer was off at that time, look after the next login.
+Persistent=true
+# Wait for the desktop and the network, and spread the load on the registry.
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

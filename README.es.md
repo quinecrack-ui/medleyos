@@ -7,16 +7,16 @@ Sí, he creado esto con IA. Solamente quería un OS que tuviera todo lo que nece
 Traducción al español de [README.md](README.md). Si las dos versiones no coinciden, la inglesa es la de referencia.
 
 > [!WARNING]
-> MedleyOS está en una fase muy temprana y la mayor parte de lo previsto todavía no está implementada. No lo instales esperando el sistema terminado.
+> MedleyOS está en una fase temprana y una parte importante de lo previsto todavía no está implementada. No lo instales esperando el sistema terminado.
 >
-> Lo que hay hoy es la base: Fedora Atomic con KDE Plasma, el tema de MedleyOS, y Steam, Bottles y Waydroid preinstalados, pero sin configurar. Todavía faltan el asistente de primer arranque, WinBoat, abrir archivos `.exe`, `.msi` y `.apk` con doble clic, y el soporte para apps de Windows que dibujan en el escritorio, como Wallpaper Engine. Se ha probado poco, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
+> Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Todavía faltan abrir archivos `.exe`, `.msi` y `.apk` con doble clic, y el soporte para apps de Windows que dibujan en el escritorio, como Rainmeter. El asistente es nuevo y aún no se ha probado en ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
 
 MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
 
 - Apps de Linux: Flatpak, con Flathub como fuente principal.
 - Juegos de Windows: Steam con Proton.
-- Programas de Windows: Bottles (Wine). WinBoat, para los programas que Wine no puede ejecutar, está previsto.
-- Apps de Android: Waydroid (el asistente de configuración está previsto).
+- Programas de Windows: Bottles (Wine), y WinBoat para los programas que Wine no puede ejecutar.
+- Apps de Android: Waydroid.
 
 El sistema se puede personalizar igual que cualquier otro escritorio KDE Plasma. Las apps de macOS quedan fuera de la primera versión.
 
@@ -37,10 +37,12 @@ MedleyOS no se instala paquete a paquete como una distribución de Linux tradici
 
 La imagen se construye con [BlueBuild](https://blue-build.org), que convierte una receta YAML en un Containerfile. La base es `ghcr.io/ublue-os/kinoite-main:45` de [Universal Blue](https://universal-blue.org): Fedora Kinoite 45 (KDE Plasma 6.8) con códecs y algunas correcciones. Encima, MedleyOS añade:
 
-- Waydroid y Distrobox como paquetes del sistema, porque necesitan integrarse con el kernel y los contenedores.
+- Un asistente que se abre en el primer inicio de sesión y prepara lo que necesita una decisión del usuario (ver [Asistente de primer arranque](#asistente-de-primer-arranque)).
+- Waydroid, Distrobox y Docker como paquetes del sistema, porque necesitan integrarse con el kernel y los contenedores. Docker está apagado hasta que lo pidas.
+- Un complemento de Plasma que reproduce fondos de Wallpaper Engine (ver [Wallpaper Engine](#wallpaper-engine)).
 - Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque.
 - Soporte opcional para Easy Anti-Cheat Linux v2: una orden que activa los ajustes del kernel que exige (desactivados por defecto, porque quitan la hibernación y las herramientas de undervolt), una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
-- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: un esquema de colores oscuro propio, iconos y cursor Breeze, un único panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
+- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: esquemas de colores propios, oscuro y claro, iconos y cursor Breeze, un único panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
 
 ### Estructura del repositorio
 
@@ -52,12 +54,18 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
 | `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Código de las páginas Antitrampas y Actualizaciones de MedleyOS de Preferencias del sistema (C++ y QML), que se compilan en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
+| `files/src/medleyos_welcome/` | Código del asistente de primer arranque (C++ y QML), que se compila en la misma etapa |
+| `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh` | Compilan en su propia etapa el complemento de Wallpaper Engine para Plasma y comprueban que se puede cargar |
+| `files/scripts/configure-services.sh` | Script de compilación que deja Docker apagado, activa el aviso de actualizaciones y comprueba que están los programas que necesitan las órdenes |
+| `files/scripts/update-anticheat-list.py` | Actualiza la lista de juegos con antitrampas, en cada compilación o a mano |
 | `files/scripts/disable-automatic-updates.sh` | Script que se ejecuta al compilar y desactiva las actualizaciones automáticas del sistema que trae la imagen base |
-| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: actualizaciones del sistema, activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, actualizaciones del sistema, antitrampas, juegos que no funcionan, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
+| `tests/` | Pruebas de la lógica de esas órdenes y de las traducciones |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
 | `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
+| `.github/workflows/checks.yml` | Comprobaciones rápidas: shellcheck, las pruebas y el formato de los archivos del sistema |
 | `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
 | `iso/medleyos-branding.tmpl` | Plantilla de Lorax que pone el nombre de MedleyOS en el instalador |
 | `cosign.pub` | Clave pública para verificar las firmas de las imágenes |
@@ -240,9 +248,57 @@ sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-after.txt
 diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 ```
 
+## Asistente de primer arranque
+
+La primera vez que cada usuario inicia sesión se abre el Asistente de MedleyOS. Todos los pasos son opcionales, no se instala ni se cambia nada que no elijas, y puedes volver a abrirlo desde el menú de aplicaciones. Funciona sin conexión, salvo las descargas, que se pueden dejar para más tarde.
+
+| Paso | Qué hace | Desde una terminal |
+| --- | --- | --- |
+| Aspecto | Colores oscuros o claros, panel abajo o arriba | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
+| Aplicaciones de Android | Descarga Android para Waydroid (más de 1 GB), con o sin las apps de Google | `sudo medleyos-android setup [--google]` |
+| Programas de Windows que Wine no abre | Activa Docker y descarga WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
+| Juegos con Easy Anti-Cheat | Activa los ajustes que necesitan esos juegos y, tras reiniciar, explica qué más falta | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
+| Juegos que no funcionan en Linux | Avisa sobre los juegos de Steam que tienes instalados y permite reiniciar en Windows | `medleyos-games`, `sudo medleyos-windows next` |
+
+### Android
+
+Waydroid no puede usar tarjetas gráficas Nvidia, ni la mayoría de las virtuales de las máquinas virtuales. Si el ordenador no tiene otra, el asistente lo configura para dibujar con el procesador: las apps sencillas funcionan, pero los juegos y el vídeo van lentos. Si también hay gráficos AMD o Intel, usa esos.
+
+Cada app de Android aparece en el menú de aplicaciones y se abre en su propia ventana. Para instalar un archivo `.apk`, abre antes Waydroid y después el archivo: se instala sin mostrar nada, y la app aparece en el menú. Las apps hechas solo para procesadores ARM no funcionan en un PC. En una máquina virtual, o sin aceleración gráfica, puede que los juegos 3D no arranquen.
+
+Con las apps de Google, Play Store te pide la primera vez que registres el dispositivo con tu cuenta de Google. La [documentación de Waydroid](https://docs.waydro.id/faq/google-play-certification), en inglés, explica cómo.
+
+### WinBoat
+
+[WinBoat](https://github.com/TibixDev/winboat) ejecuta un Windows real en una máquina virtual y muestra sus programas como ventanas del escritorio. Está en beta. Prueba antes con Bottles, que es más ligero. WinBoat necesita la virtualización del procesador activada en el firmware (ver [Ajustes del firmware](#ajustes-del-firmware)), 4 GB de memoria (mejor 8 GB o más) y 32 GB de disco.
+
+MedleyOS no incluye nada de Windows. WinBoat descarga Windows de Microsoft, y necesitas tu propia licencia.
+
+WinBoat usa Docker, que en MedleyOS viene apagado. Al activarlo, tu usuario entra en el grupo `docker`, y cualquier programa que ejecutes podría aprovecharlo para convertirse en administrador sin tu contraseña. Si dejas de usar WinBoat, apágalo con `sudo medleyos-winboat disable-docker`.
+
+## Wallpaper Engine
+
+MedleyOS incluye un complemento de Plasma que reproduce fondos de [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/). Wallpaper Engine es un programa de pago que compras en Steam. Aquí solo se usa para suscribirse a los fondos; el fondo se elige en Plasma:
+
+1. Instala Wallpaper Engine en Steam. Si Steam no te deja instalarlo, activa Proton para él: Propiedades > Compatibilidad.
+2. Suscríbete a los fondos que te gusten en su Workshop, en la página de Wallpaper Engine en Steam, y espera a que Steam los descargue. No hace falta abrir Wallpaper Engine.
+3. Haz clic derecho en el escritorio > Escritorio y fondo de pantalla. En el tipo de fondo, elige "Wallpaper Engine for Kde" y escoge uno. Si la lista está vacía, usa el botón de carpeta para elegir la biblioteca de Steam, que es la carpeta que contiene `steamapps`. Con el Steam que instala MedleyOS es `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+
+Funcionan los fondos de vídeo, web y escena 2D, con algunas excepciones. Los de escena necesitan que Wallpaper Engine esté instalado, porque usan sus archivos. La pantalla de bloqueo no los reproduce.
+
+Algunos fondos de escena pueden cerrar el escritorio de Plasma. Si el panel y el fondo desaparecen y no vuelven, pulsa Ctrl+Alt+F3, inicia sesión y quita el fondo elegido:
+
+```bash
+systemctl --user stop plasma-plasmashell.service
+sed -i '/^WallpaperSource/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
+systemctl --user start plasma-plasmashell.service
+```
+
+Vuelve al escritorio con Ctrl+Alt+F1 o Ctrl+Alt+F2.
+
 ## Actualizar y volver atrás
 
-MedleyOS no instala actualizaciones del sistema por su cuenta. Abre Preferencias del sistema > Actualizaciones de MedleyOS (en Sistema) y pulsa "Buscar actualizaciones". Si hay una, elige "Actualizar" para instalarla o "Más tarde" para dejarla para otro momento. La versión nueva se usa a partir del siguiente reinicio. Busca actualizaciones a menudo, porque incluyen correcciones de seguridad. Las aplicaciones Flatpak, como Firefox y Steam, sí se actualizan solas.
+MedleyOS no instala actualizaciones del sistema por su cuenta. Abre Preferencias del sistema > Actualizaciones de MedleyOS (en Sistema) y pulsa "Buscar actualizaciones". Si hay una, elige "Actualizar" para instalarla o "Más tarde" para dejarla para otro momento. La versión nueva se usa a partir del siguiente reinicio. Cuando hay una actualización te avisa una notificación, como mucho una vez cada tres días. El aviso solo mira: no descarga ni instala nada. No dejes las actualizaciones para mucho después, porque incluyen correcciones de seguridad. Las aplicaciones Flatpak, como Firefox y Steam, sí se actualizan solas.
 
 Lo mismo desde una terminal:
 
@@ -377,23 +433,32 @@ La lista de MOK es del firmware y la comparten todos los sistemas operativos del
 
 ### Juegos cuyo antitrampas no funciona en Linux
 
-Los antitrampas que dependen de un driver del kernel de Windows no pueden funcionar en Linux, y MedleyOS no intentará esquivarlos; solo el estudio de cada juego puede activar el soporte para Linux. Entre ellos están Riot Vanguard (Valorant), Ricochet (Call of Duty), FACEIT y EA Javelin. Una versión futura añadirá avisos por juego basados en [Are We Anti-Cheat Yet](https://areweanticheatyet.com/) y una opción de "reiniciar en Windows".
+Los antitrampas que dependen de un driver del kernel de Windows no pueden funcionar en Linux, y MedleyOS no intentará esquivarlos; solo el estudio de cada juego puede activar el soporte para Linux. Entre ellos están Riot Vanguard (Valorant), Ricochet (Call of Duty), FACEIT y EA Javelin.
+
+El paso "Juegos que no funcionan en Linux" del [asistente](#asistente-de-primer-arranque), o `medleyos-games` en una terminal, compara los juegos de Steam que tienes instalados con la lista de [Are We Anti-Cheat Yet](https://areweanticheatyet.com/) y te dice cuáles no van a funcionar. La lista está en el sistema, así que funciona sin conexión. Se actualiza con MedleyOS.
+
+Si además tienes Windows instalado, el mismo paso permite reiniciar en él. Le pide al firmware que arranque Windows una vez (`efibootmgr --bootnext`); el reinicio siguiente vuelve al sistema habitual. Cambia una variable del firmware y no escribe en ningún disco ni partición EFI. Desde una terminal:
+
+```bash
+sudo medleyos-windows next     # o bien: cancel
+systemctl reboot
+```
 
 ## Qué funciona y qué no
 
 - Juegos de Windows: Steam con Proton. Para Fortnite y otros juegos con EAC Linux v2, ver la sección anterior.
-- Programas de Windows: Bottles. WinBoat, para los programas que Wine no puede ejecutar, está previsto.
-- Android: Waydroid está instalado, pero todavía sin configurar. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que con gráficos AMD o Intel.
+- Programas de Windows: Bottles, y WinBoat para los que Wine no puede ejecutar (ver [WinBoat](#winboat)). Abrir un archivo `.exe` con doble clic todavía no funciona.
+- Android: Waydroid, que se prepara desde el asistente. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que con gráficos AMD o Intel.
 - Apps de macOS: fuera de la primera versión.
 
 ## Windows, juegos y otro software de pago
 
 MedleyOS no incluye Windows, componentes de Windows, juegos ni ningún programa de pago. Casi todo lo que lleva es software libre y de código abierto. Las excepciones son componentes propietarios gratuitos cuya licencia lo permite: la parte de espacio de usuario del driver de Nvidia en la edición Nvidia, y Steam, que se instala desde Flathub en el primer arranque.
 
-Las licencias de lo que ejecutes en MedleyOS son responsabilidad tuya. Eso incluye una licencia de Windows si usas Windows en WinBoat o en una máquina virtual, los juegos que compres en Steam, Epic o cualquier otra tienda, y los programas de pago de Windows que ejecutes con Bottles o Wine. Asegúrate de que tu uso cumple los términos de licencia de cada producto. Lo mismo vale para el software propietario que MedleyOS solo te ayuda a descargar, como el Epic Games Launcher, que se descarga de Epic con sus propias condiciones.
+Las licencias de lo que ejecutes en MedleyOS son responsabilidad tuya. Eso incluye una licencia de Windows si usas Windows en WinBoat o en una máquina virtual, los juegos que compres en Steam, Epic o cualquier otra tienda, y los programas de pago de Windows que ejecutes con Bottles o Wine. Asegúrate de que tu uso cumple los términos de licencia de cada producto. Lo mismo vale para el software propietario que MedleyOS solo te ayuda a descargar, como el Epic Games Launcher, que se descarga de Epic con sus propias condiciones, o las apps de Google para Waydroid.
 
 ## Licencia
 
-El código y los recursos de este repositorio (recetas, scripts, tema, logo y fondo) tienen licencia Apache 2.0, la misma que la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` y `medleyos-anticheat` están adaptados de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también con licencia Apache 2.0. Cada componente instalado mantiene su propia licencia. La imagen no contiene componentes de Windows ni software de pago (ver la sección anterior).
+El código y los recursos de este repositorio (recetas, scripts, tema, logo y fondo) tienen licencia Apache 2.0, la misma que la plantilla de BlueBuild de la que parte. `medleyos-check-anticheat` y `medleyos-anticheat` están adaptados de `ujust check-anticheat` de [Bazzite](https://github.com/ublue-os/bazzite), también con licencia Apache 2.0. La lista de juegos con antitrampas procede de [Are We Anti-Cheat Yet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet) (licencia MIT), y el complemento de fondos se compila a partir de [RainyPixel/wallpaper-engine-kde-plugin](https://github.com/RainyPixel/wallpaper-engine-kde-plugin) (GPL 2.0). Cada componente instalado mantiene su propia licencia. La imagen no contiene componentes de Windows ni software de pago (ver la sección anterior).
 
 Las contribuciones son bienvenidas: ver [CONTRIBUTING.md](CONTRIBUTING.md), en inglés.

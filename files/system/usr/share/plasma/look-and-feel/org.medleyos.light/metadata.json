@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "The MedleyOS Project"
+            }
+        ],
+        "Category": "",
+        "Description": "Light version of the MedleyOS global theme",
+        "Id": "org.medleyos.light",
+        "License": "Apache-2.0",
+        "Name": "MedleyOS Light",
+        "Version": "0.1"
+    },
+    "X-Plasma-APIVersion": "2"
+}

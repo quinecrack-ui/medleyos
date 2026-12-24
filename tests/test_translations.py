@@ -1,0 +1,100 @@
+"""Every text of the programs in files/src has a Spanish translation, and so
+do the messages of the commands that those programs show."""
+
+import ast
+import re
+import unittest
+
+from helpers import BIN, ROOT
+
+SRC = ROOT / "files/src"
+# Texts that are the same in both languages.
+SAME = {"1. Docker", "2. WinBoat", "Panel"}
+
+# Commands whose messages each program shows (their fail() calls).
+MESSAGES = {
+    "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-winboat",
+                         "medleyos-windows"],
+    "kcm_medleyos_updates": ["medleyos-update"],
+}
+
+
+def unquote(literal):
+    return ast.literal_eval(literal)
+
+
+def catalog(path):
+    """{msgid: [translations]} of a .po file."""
+    entries, field, current = {}, None, {}
+
+    def store():
+        if current.get("msgid"):
+            entries[current["msgid"]] = [v for k, v in current.items() if k.startswith("msgstr")]
+
+    for line in path.read_text(encoding="utf-8").splitlines() + ["msgid \"\""]:
+        match = re.match(r'(msgid_plural|msgid|msgstr(?:\[\d\])?) (".*")$', line)
+        if match:
+            if match[1] == "msgid":
+                store()
+                current = {}
+            field = match[1]
+            current[field] = unquote(match[2])
+        elif line.startswith('"'):
+            current[field] += unquote(line)
+    return entries
+
+
+def source_texts(folder):
+    texts = set()
+    for path in [*folder.rglob("*.qml"), *folder.rglob("*.cpp")]:
+        content = path.read_text(encoding="utf-8")
+        for match in re.finditer(r'\bi18n[p]?\(\s*("(?:\\.|[^"\\])*")', content):
+            texts.add(unquote(match[1]))
+    return texts
+
+
+def command_messages(name):
+    """Fixed texts passed to fail() in a command."""
+    tree = ast.parse((BIN / name).read_text(encoding="utf-8"))
+    return {node.args[0].value for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "fail"
+            and node.args and isinstance(node.args[0], ast.Constant)}
+
+
+class TranslationsTest(unittest.TestCase):
+    def test_spanish(self):
+        for folder in sorted(p for p in SRC.iterdir() if p.is_dir()):
+            [path] = folder.glob("po/es/*.po")
+            translated = catalog(path)
+            texts = source_texts(folder)
+            for command in MESSAGES.get(folder.name, []):
+                texts |= command_messages(command)
+            for text in sorted(texts):
+                with self.subTest(program=folder.name, text=text):
+                    self.assertTrue(all(translated.get(text, [""])), "not translated")
+                    if text not in SAME:
+                        self.assertNotIn(text, translated[text])
+                    for argument in re.findall(r"%\d", text):
+                        self.assertIn(argument, translated[text][-1])
+
+    def test_texts_of_the_update_notice(self):
+        content = (BIN / "medleyos-update-notify").read_text(encoding="utf-8")
+        translated = catalog(SRC / "kcm_medleyos_updates/po/es/kcm_medleyos_updates.po")
+        texts = re.findall(r'_\("([^"]+)"\)', content)
+        self.assertTrue(texts)
+        for text in texts:
+            self.assertTrue(all(translated.get(text, [""])), text)
+
+
+class CatalogOfCommandsTest(unittest.TestCase):
+    def test_anticheat_check_ids_have_a_plain_explanation(self):
+        script = (BIN / "medleyos-check-anticheat").read_text(encoding="utf-8")
+        page = (SRC / "medleyos_welcome/ui/AntiCheatStep.qml").read_text(encoding="utf-8")
+        ids = set(re.findall(r'^\s*(?:pass|fail) ([a-z-]+) "', script, re.MULTILINE))
+        self.assertEqual(len(ids), 11)
+        for name in ids:
+            self.assertGreaterEqual(page.count(f'case "{name}":'), 2, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

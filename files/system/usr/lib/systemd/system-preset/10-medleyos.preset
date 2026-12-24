@@ -1,0 +1,5 @@
+# Docker only starts if the user sets it up with medleyos-winboat.
+disable docker.socket
+disable docker.service
+# System updates are installed only when the user asks (medleyos-update).
+disable rpm-ostreed-automatic.timer

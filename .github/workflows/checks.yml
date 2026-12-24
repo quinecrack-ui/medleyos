@@ -1,0 +1,43 @@
+name: checks
+# Fast checks that need neither the image nor a virtual machine. The image
+# build (build.yml) has its own checks in files/scripts/check-*.sh and
+# configure-services.sh.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: Scripts and commands
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          grep -rlE '^#!.*\b(ba)?sh$' files | xargs shellcheck
+
+      - name: Python syntax
+        run: |
+          grep -rlE '^#!.*\bpython3( |$)' files tools | while read -r file; do
+            python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1])' "$file"
+          done
+
+      - name: Tests of the medleyos-* commands
+        run: python3 -m unittest discover -s tests -v
+
+      - name: XML and desktop files
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends desktop-file-utils libxml2-utils
+          xmllint --nonet --noout files/system/usr/share/polkit-1/actions/*.policy
+          find files -type f -name '*.desktop' -print0 | xargs -0 desktop-file-validate
+
+      - name: Units of systemd
+        run: |
+          sudo install -m 755 files/system/usr/bin/medleyos-update-notify /usr/bin/
+          XDG_RUNTIME_DIR="$RUNNER_TEMP" systemd-analyze verify --user files/system/usr/lib/systemd/user/*.{service,timer}

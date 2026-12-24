@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=MedleyOS Assistant
+Name[es]=Asistente de MedleyOS
+GenericName=System Setup
+GenericName[es]=Configuración del sistema
+Comment=Choose the look and set up Android apps, Windows programs and games
+Comment[es]=Elige el aspecto y prepara las aplicaciones de Android, los programas de Windows y los juegos
+Keywords=welcome;setup;first;android;waydroid;winboat;docker;anti-cheat;fortnite;theme;
+Keywords[es]=bienvenida;configurar;primer;android;waydroid;winboat;docker;antitrampas;fortnite;tema;
+Exec=medleyos-welcome
+Icon=medleyos-logo
+Categories=Qt;KDE;Settings;
+Terminal=false
+StartupNotify=true

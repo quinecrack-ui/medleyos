@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when the first-boot assistant, or the medleyos-winboat
+     command, turns Docker on or off. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.winboat.enable">
+    <description>Turn on Docker for WinBoat</description>
+    <description xml:lang="es">Activar Docker para WinBoat</description>
+    <message>Authentication is required to turn on Docker and give your user permission to use it, which is equivalent to administrator access.</message>
+    <message xml:lang="es">Se necesita autenticación para activar Docker y dar permiso a tu usuario para usarlo, lo que equivale a tener acceso de administrador.</message>
+    <icon_name>system-run</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-winboat</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">enable-docker</annotate>
+  </action>
+  <action id="org.medleyos.winboat.disable">
+    <description>Turn off Docker</description>
+    <description xml:lang="es">Desactivar Docker</description>
+    <message>Authentication is required to turn off Docker.</message>
+    <message xml:lang="es">Se necesita autenticación para desactivar Docker.</message>
+    <icon_name>system-run</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-winboat</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">disable-docker</annotate>
+  </action>
+</policyconfig>
