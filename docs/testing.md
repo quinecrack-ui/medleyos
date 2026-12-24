@@ -117,7 +117,7 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 ### Android
 
 - [ ] "Download and Set Up" asks for the password and shows the progress of two downloads. You can go to other steps meanwhile, and closing the window asks first.
-- [ ] Disconnecting the network halfway ends in an error. "Try Again" with the network back finishes the setup.
+- [ ] Without a network connection, the error talks about the connection. Disconnecting the network halfway ends in an error. "Try Again" with the network back finishes the setup.
 - [ ] When it finishes, Waydroid opens from the application menu (slow in a virtual machine) and Android has an internet connection. If it does not, note whether Docker was on, and attach `sudo firewall-cmd --get-zone-of-interface=waydroid0`.
 - [ ] `sudo medleyos-android setup --google` changes to the version with Google Apps.
 

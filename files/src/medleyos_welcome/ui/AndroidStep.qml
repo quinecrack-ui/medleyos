@@ -53,6 +53,13 @@ Step {
         text: setup.errorText
     }
 
+    // Waydroid's own words, to look them up or report them.
+    Paragraph {
+        visible: setup.errorText !== "" && setup.values.detail !== undefined
+        opacity: 0.75
+        text: i18n("Waydroid said: %1", setup.values.detail ?? "")
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
         visible: !root.ready && !setup.running && status.values.android !== undefined

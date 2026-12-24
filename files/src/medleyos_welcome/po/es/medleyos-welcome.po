@@ -170,6 +170,14 @@ msgstr "No hay espacio libre suficiente: Android necesita 5 GB."
 msgid "Waydroid is not installed."
 msgstr "Waydroid no está instalado."
 
+#: files/src/medleyos_welcome/ui/AndroidStep.qml
+msgid "Waydroid said: %1"
+msgstr "Mensaje de Waydroid: %1"
+
+#: files/system/usr/bin/medleyos-android
+msgid "Waydroid could not set up Android. The internet connection may not be the problem."
+msgstr "Waydroid no ha podido preparar Android. Puede que el problema no sea la conexión a internet."
+
 #. Printed by /usr/bin/medleyos-android; keep in step with it.
 msgid "Could not download Android. Check the internet connection and try again."
 msgstr "No se pudo descargar Android. Comprueba la conexión a internet e inténtalo de nuevo."

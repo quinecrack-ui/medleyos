@@ -152,6 +152,8 @@ BlueBuild's `yafti` module says in its own README that yafti is unmaintained and
 ### Android: Waydroid set up by `medleyos-android` (2026-12-24)
 
 - It runs `waydroid init --force`, with `GAPPS` or `VANILLA`. `--force` makes a retry after a failed download work like the first attempt. Waydroid checks the SHA-256 of what it downloads.
+- It passes Waydroid's official download channels (`https://ota.waydro.id`) explicitly. Fedora's package removes the defaults, and without them `waydroid init` stops with "You must provide 'System OTA' and 'Vendor OTA' URLs" and exit code 0. Bazzite passes the same two addresses.
+- The connection is blamed only when Waydroid could not reach the server. For any other error the assistant also shows Waydroid's own message.
 - Waydroid draws its progress for terminals, so the command runs it in a pseudo-terminal and turns it into `progress=` lines.
 - Software rendering is configured only if the computer has no graphics card Waydroid can use. The rule is Waydroid's own (it rejects the `nvidia` driver and takes any other), so a computer with Nvidia and integrated graphics uses the integrated ones, with acceleration. The two properties are the ones in the [Waydroid documentation](https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm).
 - The default is without Google Apps: they are proprietary, and Google asks to register each device by hand.

@@ -3,6 +3,7 @@
 import contextlib
 import hashlib
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,6 +70,52 @@ class AndroidTest(unittest.TestCase):
                 progress.feed(line)
         self.assertEqual(output.getvalue().split(), [
             "step=system", "progress=0", "progress=25", "step=vendor", "progress=100"])
+
+    def run_setup(self, waydroid):
+        """Runs setup with a stand-in for waydroid. Returns (exit code, output)."""
+        programs = self.folder / "bin"
+        programs.mkdir()
+        for name, body in {"waydroid": waydroid, "systemctl": "", "restorecon": ""}.items():
+            (programs / name).write_text(f"#!/bin/sh\n{body}\n")
+            (programs / name).chmod(0o755)
+        work = self.folder / "work"
+        output, code = io.StringIO(), 0
+        with mock.patch.multiple(android, WORK=work, CONFIG=work / "waydroid.cfg", FREE_SPACE=0,
+                                 rendering=lambda: "hardware"), \
+                mock.patch.dict(os.environ, PATH=f"{programs}:{os.environ['PATH']}",
+                                WORK=str(work)), \
+                contextlib.redirect_stdout(output):
+            try:
+                android.setup(google=False, machine=True)
+            except SystemExit as stop:
+                code = stop.code
+        return code, output.getvalue().splitlines()
+
+    def test_setup_gives_the_download_channels(self):
+        # Fedora's package has no default channels. Without them, waydroid
+        # shows this error, creates nothing and ends with exit code 0.
+        code, lines = self.run_setup("""
+case "$*" in
+*"--system_channel https://"*"--vendor_channel https://"*)
+    mkdir "$WORK/rootfs"; echo "[waydroid]" > "$WORK/waydroid.cfg" ;;
+*) echo "[12:00:00] ERROR: You must provide 'System OTA' and 'Vendor OTA' URLs." ;;
+esac""")
+        self.assertEqual((code, lines), (0, ["step=configure"]))
+
+    def test_setup_without_a_connection(self):
+        code, lines = self.run_setup(
+            'echo "[12:00:00] ERROR: Failed to get system OTA channel: https://x, error: -2"; exit 1')
+        self.assertEqual(code, 1)
+        self.assertIn("internet connection and try again", lines[-1])
+
+    def test_setup_does_not_blame_the_connection_for_other_errors(self):
+        for error in ['Binder node "binder" for waydroid not found',
+                      "Failed to get system OTA channel: https://x, error: 522"]:
+            self.assertFalse(android.is_connection_error(error))
+        code, lines = self.run_setup("echo '[12:00:00] ERROR: Binder node not found'; exit 1")
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[0], "detail=Binder node not found")
+        self.assertIn("could not set up Android", lines[-1])
 
 
 class WinboatTest(unittest.TestCase):
