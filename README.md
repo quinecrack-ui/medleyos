@@ -49,8 +49,9 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `recipes/common/` | Modules shared by both editions |
 | `files/system/` | Files copied as-is into the image root |
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
-| `files/src/kcm_medleyos_anticheat/` | Source of the Anti-Cheat page in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
-| `files/system/usr/bin/medleyos-*` | MedleyOS commands: anti-cheat support on and off, anti-cheat check and Epic Games Launcher installer |
+| `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Source of the Anti-Cheat and MedleyOS Updates pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
+| `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
+| `files/system/usr/bin/medleyos-*` | MedleyOS commands: system updates, anti-cheat support on and off, anti-cheat check and Epic Games Launcher installer |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
 | `tools/generate_boot_logo.py` | Generates the logo of the boot screen |
@@ -238,6 +239,17 @@ diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 ```
 
 ## Updating and rolling back
+
+MedleyOS does not install system updates by itself. Open System Settings > MedleyOS Updates (under System) and select "Look for Updates". If there is one, choose "Update" to install it or "Later" to leave it for another time. The new version is used after the next restart. Look for updates often: they include security fixes. Flatpak apps, such as Firefox and Steam, do update by themselves.
+
+The same from a terminal:
+
+```bash
+medleyos-update check
+sudo medleyos-update install
+```
+
+The rest of this section uses `bootc`, the tool that manages the system image.
 
 Show the running and staged versions:
 

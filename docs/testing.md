@@ -17,6 +17,17 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] Note whether `bootc status` says the image is verified with a signature. If not, try the `--enforce-container-sigpolicy` step from the README and note whether it works.
 - [ ] `sudo bootc rollback` and a reboot start the previous version (only once there are two versions; otherwise try again a few days later).
 
+## Updates
+
+- [ ] `systemctl is-enabled rpm-ostreed-automatic.timer` prints `disabled`. A system installed from an older ISO must print it too after updating.
+- [ ] System Settings > System shows "MedleyOS Updates", and opening it does not start any download.
+- [ ] With no update available, "Look for Updates" ends in "MedleyOS is up to date."
+- [ ] With an update available (for example, after `sudo bootc rollback` and a restart, or from an older ISO), a dialog offers "Update" and "Later". "Later" installs nothing, and the page keeps a message with an "Update" button.
+- [ ] "Update" asks for the password and shows a progress bar. Closing System Settings does not stop it: opening the page again shows it is still running.
+- [ ] When it finishes, a dialog offers "Restart Now" and "Restart Later". After restarting, "Look for Updates" says the system is up to date.
+- [ ] Cancelling the password prompt installs nothing. Without a network connection, the page shows an error.
+- [ ] With the system language set to Spanish, the page is in Spanish.
+
 ## Anti-cheat
 
 - [ ] On a fresh install, `cat /proc/cmdline` does not include `lockdown=integrity`, and `sudo medleyos-anticheat status` says "off".

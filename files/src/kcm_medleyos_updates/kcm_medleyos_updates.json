@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Look for MedleyOS updates and install them",
+        "Description[es]": "Buscar actualizaciones de MedleyOS e instalarlas",
+        "Icon": "system-software-update",
+        "Name": "MedleyOS Updates",
+        "Name[es]": "Actualizaciones de MedleyOS"
+    },
+    "X-KDE-Keywords": "update,updates,upgrade,system,version,MedleyOS",
+    "X-KDE-Keywords[es]": "actualizar,actualización,actualizaciones,sistema,versión,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "system-administration",
+    "X-KDE-Weight": 20
+}

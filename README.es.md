@@ -51,8 +51,9 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `recipes/common/` | Módulos comunes a las dos ediciones |
 | `files/system/` | Archivos que se copian tal cual a la raíz de la imagen |
 | `files/scripts/apply-theme-defaults.py` | Script que se ejecuta al compilar y hace que el tema de MedleyOS sea el predeterminado para usuarios nuevos |
-| `files/src/kcm_medleyos_anticheat/` | Código de la página Antitrampas de Preferencias del sistema (C++ y QML), que se compila en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcm-anticheat.sh`) |
-| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
+| `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Código de las páginas Antitrampas y Actualizaciones de MedleyOS de Preferencias del sistema (C++ y QML), que se compilan en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
+| `files/scripts/disable-automatic-updates.sh` | Script que se ejecuta al compilar y desactiva las actualizaciones automáticas del sistema que trae la imagen base |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: actualizaciones del sistema, activar y desactivar el soporte de antitrampas, comprobación de antitrampas e instalador del Epic Games Launcher |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
 | `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
@@ -240,6 +241,17 @@ diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 ```
 
 ## Actualizar y volver atrás
+
+MedleyOS no instala actualizaciones del sistema por su cuenta. Abre Preferencias del sistema > Actualizaciones de MedleyOS (en Sistema) y pulsa "Buscar actualizaciones". Si hay una, elige "Actualizar" para instalarla o "Más tarde" para dejarla para otro momento. La versión nueva se usa a partir del siguiente reinicio. Busca actualizaciones a menudo, porque incluyen correcciones de seguridad. Las aplicaciones Flatpak, como Firefox y Steam, sí se actualizan solas.
+
+Lo mismo desde una terminal:
+
+```bash
+medleyos-update check
+sudo medleyos-update install
+```
+
+El resto de este apartado usa `bootc`, la herramienta que gestiona la imagen del sistema.
 
 Ver la versión en uso y la que está preparada:
 

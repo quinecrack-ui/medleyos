@@ -3,8 +3,8 @@
 # `medleyos-anticheat status --machine` and runs
 # `pkexec medleyos-anticheat enable|disable --yes`.
 #
-# Built in the kcm-build stage of the image (recipes/common/stages.yml,
-# files/scripts/build-kcm-anticheat.sh) against the same Qt and KDE Frameworks
+# Built in the kcms stage of the image (recipes/common/stages.yml,
+# files/scripts/build-kcms.sh) against the same Qt and KDE Frameworks
 # as the final image.
 cmake_minimum_required(VERSION 3.22)
 project(kcm_medleyos_anticheat LANGUAGES CXX)

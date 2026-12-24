@@ -1,0 +1,103 @@
+# Spanish translation of the MedleyOS Updates page for System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_updates\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Could not ask for the password: pkexec is missing."
+msgstr "No se pudo pedir la contraseña: falta pkexec."
+
+msgid "Could not restart the computer. Restart it from the application menu."
+msgstr "No se pudo reiniciar el ordenador. Reinícialo desde el menú de aplicaciones."
+
+msgid "Looking for updates…"
+msgstr "Buscando actualizaciones…"
+
+msgid "Downloading and installing the update. This can take several minutes; you can keep using the computer."
+msgstr "Descargando e instalando la actualización. Puede tardar varios minutos; mientras tanto puedes seguir usando el ordenador."
+
+msgid "An update is installed. Restart the computer to use it."
+msgstr "Hay una actualización instalada. Reinicia el ordenador para usarla."
+
+msgid "There is an update."
+msgstr "Hay una actualización."
+
+msgid "MedleyOS is up to date."
+msgstr "MedleyOS está actualizado."
+
+msgid "MedleyOS does not install system updates by itself."
+msgstr "MedleyOS no instala actualizaciones del sistema por su cuenta."
+
+msgid "There is an update, built on %1."
+msgstr "Hay una actualización, creada el %1."
+
+msgid "Update"
+msgstr "Actualizar"
+
+msgid "Restart the computer to use the new version."
+msgstr "Reinicia el ordenador para usar la versión nueva."
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Look for Updates"
+msgstr "Buscar actualizaciones"
+
+msgid "Updates include security fixes, so look for them often. The previous version is kept and can be chosen from the boot menu. Apps are updated separately."
+msgstr "Las actualizaciones incluyen correcciones de seguridad, así que búscalas a menudo. La versión anterior se conserva y se puede elegir en el menú de arranque. Las aplicaciones se actualizan aparte."
+
+msgid "Update Available"
+msgstr "Actualización disponible"
+
+msgid "There is a new version of MedleyOS, built on %1. Do you want to install it?"
+msgstr "Hay una versión nueva de MedleyOS, creada el %1. ¿Quieres instalarla?"
+
+msgid "There is a new version of MedleyOS. Do you want to install it?"
+msgstr "Hay una versión nueva de MedleyOS. ¿Quieres instalarla?"
+
+msgid "Later"
+msgstr "Más tarde"
+
+msgid "Update Installed"
+msgstr "Actualización instalada"
+
+msgid "To use the new version, you need to restart the computer."
+msgstr "Para usar la versión nueva, tienes que reiniciar el ordenador."
+
+msgid "Restart Later"
+msgstr "Reiniciar más tarde"
+
+msgid "medleyos-update stopped without an explanation."
+msgstr "medleyos-update se detuvo sin dar una explicación."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "Could not read the installed version from rpm-ostree."
+msgstr "No se pudo leer de rpm-ostree la versión instalada."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "This system was not installed from an image registry, so it cannot be updated here."
+msgstr "Este sistema no se instaló desde un registro de imágenes, así que no se puede actualizar aquí."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "Could not reach the image registry. Check the internet connection and try again."
+msgstr "No se pudo conectar con el registro de imágenes. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "This command only works in an installed MedleyOS system."
+msgstr "Esta orden solo funciona en un sistema MedleyOS instalado."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "An update is already being installed."
+msgstr "Ya se está instalando una actualización."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "The update could not be installed. The system has not changed."
+msgstr "No se pudo instalar la actualización. El sistema no ha cambiado."
