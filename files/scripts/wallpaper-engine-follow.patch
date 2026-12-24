@@ -1,0 +1,23 @@
+diff --git a/src/WallpaperEngineFollower.cpp b/src/WallpaperEngineFollower.cpp
+index f323a01..d0033f7 100644
+--- a/src/WallpaperEngineFollower.cpp
++++ b/src/WallpaperEngineFollower.cpp
+@@ -53,7 +53,17 @@ QString selectedPath(const QJsonObject& general) {
+         else
+             monitor = QStringLiteral("Monitor0");
+     }
+-    return selected.value(monitor).toObject().value("file").toString();
++    const auto file = selected.value(monitor).toObject().value("file").toString();
++    if (! file.isEmpty()) return file;
++
++    // MedleyOS: Wallpaper Engine does not save the choice under Proton. The
++    // script that medleyos-wallpaper-engine adds to its window saves it here.
++    return general.value("browser")
++        .toObject()
++        .value("medleyosSelection")
++        .toObject()
++        .value("file")
++        .toString();
+ }
+ 
+ QString rebasedTail(const QString& path, const QString& directory) {

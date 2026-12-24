@@ -28,7 +28,7 @@ Status: implemented, not yet tested in a virtual machine or on real hardware. It
   - Games with Easy Anti-Cheat: turns on the kernel settings and, after the restart, explains what else is missing.
   - Games whose anti-cheat does not work on Linux: a warning for each installed Steam game, based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a restart into Windows when the firmware has an entry for it.
 - A notification when there is a system update. It never downloads or installs anything.
-- Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin.
+- Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin. They can be chosen in the window of Wallpaper Engine.
 - Automatic checks in GitHub Actions for the scripts and the logic of the commands.
 
 The reasons for each choice are in [decisions.md](decisions.md).

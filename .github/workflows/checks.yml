@@ -39,5 +39,5 @@ jobs:
 
       - name: Units of systemd
         run: |
-          sudo install -m 755 files/system/usr/bin/medleyos-update-notify /usr/bin/
+          sudo install -m 755 files/system/usr/bin/medleyos-{update-notify,wallpaper-engine} /usr/bin/
           XDG_RUNTIME_DIR="$RUNNER_TEMP" systemd-analyze verify --user files/system/usr/lib/systemd/user/*.{service,timer}

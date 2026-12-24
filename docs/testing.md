@@ -152,6 +152,8 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 ### Wallpaper Engine plugin
 
 - [ ] Right click on the desktop > Desktop and Wallpaper > Wallpaper type lists "Wallpaper Engine for Kde". Choosing it does not close the panel or the desktop. Without Wallpaper Engine there is nothing to play; go back to "Image".
+- [ ] With Wallpaper Engine installed (paid, on Steam): open "Use Wallpaper Engine on the Desktop" from the menu, restart Wallpaper Engine, and choose two video wallpapers one after the other. The desktop changes each time. Scene wallpapers can stay black in a virtual machine.
+- [ ] `medleyos-wallpaper-engine disable` leaves `ui/dist/index.html` without the `medleyos-selection.js` line, and the desktop no longer changes.
 
 ## Phase 2 on a real computer
 

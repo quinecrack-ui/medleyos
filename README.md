@@ -53,11 +53,11 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
 | `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Source of the Anti-Cheat and MedleyOS Updates pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
-| `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh` | Build the Wallpaper Engine plugin for Plasma in its own stage, and check that it can load |
+| `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-follow.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with a MedleyOS change, and check that it can load |
 | `files/scripts/configure-services.sh` | Build-time script that leaves Docker off, turns on the update notice and checks that the programs the commands need are there |
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
 | `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
-| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, system updates, anti-cheat, games that do not work, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
+| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
 | `tests/` | Tests of the logic of those commands and of the translations |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
@@ -276,19 +276,24 @@ WinBoat uses Docker, which MedleyOS ships turned off. Turning it on adds your us
 
 ## Wallpaper Engine
 
-MedleyOS includes a Plasma plugin that plays wallpapers from [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/). Wallpaper Engine itself is a paid program that you buy on Steam. Here it is only used to subscribe to wallpapers; you choose the wallpaper in Plasma:
+MedleyOS includes a Plasma plugin that plays wallpapers from [Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/). Wallpaper Engine itself is a paid program that you buy on Steam. You choose the wallpaper in its own window, and the desktop shows it:
 
 1. Install Wallpaper Engine in Steam. If Steam does not offer to install it, turn on Proton for it: Properties > Compatibility.
-2. Subscribe to the wallpapers you like in its Workshop, on the Steam page of Wallpaper Engine, and wait for Steam to download them. You do not need to open Wallpaper Engine.
-3. Right click on the desktop > Desktop and Wallpaper. In "Wallpaper type", choose "Wallpaper Engine for Kde", and pick one. If the list is empty, use the folder button to choose the Steam library, the folder that contains `steamapps`. With the Steam that MedleyOS installs, it is `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+2. Subscribe to the wallpapers you like in its Workshop, on the Steam page of Wallpaper Engine, and wait for Steam to download them.
+3. Open "Use Wallpaper Engine on the Desktop" from the application menu, once. It runs `medleyos-wallpaper-engine enable`.
+4. Close Wallpaper Engine if it was open, open it from Steam and choose a wallpaper. The desktop changes to it.
 
-Video, web and 2D scene wallpapers work, with some exceptions. Scene wallpapers need Wallpaper Engine installed, because they use its files. The lock screen does not play them.
+Under Proton, Wallpaper Engine does not save the wallpaper you choose, so step 3 changes your copy of it: it adds a line to `ui/dist/index.html` and a small script that saves the choice. When Steam updates Wallpaper Engine, the change is lost until your next login, when MedleyOS makes it again. To undo it, run `medleyos-wallpaper-engine disable`.
+
+You can also choose the wallpaper in Plasma, without step 3 and without opening Wallpaper Engine. Right click on the desktop > Desktop and Wallpaper. In "Wallpaper type", choose "Wallpaper Engine for Kde", and pick one. If the list is empty, use the folder button to choose the Steam library, the folder that contains `steamapps`. With the Steam that MedleyOS installs, it is `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+
+Video, web and 2D scene wallpapers work, with some exceptions. Scene wallpapers need Wallpaper Engine installed, because they use its files, and a graphics driver with Vulkan that can share memory with OpenGL: in a virtual machine they can stay black. The lock screen does not play them.
 
 Some scene wallpapers can crash the Plasma desktop. If the panel and the wallpaper disappear and do not come back, press Ctrl+Alt+F3, log in, and remove the choice:
 
 ```bash
 systemctl --user stop plasma-plasmashell.service
-sed -i '/^WallpaperSource/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
+sed -i '/^\(WallpaperSource\|FollowSteamUser\)=/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
 systemctl --user start plasma-plasmashell.service
 ```
 
