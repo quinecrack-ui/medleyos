@@ -11,11 +11,17 @@ modules:
       - source: system
         destination: /
 
-  # The MedleyOS pages for System Settings (Anti-Cheat and Updates), compiled
-  # in the kcms stage (common/stages.yml). /out holds only the installed
-  # files: the plugins and their Spanish translations.
+  # The MedleyOS pages for System Settings (Anti-Cheat and Updates) and the
+  # first-boot assistant, compiled in the kcms stage (common/stages.yml). /out
+  # holds only the installed files.
   - type: copy
     from: kcms
+    src: /out/
+    dest: /
+
+  # The Plasma wallpaper plugin for Wallpaper Engine, from its own stage.
+  - type: copy
+    from: wallpaper-engine
     src: /out/
     dest: /
 
@@ -24,7 +30,8 @@ modules:
   - type: dnf
     install:
       packages:
-        # Android in an LXC container. Set up in phase 2.
+        # Android in an LXC container. The user sets it up with the first-boot
+        # assistant or medleyos-android.
         - waydroid
         # Containers of other distributions (phase 3: .deb and .rpm files).
         - distrobox
@@ -32,6 +39,21 @@ modules:
         # (tpm2_eventlog) and the kernel signature (sbverify).
         - tpm2-tools
         - sbsigntools
+        # For WinBoat (medleyos-winboat). Docker is turned off until the user
+        # asks for it (configure-services.sh). WinBoat shows Windows programs
+        # with FreeRDP, and its AppImage needs FUSE 2.
+        - moby-engine
+        - docker-compose
+        - freerdp
+        - fuse-libs
+        # Used by medleyos-windows to restart into Windows.
+        - efibootmgr
+        # What wallpaper-engine-kde-plugin needs at run time.
+        - mpv-libs
+        - qt6-qt5compat
+        - qt6-qtmultimedia
+        - qt6-qtwebchannel
+        - qt6-qtwebengine
 
   # System identity in /etc/os-release. ID stays "fedora" (see
   # docs/decisions.md): changing it breaks COPR and Fedora tooling.
@@ -54,6 +76,19 @@ modules:
   - type: script
     scripts:
       - disable-automatic-updates.sh
+
+  # Newest list of games whose anti-cheat does not work on Linux, for
+  # medleyos-games. Without a connection, the committed copy stays.
+  - type: script
+    scripts:
+      - update-anticheat-list.py
+
+  # Docker off, daily update notice on, and a check that the programs the
+  # medleyos-* commands need are in the image.
+  - type: script
+    scripts:
+      - configure-services.sh
+      - check-wallpaper-engine.sh
 
   # Makes the MedleyOS boot splash the default. It only shows if the recipe
   # regenerates the initramfs afterwards (`initramfs` module).
