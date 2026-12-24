@@ -32,4 +32,5 @@ done
 [ "$missing" -eq 0 ]
 test -x /usr/libexec/plasma-changeicons
 docker compose version
-ldconfig -p | grep -q 'libfuse\.so\.2'
+# WinBoat's AppImage needs FUSE 2.
+test -e /usr/lib64/libfuse.so.2
