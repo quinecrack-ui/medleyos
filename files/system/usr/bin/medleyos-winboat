@@ -1,0 +1,298 @@
+#!/usr/bin/python3
+"""Sets up what WinBoat needs, for Windows programs that Wine cannot run.
+
+WinBoat (https://github.com/TibixDev/winboat, MIT license) runs a real Windows
+in a virtual machine inside a Docker container and shows its programs as
+windows of this desktop. MedleyOS includes neither WinBoat nor Windows: this
+command downloads WinBoat, WinBoat downloads Windows from Microsoft, and the
+Windows license is up to the user.
+
+Usage: medleyos-winboat status [--machine]
+       sudo medleyos-winboat enable-docker
+       sudo medleyos-winboat disable-docker
+       medleyos-winboat install [--machine]
+       medleyos-winboat remove
+
+  status          Say what is ready and what is missing. Does not need root.
+  enable-docker   Turn on Docker, which the image ships turned off, and add
+                  the user to the "docker" group. Members of that group can
+                  become root without a password. It applies after a restart.
+  disable-docker  Undo enable-docker. WinBoat's container and its data stay.
+  install         Download WinBoat into ~/Applications and add it to the menu.
+                  Run it again to get the version of a newer MedleyOS.
+  remove          Delete what install added. WinBoat's own data (~/.winboat)
+                  and its Windows stay; delete them from WinBoat first.
+  --machine       Print key=value lines for programs (see below).
+
+The first-boot assistant (files/src/medleyos_welcome) uses --machine. Keep
+these names stable. status prints:
+  kvm=yes|no             the processor's virtualization is on
+  memory=yes|no          there are at least 4 GB of memory
+  space=yes|no           there are at least 32 GB free
+  docker=yes|no          Docker is turned on
+  group=yes|restart|no   the user can use Docker (restart: after a restart)
+  winboat=yes|no         WinBoat is installed
+install prints progress=0..100. On failure, the last line explains why and the
+exit code is not 0.
+"""
+
+import errno
+import grp
+import hashlib
+import os
+import pwd
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+# To update WinBoat, change both and test in a virtual machine. The checksum
+# is that of the AppImage published in the project's GitHub releases.
+VERSION = "0.9.0"
+SHA256 = "d35222b6bd2dee0e4026b72b0b82c9b532842c92ea91d1465d7f34e573090ef6"
+URL = ("https://github.com/TibixDev/winboat/releases/download/"
+       f"v{VERSION}/winboat-{VERSION}-x86_64.AppImage")
+
+# Minimums from WinBoat's README.
+MEMORY = 4  # GB
+FREE_SPACE = 32  # GB
+
+GROUP = "docker"
+UNITS = ["docker.socket", "docker.service"]
+
+APPIMAGE = Path.home() / "Applications" / "WinBoat.AppImage"
+DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+ICON = DATA / "icons/hicolor/scalable/apps/medleyos-winboat.svg"
+DESKTOP_FILE = DATA / "applications/winboat.desktop"
+
+# --no-sandbox comes from the menu entry inside WinBoat's own AppImage.
+DESKTOP_ENTRY = """[Desktop Entry]
+Type=Application
+Name=WinBoat
+Comment=Run Windows programs in a virtual machine
+Comment[es]=Ejecutar programas de Windows en una máquina virtual
+Exec="{appimage}" --no-sandbox %U
+Icon={icon}
+Categories=Utility;
+Terminal=false
+StartupWMClass=winboat
+"""
+
+
+def fail(message):
+    print(message, flush=True)
+    sys.exit(1)
+
+
+def succeeds(command):
+    try:
+        return subprocess.run(command, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, check=False).returncode == 0
+    except OSError:
+        return False
+
+
+def memory_gb(meminfo):
+    """Total memory in GB, from the text of /proc/meminfo."""
+    for line in meminfo.splitlines():
+        if line.startswith("MemTotal:"):
+            return int(line.split()[1]) / 1024 / 1024
+    return 0
+
+
+def group_state(user):
+    """"yes" if this session can use Docker, "restart" if a later one will."""
+    try:
+        group = grp.getgrnam(GROUP)
+    except KeyError:
+        return "no"
+    if group.gr_gid in os.getgroups():
+        return "yes"
+    return "restart" if user in group.gr_mem else "no"
+
+
+def status():
+    # WinBoat reads the memory the same way and also asks for 4 GB. Computers
+    # sold with 4 GB report a little less, and WinBoat rejects them too.
+    meminfo = Path("/proc/meminfo").read_text(encoding="ascii")
+    user = pwd.getpwuid(os.getuid()).pw_name
+    return {
+        "kvm": "yes" if Path("/dev/kvm").exists() else "no",
+        "memory": "yes" if memory_gb(meminfo) >= MEMORY else "no",
+        "space": "yes" if shutil.disk_usage(Path.home()).free >= FREE_SPACE * 10**9 else "no",
+        "docker": "yes" if succeeds(["systemctl", "is-enabled", UNITS[0]]) else "no",
+        "group": group_state(user),
+        "winboat": "yes" if APPIMAGE.exists() else "no",
+    }
+
+
+def calling_user():
+    """Name of the user who ran pkexec or sudo."""
+    uid = os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID")
+    if not uid or uid == "0":
+        fail("Run this command as your own user, with sudo.")
+    try:
+        return pwd.getpwuid(int(uid)).pw_name
+    except (KeyError, ValueError):
+        fail("Run this command as your own user, with sudo.")
+
+
+def ensure_group():
+    """Makes sure the group is in /etc/group, where users can be added.
+
+    On atomic systems the groups of the image's packages can be only in
+    /usr/lib/group, which is read-only and gpasswd does not see.
+    """
+    with open("/etc/group", encoding="utf-8") as handle:
+        if any(line.startswith(GROUP + ":") for line in handle):
+            return True
+    try:
+        gid = ["--gid", str(grp.getgrnam(GROUP).gr_gid), "--non-unique"]
+    except KeyError:
+        gid = []
+    if succeeds(["groupadd", "--system", *gid, GROUP]):
+        return True
+    if not gid:
+        return False
+    # groupadd refuses names it already sees through nss-altfiles.
+    with open("/etc/group", "a", encoding="utf-8") as handle:
+        handle.write(f"{GROUP}:x:{gid[1]}:\n")
+    return True
+
+
+def enable_docker():
+    user = calling_user()
+    if not ensure_group() or not succeeds(["gpasswd", "--add", user, GROUP]):
+        fail("Could not add your user to the docker group. Docker is still off.")
+    if not succeeds(["systemctl", "enable", "--now", UNITS[0]]):
+        fail("Could not turn on Docker.")
+    print("Done. Restart the computer to use Docker.")
+
+
+def disable_docker():
+    user = calling_user()
+    if not succeeds(["systemctl", "disable", "--now", *UNITS]):
+        fail("Could not turn off Docker.")
+    succeeds(["gpasswd", "--delete", user, GROUP])
+    print("Done. Docker is off.")
+
+
+def download(url, target, report):
+    """Downloads url into the open file and returns its SHA-256."""
+    checksum = hashlib.sha256()
+    with urllib.request.urlopen(url, timeout=60) as response:
+        total = int(response.headers.get("Content-Length") or 0)
+        done = 0
+        while block := response.read(1024 * 1024):
+            target.write(block)
+            checksum.update(block)
+            done += len(block)
+            if total:
+                report(100 * done // total)
+    return checksum.hexdigest()
+
+
+def extract_icon():
+    """Takes WinBoat's icon out of the AppImage. Only cosmetic."""
+    with tempfile.TemporaryDirectory() as folder:
+        pattern = "usr/share/icons/*"
+        try:
+            subprocess.run([APPIMAGE, "--appimage-extract", pattern], cwd=folder,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        found = [f for f in Path(folder).rglob("winboat.svg") if f.is_file()]
+        if not found:
+            return "computer"
+        ICON.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(found[0], ICON)
+        return str(ICON)
+
+
+def install(machine):
+    last = -1
+
+    def report(percent):
+        nonlocal last
+        if percent != last:
+            last = percent
+            print(f"progress={percent}" if machine else f"\r{percent} %",
+                  end="\n" if machine else "", flush=True)
+
+    APPIMAGE.parent.mkdir(parents=True, exist_ok=True)
+    # Downloaded next to its place, and moved there only if it is complete.
+    with tempfile.NamedTemporaryFile(dir=APPIMAGE.parent, prefix=".winboat.") as partial:
+        try:
+            checksum = download(URL, partial, report)
+            partial.flush()
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                fail("There is not enough free space to download WinBoat.")
+            fail("Could not download WinBoat. Check the internet connection and try again.")
+        if not machine:
+            print()
+        if checksum != SHA256:
+            fail("The WinBoat download is damaged or is not the expected one. Nothing was installed.")
+        os.chmod(partial.name, 0o755)
+        APPIMAGE.unlink(missing_ok=True)
+        os.link(partial.name, APPIMAGE)
+    DESKTOP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DESKTOP_FILE.write_text(DESKTOP_ENTRY.format(appimage=APPIMAGE, icon=extract_icon()),
+                            encoding="utf-8")
+    if not machine:
+        print(f"Installed to {APPIMAGE}. It is now in the application menu.")
+
+
+def remove():
+    for path in (APPIMAGE, DESKTOP_FILE, ICON):
+        path.unlink(missing_ok=True)
+    print("WinBoat was removed.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    machine = "--machine" in arguments
+    actions = [a for a in arguments if a != "--machine"]
+    known = ("status", "enable-docker", "disable-docker", "install", "remove")
+    if actions in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if len(actions) != 1 or actions[0] not in known:
+        print("Usage: medleyos-winboat status|install [--machine]")
+        print("       medleyos-winboat remove")
+        print("       sudo medleyos-winboat enable-docker|disable-docker")
+        sys.exit(2)
+    action = actions[0]
+    if action.endswith("-docker"):
+        if os.geteuid() != 0:
+            os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), action])
+        enable_docker() if action == "enable-docker" else disable_docker()
+        return
+    if os.geteuid() == 0 and action != "status":
+        fail("Run this command as your own user, without sudo.")
+    if action == "install":
+        install(machine)
+    elif action == "remove":
+        remove()
+    else:
+        state = status()
+        if machine:
+            for key, value in state.items():
+                print(f"{key}={value}")
+            return
+        labels = {"kvm": "Processor virtualization (KVM)",
+                  "memory": f"At least {MEMORY} GB of memory",
+                  "space": f"At least {FREE_SPACE} GB free",
+                  "docker": "Docker turned on",
+                  "group": "Permission to use Docker",
+                  "winboat": "WinBoat installed"}
+        for key, label in labels.items():
+            value = "after a restart" if state[key] == "restart" else state[key]
+            print(f"{label}: {value}")
+
+
+if __name__ == "__main__":
+    main()
