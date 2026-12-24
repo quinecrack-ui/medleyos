@@ -1,0 +1,27 @@
+# Values Plasma applies when this global theme is selected in
+# System Settings > Colors & Themes > Global Theme. It is the MedleyOS theme
+# with light colors and icons. It has no wallpaper and no panel layout, so
+# selecting it does not change them. medleyos-appearance sets the same colors
+# and icons.
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=MedleyOSLight
+
+[kdeglobals][Icons]
+Theme=breeze
+
+[plasmarc][Theme]
+name=default
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[ksplashrc][KSplash]
+Theme=org.kde.Breeze

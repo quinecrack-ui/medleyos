@@ -1,0 +1,133 @@
+#!/usr/bin/python3
+"""Changes the look of the MedleyOS desktop for the current user.
+
+Usage: medleyos-appearance status [--machine]
+       medleyos-appearance theme dark|light
+       medleyos-appearance panel bottom|top
+
+  theme   Color scheme (MedleyOSDark or MedleyOSLight) and matching icons. The
+          wallpaper and the panel do not change.
+  panel   Moves the panel that has the application menu.
+
+It runs as the user, inside the Plasma session, and changes only that user's
+settings. The same can be done by hand in System Settings > Colors & Themes
+and in the panel's edit mode.
+
+`status --machine` prints, for the first-boot assistant:
+  theme=dark|light|other
+  panel=bottom|top|other
+Keep these names stable: the assistant depends on them.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+THEMES = {
+    # name: (color scheme, icon theme, global theme)
+    "dark": ("MedleyOSDark", "breeze-dark", "org.medleyos.desktop"),
+    "light": ("MedleyOSLight", "breeze", "org.medleyos.light"),
+}
+
+# Finds the panel with the application menu (any of Plasma's three menus).
+FIND_PANEL = """
+var menus = ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];
+var found = null;
+panels().forEach(function (panel) {
+    menus.forEach(function (menu) {
+        if (!found && panel.widgets(menu).length > 0) {
+            found = panel;
+        }
+    });
+});
+"""
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def run(command):
+    """Output of a command, or None if it could not run or failed."""
+    try:
+        result = subprocess.run(command, capture_output=True, text=True,
+                                timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def plasma_script(script):
+    """Runs a script in plasmashell and returns what it prints, or None.
+
+    API: https://develop.kde.org/docs/plasma/scripting/
+    """
+    output = run(["busctl", "--user", "--json=short", "call", "org.kde.plasmashell",
+                  "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", "s", script])
+    if output is None:
+        return None
+    try:
+        return json.loads(output)["data"][0].strip()
+    except (ValueError, KeyError, IndexError, AttributeError):
+        return None
+
+
+def current_theme():
+    scheme = (run(["kreadconfig6", "--file", "kdeglobals", "--group", "General",
+                   "--key", "ColorScheme"]) or "").strip()
+    return next((name for name, theme in THEMES.items() if theme[0] == scheme), "other")
+
+
+def current_panel():
+    location = plasma_script(FIND_PANEL + "print(found ? found.location : '');")
+    return location if location in ("bottom", "top") else "other"
+
+
+def set_theme(name):
+    scheme, icons, global_theme = THEMES[name]
+    if run(["plasma-apply-colorscheme", scheme]) is None or current_theme() != name:
+        fail("Could not change the colors.")
+    if run(["/usr/libexec/plasma-changeicons", icons]) is None:
+        fail("The colors changed, but the icons did not.")
+    # So that System Settings shows the matching global theme as selected.
+    # Applying the global theme itself would also replace the wallpaper.
+    run(["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE",
+         "--key", "LookAndFeelPackage", global_theme])
+
+
+def set_panel(location):
+    result = plasma_script(
+        FIND_PANEL + f"if (found) {{ found.location = '{location}'; print(found.location); }}")
+    if result is None:
+        fail("Could not talk to the Plasma desktop.")
+    if result != location:
+        fail("There is no panel with the application menu.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+    elif arguments and os.geteuid() == 0:
+        fail("Run this command as your own user, without sudo.")
+    elif arguments == ["status", "--machine"]:
+        print(f"theme={current_theme()}")
+        print(f"panel={current_panel()}")
+    elif arguments == ["status"]:
+        print(f"Theme: {current_theme()}")
+        print(f"Panel: {current_panel()}")
+    elif len(arguments) == 2 and arguments[0] == "theme" and arguments[1] in THEMES:
+        set_theme(arguments[1])
+    elif len(arguments) == 2 and arguments[0] == "panel" and arguments[1] in ("bottom", "top"):
+        set_panel(arguments[1])
+    else:
+        print("Usage: medleyos-appearance status [--machine]")
+        print("       medleyos-appearance theme dark|light")
+        print("       medleyos-appearance panel bottom|top")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
