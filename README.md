@@ -260,7 +260,7 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 
 ### Android
 
-Waydroid cannot use Nvidia graphics cards. If the computer has no other, the assistant configures it to draw with the processor: simple apps work, but games and video are slow. If there are AMD or Intel graphics as well, it uses those.
+Waydroid cannot use Nvidia graphics cards, nor most of the virtual ones in virtual machines. If the computer has no other, the assistant configures it to draw with the processor: simple apps work, but games and video are slow. If there are AMD or Intel graphics as well, it uses those.
 
 With Google Apps, the Play Store asks you to register the device with your Google account the first time. The [Waydroid documentation](https://docs.waydro.id/faq/google-play-certification) explains how.
 

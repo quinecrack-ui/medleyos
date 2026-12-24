@@ -117,8 +117,8 @@ msgstr "Aplicaciones de Android"
 msgid "Waydroid runs Android apps in windows, next to the others. MedleyOS includes Waydroid, but Android itself has to be downloaded."
 msgstr "Waydroid abre las aplicaciones de Android en ventanas, junto a las demás. MedleyOS trae Waydroid, pero Android hay que descargarlo."
 
-msgid "This computer has no graphics card that Android can use: Nvidia cards do not work with it. Android will draw with the processor, so simple apps work, but games and video will be slow. The assistant configures it that way."
-msgstr "Este ordenador no tiene ninguna tarjeta gráfica que Android pueda usar: las de Nvidia no funcionan con él. Android dibujará con el procesador, así que las aplicaciones sencillas funcionan, pero los juegos y los vídeos irán lentos. El asistente lo configura así."
+msgid "Android cannot use the graphics card of this computer. That happens with Nvidia cards and in virtual machines. Android will draw with the processor, so simple apps work, but games and video will be slow. The assistant configures it that way."
+msgstr "Android no puede usar la tarjeta gráfica de este ordenador. Pasa con las tarjetas Nvidia y en las máquinas virtuales. Android dibujará con el procesador: las aplicaciones sencillas funcionan, pero los juegos y el vídeo irán lentos. El asistente lo configura así."
 
 msgid "Android is set up, with Google Apps. Open Waydroid from the application menu."
 msgstr "Android está preparado, con las aplicaciones de Google. Abre Waydroid desde el menú de aplicaciones."

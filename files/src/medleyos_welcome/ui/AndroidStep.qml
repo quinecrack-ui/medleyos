@@ -35,7 +35,7 @@ Step {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Warning
         visible: status.values.rendering === "software"
-        text: i18n("This computer has no graphics card that Android can use: Nvidia cards do not work with it. Android will draw with the processor, so simple apps work, but games and video will be slow. The assistant configures it that way.")
+        text: i18n("Android cannot use the graphics card of this computer. That happens with Nvidia cards and in virtual machines. Android will draw with the processor, so simple apps work, but games and video will be slow. The assistant configures it that way.")
     }
 
     Kirigami.InlineMessage {

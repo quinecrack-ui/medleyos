@@ -23,7 +23,7 @@ Status: implemented, not yet tested in a virtual machine or on real hardware. It
 
 - An assistant (`medleyos-welcome`) that opens the first time each user logs in, in English and Spanish. Every step is optional, and it can be opened again from the application menu:
   - Look: dark or light colors, panel at the bottom or top.
-  - Android: downloads and sets up Waydroid, with or without Google Apps, and uses software rendering when the only graphics card is Nvidia.
+  - Android: downloads and sets up Waydroid, with or without Google Apps, and uses software rendering when the only graphics card is Nvidia or a virtual one.
   - Windows programs that Wine cannot run: turns on Docker and downloads WinBoat.
   - Games with Easy Anti-Cheat: turns on the kernel settings and, after the restart, explains what else is missing.
   - Games whose anti-cheat does not work on Linux: a warning for each installed Steam game, based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a restart into Windows when the firmware has an entry for it.

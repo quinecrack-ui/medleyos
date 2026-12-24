@@ -12,9 +12,9 @@ Usage: medleyos-android status [--machine]
              device: see https://docs.waydro.id/faq/google-play-certification
   --machine  Print key=value lines for programs (see below).
 
-With only an Nvidia graphics card, Waydroid has no graphics acceleration, and
-setup configures software rendering (SwiftShader). Computers that also have
-AMD or Intel graphics use those.
+With only an Nvidia graphics card, or in a virtual machine, Waydroid has no
+graphics acceleration, and setup configures software rendering (SwiftShader).
+Computers that also have AMD or Intel graphics use those.
 
 The first-boot assistant (files/src/medleyos_welcome) uses --machine. Keep
 these names stable. status prints:
@@ -39,6 +39,11 @@ from pathlib import Path
 
 WORK = Path("/var/lib/waydroid")
 CONFIG = WORK / "waydroid.cfg"
+# Kernel drivers Waydroid cannot draw with. It rejects "nvidia" by itself
+# (tools/helpers/gpu.py). The others are the graphics cards of virtual machines
+# (QEMU, VMware and VirtualBox): Waydroid tries to use them, but most virtual
+# machines have no working 3D, and then Android crashes over and over.
+UNSUPPORTED = {"nvidia", "virtio_gpu", "virtio-pci", "vmwgfx", "vboxvideo"}
 DRM = Path("/sys/class/drm")
 FREE_SPACE = 5  # GB: the downloads and the images extracted from them
 
@@ -58,16 +63,13 @@ def fail(message):
 
 
 def rendering(drm=DRM):
-    """"hardware" if there is a graphics card Waydroid can use.
-
-    Waydroid itself rejects only the "nvidia" driver (tools/helpers/gpu.py).
-    """
+    """"hardware" if there is a graphics card Waydroid can use."""
     for node in sorted(drm.glob("renderD*")):
         try:
             driver = (node / "device" / "driver").resolve(strict=True).name
         except OSError:
             continue
-        if driver != "nvidia":
+        if driver not in UNSUPPORTED:
             return "hardware"
     return "software"
 

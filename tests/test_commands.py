@@ -36,6 +36,10 @@ class AndroidTest(unittest.TestCase):
         self.assertEqual(android.rendering(self.graphics("nvidia")), "software")
         self.assertEqual(android.rendering(self.folder / "missing"), "software")
 
+    def test_rendering_in_a_virtual_machine(self):
+        # What a QEMU virtual machine shows: the driver of the PCI device.
+        self.assertEqual(android.rendering(self.graphics("virtio-pci")), "software")
+
     def test_rendering_with_two_cards(self):
         self.assertEqual(android.rendering(self.graphics("nvidia", "amdgpu")), "hardware")
 
