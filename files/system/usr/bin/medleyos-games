@@ -1,0 +1,198 @@
+#!/usr/bin/python3
+"""Says which installed Steam games have an anti-cheat that does not work on
+Linux.
+
+Usage: medleyos-games [--machine]
+
+It compares the games in the user's Steam libraries with the list of the
+Are We Anti-Cheat Yet project (https://areweanticheatyet.com, MIT license),
+which is in the image: no network is used. tools/update_anticheat_list.py
+explains how the list gets there. Games that are not in the list are not
+shown: nobody has reported an anti-cheat problem in them.
+
+No anti-cheat is bypassed: for the games that do not work, the way to play is
+Windows (see medleyos-windows).
+
+  --machine  Print key=value lines for the first-boot assistant
+             (files/src/medleyos_welcome). Keep these names stable:
+               list=YYYY-MM-DD        date of the list
+               steam=yes|no           a Steam library was found
+               installed=N            installed games found
+               game=STATUS|NAME|ANTICHEATS   one line for each listed game,
+                                      the ones that do not work first
+             STATUS is one of:
+               denied     the developer blocks Linux
+               broken     the anti-cheat does not work on Linux
+               planned    does not work; the developer has said it will
+               running    works, without official support
+               supported  works, with official support
+"""
+
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+LIST = Path("/usr/share/medleyos/anticheat-games.json")
+
+# Where Steam keeps its files: the Flatpak that MedleyOS installs, and the
+# places other packages use.
+STEAM_FOLDERS = (
+    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    ".var/app/com.valvesoftware.Steam/data/Steam",
+    ".local/share/Steam",
+    ".steam/steam",
+)
+
+STATUSES = ("denied", "broken", "planned", "running", "supported")
+NOT_WORKING = ("denied", "broken", "planned")
+
+EXPLANATIONS = {
+    "denied": "does not work: its developer blocks Linux",
+    "broken": "does not work: its anti-cheat does not work on Linux",
+    "planned": "does not work yet: its developer has said it will",
+    "running": "works, without official support",
+    "supported": "works",
+}
+
+
+def parse_vdf(text):
+    """Parses Valve's text format ("key" "value" and "key" { ... }).
+
+    Keys are returned in lowercase, because Steam changes their case between
+    versions. Damaged files give whatever could be read.
+    """
+    root = {}
+    stack = [root]
+    key = None
+    for quoted, brace in re.findall(r'"((?:\\.|[^"\\])*)"|([{}])', text):
+        if brace == "{":
+            child = {}
+            if key is not None:
+                stack[-1][key] = child
+            stack.append(child)
+            key = None
+        elif brace == "}":
+            if len(stack) > 1:
+                stack.pop()
+            key = None
+        else:
+            value = re.sub(r"\\(.)", r"\1", quoted)
+            if key is None:
+                key = value.lower()
+            else:
+                stack[-1][key] = value
+                key = None
+    return root
+
+
+def read_vdf(path):
+    try:
+        return parse_vdf(path.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return {}
+
+
+def section(tree, name):
+    value = tree.get(name)
+    return value if isinstance(value, dict) else {}
+
+
+def steam_libraries(home):
+    """Every steamapps folder, including libraries on other disks."""
+    libraries = {}
+    for folder in STEAM_FOLDERS:
+        steamapps = home / folder / "steamapps"
+        paths = [steamapps]
+        folders = section(read_vdf(steamapps / "libraryfolders.vdf"), "libraryfolders")
+        for entry in folders.values():
+            path = entry.get("path") if isinstance(entry, dict) else entry
+            if isinstance(path, str) and path.startswith("/"):
+                paths.append(Path(path) / "steamapps")
+        for path in paths:
+            try:
+                if path.is_dir():
+                    libraries[path.resolve()] = None
+            except OSError:
+                continue
+    return list(libraries)
+
+
+def installed_games(libraries):
+    """{Steam id: name} of the games in those libraries."""
+    games = {}
+    for library in libraries:
+        for manifest in sorted(library.glob("appmanifest_*.acf")):
+            state = section(read_vdf(manifest), "appstate")
+            if state.get("appid") and isinstance(state.get("name"), str):
+                games[state["appid"]] = state["name"]
+    return games
+
+
+def simple_name(name):
+    """Name without case, accents, symbols or trademark signs, to compare."""
+    name = re.sub("[™®©]", "", name)
+    name = unicodedata.normalize("NFKD", name).casefold()
+    return "".join(c for c in name if c.isalnum())
+
+
+def match(installed, listed):
+    """Games of the list that are installed: (status, name, anticheats).
+
+    The Steam id decides. The list lacks it for some games, and only for
+    those the name is compared, which must be the same.
+    """
+    by_id = {game["steam"]: game for game in listed if game.get("steam")}
+    by_name = {simple_name(game["name"]): game for game in listed if not game.get("steam")}
+    by_name.pop("", None)
+    found = []
+    for appid, name in installed.items():
+        game = by_id.get(appid) or by_name.get(simple_name(name))
+        if game and game.get("status") in STATUSES:
+            found.append((game["status"], name, game.get("anticheats", [])))
+    return sorted(found, key=lambda g: (STATUSES.index(g[0]), g[1].casefold()))
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if arguments not in ([], ["--machine"]):
+        print("Usage: medleyos-games [--machine]")
+        sys.exit(2)
+    try:
+        data = json.loads(LIST.read_text(encoding="utf-8"))
+        date, listed = data["date"], data["games"]
+    except (OSError, ValueError, KeyError):
+        print("Could not read the list of games with anti-cheat.")
+        sys.exit(1)
+    libraries = steam_libraries(Path.home())
+    installed = installed_games(libraries)
+    found = match(installed, listed)
+
+    if arguments == ["--machine"]:
+        print(f"list={date}")
+        print(f"steam={'yes' if libraries else 'no'}")
+        print(f"installed={len(installed)}")
+        for status, name, anticheats in found:
+            # "|" separates the fields and a line ends the game.
+            fields = [re.sub(r"[|\r\n]+", " ", f) for f in (name, ", ".join(anticheats))]
+            print(f"game={status}|{fields[0]}|{fields[1]}")
+        return
+    if not installed:
+        print("No installed Steam games were found.")
+        return
+    for status, name, anticheats in found:
+        detail = f" ({', '.join(anticheats)})" if anticheats else ""
+        print(f"{name}{detail}: {EXPLANATIONS[status]}")
+    failing = sum(1 for game in found if game[0] in NOT_WORKING)
+    print(f"{failing} of {len(installed)} installed Steam games do not work on Linux "
+          f"because of their anti-cheat, according to Are We Anti-Cheat Yet ({date}).")
+    if failing:
+        print("If Windows is also installed, 'sudo medleyos-windows next' restarts into it once.")
+
+
+if __name__ == "__main__":
+    main()
