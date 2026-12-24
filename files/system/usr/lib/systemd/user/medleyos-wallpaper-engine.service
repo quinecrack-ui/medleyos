@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep Wallpaper Engine saving the chosen wallpaper
+Documentation=https://github.com/quinecrack-ui/medleyos
+
+# Off until the user runs "medleyos-wallpaper-engine enable".
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/medleyos-wallpaper-engine repair
+
+[Install]
+WantedBy=default.target

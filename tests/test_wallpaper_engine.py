@@ -41,6 +41,13 @@ class WallpaperEngineTest(unittest.TestCase):
         self.assertFalse(engine.has_script(self.install))
         self.assertEqual(list((self.install / "ui/dist/scripts").iterdir()), [])
 
+    def test_repairs_after_an_update(self):
+        engine.add_script(self.install)
+        self.index.write_bytes(PAGE)
+        engine.repair(self.install)
+        self.assertTrue(engine.has_script(self.install))
+        engine.repair(None)
+
     def test_leaves_an_unknown_page_alone(self):
         self.index.write_bytes(b"<html></html>")
         with self.assertRaises(SystemExit):

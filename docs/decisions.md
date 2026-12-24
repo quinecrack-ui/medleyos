@@ -114,7 +114,17 @@ Plasma saves the panel and the wallpaper in each user's `~/.config` at first log
 - Scene wallpapers do not need a separate library: the renderer is inside the plugin (`src/backend_scene`). They do need Wallpaper Engine installed in Steam, because they use its shaders and images.
 - Risk: the plugin runs inside `plasmashell`, and its authors warn that some scene wallpapers crash it. The README explains how to recover. It does nothing until the user picks that wallpaper type.
 
-Alternative: [waywallen](https://github.com/waywallen/waywallen), the project the original author moved to. It is a separate program with a Flatpak, so a crash would not take the desktop with it. It needs a third-party plugin installed by hand for scene and web wallpapers, and it was changing daily when this was written. Worth another look in phase 4.
+### Choosing the wallpaper in Wallpaper Engine itself (2026-12-24)
+
+The maintainer wants to choose the wallpaper in the window of Wallpaper Engine, not in the settings of Plasma. The plugin has an option for this, "Follow Wallpaper Engine", which reads the choice from Wallpaper Engine's `config.json`. In a virtual machine with Proton Experimental that did not work: Wallpaper Engine writes the file, but leaves `wallpaperconfig`, where the choice should be, empty.
+
+- `medleyos-wallpaper-engine enable` adds a script to the window of Wallpaper Engine, which is a web page. The script copies the chosen file to the program's own settings, and the program saves them. `files/scripts/wallpaper-engine-follow.patch` makes the plugin read that value when the usual one is empty. The idea comes from the fork [Plaer1/wallpaper-engine-kde-plugin](https://github.com/Plaer1/wallpaper-engine-kde-plugin), which has a similar script; the MedleyOS one is written separately.
+- It changes files of a paid program in the user's own copy, so it is off until the user asks for it, and `disable` restores the page. The image contains nothing from Wallpaper Engine. If an update changes the page, the command stops without touching it; if it only renames what the script reads, nothing is saved and the desktop keeps the last wallpaper.
+- Steam restores the page when it updates Wallpaper Engine. A user service, enabled by the same command, adds the script again at login.
+- Wallpaper Engine does not draw the desktop: the plugin does. Making Windows programs draw it is phase 4.
+- Scene wallpapers stay black in a virtual machine whose graphics lack the OpenGL extension `GL_EXT_memory_object`, which the plugin needs to receive the picture from Vulkan. The log says `EXT_memory_object not available`. Video wallpapers work there.
+
+Alternative to the plugin: [waywallen](https://github.com/waywallen/waywallen), the project the original author moved to. It is a separate program with a Flatpak, so a crash would not take the desktop with it. It needs a third-party plugin installed by hand for scene and web wallpapers, and it was changing daily when this was written. Worth another look in phase 4.
 
 ## Updates
 

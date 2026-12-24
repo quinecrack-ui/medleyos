@@ -2,6 +2,7 @@
 """Makes the desktop change to the wallpaper chosen in Wallpaper Engine.
 
 Usage: medleyos-wallpaper-engine enable|disable|status [--machine]
+       medleyos-wallpaper-engine repair
 
 The Plasma plugin can follow Wallpaper Engine: it watches the file where that
 program saves the chosen wallpaper (config.json, in its Steam folder). Under
@@ -15,8 +16,11 @@ choice. "enable" fixes both sides:
   - It selects the Wallpaper Engine plugin in Plasma, set to follow it.
 
 "disable" takes out the script and tells the plugin to stop following; the
-wallpaper type stays. Steam restores its files when it updates Wallpaper
-Engine or verifies its files: run "enable" again after that.
+wallpaper type stays.
+
+Steam restores its files when it updates Wallpaper Engine. "repair" adds the
+script again if it is missing, and changes nothing else. After "enable",
+medleyos-wallpaper-engine.service runs it at every login.
 
 Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
 
@@ -48,6 +52,7 @@ STEAM_FOLDERS = (
 PLUGIN = "com.github.catsout.wallpaperEngineKde"
 DEFAULT_PROFILE = "steamuser"  # the Windows user name in Proton
 
+SERVICE = "medleyos-wallpaper-engine.service"
 SCRIPT_NAME = "medleyos-selection.js"
 ANCHOR = '<script src="scripts/scripts.js"></script>'
 TAG = f'<script src="scripts/{SCRIPT_NAME}"></script>'
@@ -196,19 +201,38 @@ def set_plasma(profile):
     return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
 
 
+def set_service(enable):
+    """Runs "repair" at login, or stops doing it."""
+    command = ["systemctl", "--user", "enable" if enable else "disable", "--quiet", SERVICE]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError as error:
+        return str(error)
+    return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
+
+
+def repair(install):
+    """Never fails if Wallpaper Engine is gone: it runs at every login."""
+    if install and not has_script(install):
+        add_script(install)
+
+
 def main(arguments):
     machine = "--machine" in arguments
     arguments = [argument for argument in arguments if argument != "--machine"]
     if arguments in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
-    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status"):
+    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status", "repair"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if os.geteuid() == 0:
         sys.exit("Run it as your user, without sudo.")
 
     install = find_install(Path.home())
+    if arguments[0] == "repair":
+        repair(install)
+        return 0
     if arguments[0] != "status":
         if install is None:
             sys.exit("Wallpaper Engine is not installed in Steam.")
@@ -221,6 +245,9 @@ def main(arguments):
         error = set_plasma(profile)
         if error:
             sys.exit(f"Plasma did not accept the change: {error}")
+        error = set_service(enable)
+        if error:
+            print(f"It will not be repaired after an update: {error}", file=sys.stderr)
         if not machine:
             print("Done. Close Wallpaper Engine, also from its tray icon, and open it again.")
             return 0
