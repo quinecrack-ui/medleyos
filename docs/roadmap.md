@@ -19,20 +19,19 @@ Everything in this list is implemented. What is missing are the checks: phase 1 
 
 ## Phase 2: first-boot assistant
 
-An assistant that opens the first time a user logs in and lets them:
+Status: implemented, not yet tested in a virtual machine or on real hardware. It is done when the "Phase 2" checks in [testing.md](testing.md) pass.
 
-- Set up Waydroid (download the Android image with `waydroid init`, with or without Google Apps).
-- Install Docker and WinBoat if they want them.
-- Choose the look (light or dark theme, panel at the bottom or top).
-- Games whose anti-cheat does not work on Linux (Riot Vanguard in Valorant, Ricochet in Call of Duty, FACEIT, EA Javelin): a per-game warning based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a "restart into Windows" option that boots the firmware's Windows Boot Manager entry once with `efibootmgr --bootnext`. That command changes a firmware variable (BootNext) and does not write to any EFI partition. No anti-cheat will be bypassed.
+- An assistant (`medleyos-welcome`) that opens the first time each user logs in, in English and Spanish. Every step is optional, and it can be opened again from the application menu:
+  - Look: dark or light colors, panel at the bottom or top.
+  - Android: downloads and sets up Waydroid, with or without Google Apps, and uses software rendering when the only graphics card is Nvidia.
+  - Windows programs that Wine cannot run: turns on Docker and downloads WinBoat.
+  - Games with Easy Anti-Cheat: turns on the kernel settings and, after the restart, explains what else is missing.
+  - Games whose anti-cheat does not work on Linux: a warning for each installed Steam game, based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a restart into Windows when the firmware has an entry for it.
+- A notification when there is a system update. It never downloads or installs anything.
+- Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin.
+- Automatic checks in GitHub Actions for the scripts and the logic of the commands.
 
-To decide when starting:
-
-- Ask whether the user plays games with Easy Anti-Cheat (such as Fortnite). If so, run `medleyos-anticheat enable --yes`, then `medleyos-check-anticheat` after the reboot, and guide the user through whatever fails.
-- Docker on an atomic system: either it ships in the image disabled and the assistant enables it, or it is added with `rpm-ostree install` (slower, and it breaks the single-image idea). Bluefin DX does the former.
-- WinBoat: check its README at that time to see whether it still lacks support for Podman and rootless containers.
-- Waydroid on Nvidia runs without GPU acceleration. The assistant must say so and set up software rendering in that case.
-- Assistant toolkit: BlueBuild has a `yafti` module; also consider a Qt/QML app that fits Plasma.
+The reasons for each choice are in [decisions.md](decisions.md).
 
 ## Phase 3: universal launcher
 
@@ -57,7 +56,7 @@ To decide when designing it:
 
 - How to tell an installer from a program that runs as it is. An `.msi` and an `.apk` are always installed; an `.exe` can be either. Possible signals are the file's version information, known installer formats (Inno Setup, NSIS, InstallShield) and whether the run creates new `.lnk` shortcuts in the bottle.
 - The default bottle: one shared bottle for all apps, or one per app. Bottles, Lutris and blendOS each do it differently.
-- Waydroid with default values: whether to download the image without Google Apps, how long the first download takes and how to show progress without asking anything. If the first-boot assistant (phase 2) already set Waydroid up, the launcher uses that setup.
+- Waydroid with default values: whether to download the image without Google Apps, how long the first download takes and how to show progress without asking anything. If the first-boot assistant already set Waydroid up, the launcher uses that setup; if not, it can call `medleyos-android setup`.
 - Errors: when an app cannot run (for example, it needs a Windows kernel driver), the launcher says so in one notification and may suggest WinBoat. This is the only case where it shows anything.
 
 Before designing it, study blendOS, which already installs APK, DEB and RPM files with a double click using containers, and reuse what fits: how it registers file types, how it creates and reuses containers, and how it exports the apps installed inside them to the menu. Check its license before reusing any code.
