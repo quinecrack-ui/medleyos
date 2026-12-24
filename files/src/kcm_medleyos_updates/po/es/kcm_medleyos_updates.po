@@ -101,3 +101,11 @@ msgstr "Ya se está instalando una actualización."
 #. Printed by /usr/bin/medleyos-update; keep in step with it.
 msgid "The update could not be installed. The system has not changed."
 msgstr "No se pudo instalar la actualización. El sistema no ha cambiado."
+
+#. Shown by /usr/bin/medleyos-update-notify; keep in step with it.
+msgid "Open MedleyOS Updates"
+msgstr "Abrir Actualizaciones de MedleyOS"
+
+#. Shown by /usr/bin/medleyos-update-notify; keep in step with it.
+msgid "There is a new version of MedleyOS. It is not installed until you ask for it."
+msgstr "Hay una versión nueva de MedleyOS. No se instala hasta que tú lo pidas."
