@@ -148,7 +148,7 @@ Windows, en el símbolo del sistema (busca `cmd` en el menú Inicio; estas órde
 
 ```bat
 cd /d "%USERPROFILE%\Downloads"
-copy /b medleyos.iso.part01+medleyos.iso.part02+medleyos.iso.part03 medleyos.iso
+copy /b medleyos.iso.part01+medleyos.iso.part02+medleyos.iso.part03+medleyos.iso.part04 medleyos.iso
 certutil -hashfile medleyos.iso SHA256
 type medleyos.iso-CHECKSUM
 ```
