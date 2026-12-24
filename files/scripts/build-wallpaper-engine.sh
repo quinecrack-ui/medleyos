@@ -15,6 +15,7 @@ set -euo pipefail
 
 REPO=https://github.com/RainyPixel/wallpaper-engine-kde-plugin.git
 COMMIT=f470d34ad3cf5d1f6b6b636c700fdd284ca7eeb4
+PATCH="${CONFIG_DIRECTORY:-/tmp/files}/scripts/wallpaper-engine-follow.patch"
 
 dnf5 -y install --setopt=install_weak_deps=False \
     cmake \
@@ -47,6 +48,9 @@ SRC=/tmp/wallpaper-engine-kde-plugin
 git init -q "$SRC"
 git -C "$SRC" fetch -q --depth 1 "$REPO" "$COMMIT"
 git -C "$SRC" checkout -q FETCH_HEAD
+# Reads the choice that medleyos-wallpaper-engine saves. If it does not apply
+# after changing COMMIT, see whether the plugin does something like it already.
+git -C "$SRC" apply "$PATCH"
 git -C "$SRC" submodule update -q --init --depth 1 \
     src/backend_scene/third_party/{Eigen,SPIRV-Reflect,glslang,miniaudio,nlohmann}
 

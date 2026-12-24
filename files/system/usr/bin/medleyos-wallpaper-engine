@@ -1,0 +1,245 @@
+#!/usr/bin/python3
+"""Makes the desktop change to the wallpaper chosen in Wallpaper Engine.
+
+Usage: medleyos-wallpaper-engine enable|disable|status [--machine]
+
+The Plasma plugin can follow Wallpaper Engine: it watches the file where that
+program saves the chosen wallpaper (config.json, in its Steam folder). Under
+Proton there is no Windows desktop, and Wallpaper Engine does not save the
+choice. "enable" fixes both sides:
+
+  - It adds a small script to the window of Wallpaper Engine, which is a web
+    page, so that the choice is saved with the rest of its settings. Only the
+    user's own copy is changed: one line in ui/dist/index.html, and one new
+    file. Nothing of Wallpaper Engine is in MedleyOS.
+  - It selects the Wallpaper Engine plugin in Plasma, set to follow it.
+
+"disable" takes out the script and tells the plugin to stop following; the
+wallpaper type stays. Steam restores its files when it updates Wallpaper
+Engine or verifies its files: run "enable" again after that.
+
+Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
+
+  --machine  Print key=value lines. Keep these names stable:
+               installed=yes|no    Wallpaper Engine is installed in Steam
+               saves=yes|no        its window has the script
+               profile=NAME        its settings profile, empty before its
+                                   first run
+               file=PATH           last choice saved by the script, or empty
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# The same places as in medleyos-games: the Flatpak that MedleyOS installs,
+# and those that other packages use.
+STEAM_FOLDERS = (
+    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    ".var/app/com.valvesoftware.Steam/data/Steam",
+    ".local/share/Steam",
+    ".steam/steam",
+)
+
+PLUGIN = "com.github.catsout.wallpaperEngineKde"
+DEFAULT_PROFILE = "steamuser"  # the Windows user name in Proton
+
+SCRIPT_NAME = "medleyos-selection.js"
+ANCHOR = '<script src="scripts/scripts.js"></script>'
+TAG = f'<script src="scripts/{SCRIPT_NAME}"></script>'
+
+# The names it reads belong to the window of Wallpaper Engine and can change
+# in an update. In that case nothing is saved and its window still works. The
+# program itself writes browserSettings to config.json, under general.browser.
+# files/scripts/wallpaper-engine-follow.patch makes the plugin read it.
+SCRIPT = """\
+// Added by medleyos-wallpaper-engine. "medleyos-wallpaper-engine disable"
+// removes it. It saves the chosen wallpaper in the settings of Wallpaper
+// Engine, so that the Plasma plugin can follow it.
+(function () {
+    "use strict";
+    if (!window.angular) return;
+    window.angular.module("wallpaperbrowserApp").run(["$rootScope", function (root) {
+        function attach() {
+            var scope = window.browseWallpapersCtrl;
+            if (!scope || scope.$$destroyed || scope.medleyosAttached) return;
+            scope.medleyosAttached = true;
+            scope.$watchGroup([
+                "currentSelection.file", "currentSelection.status",
+                "currentSelection.type", "wallpaperConfigGroup"
+            ], function () {
+                var chosen = scope.currentSelection;
+                var settings = scope.browserSettings;
+                if (!chosen || !settings || typeof chosen.file !== "string" || !chosen.file) return;
+                if (chosen.status !== "installed" || chosen.type === "folder") return;
+                if (scope.wallpaperConfigGroup !== "wallpaper") return;
+                if (settings.medleyosSelection && settings.medleyosSelection.file === chosen.file) return;
+                settings.medleyosSelection = { file: chosen.file };
+            });
+        }
+        root.$on("$viewContentLoaded", attach);
+        root.$on("onCppInit", attach);
+        attach();
+    }]);
+})();
+"""
+
+
+def find_install(home):
+    """The folder of Wallpaper Engine in the user's Steam libraries, or None."""
+    for folder in STEAM_FOLDERS:
+        steamapps = home / folder / "steamapps"
+        libraries = [steamapps]
+        try:
+            text = (steamapps / "libraryfolders.vdf").read_text("utf-8", "replace")
+        except OSError:
+            text = ""
+        for path in re.findall(r'"path"\s+"([^"]+)"', text, re.IGNORECASE):
+            libraries.append(Path(path) / "steamapps")
+        for library in libraries:
+            install = library / "common/wallpaper_engine"
+            if (install / "ui/dist/index.html").is_file():
+                return install
+    return None
+
+
+def write(path, data):
+    """Replaces the file in one step, so that it is never half written."""
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".medleyos-")
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
+        os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
+
+
+def add_script(install):
+    index = install / "ui/dist/index.html"
+    page = index.read_bytes()
+    if TAG.encode() not in page:
+        if page.count(ANCHOR.encode()) != 1:
+            sys.exit(
+                "This version of Wallpaper Engine has a different window. "
+                "Nothing was changed."
+            )
+    write(index.parent / "scripts" / SCRIPT_NAME, SCRIPT.encode())
+    if TAG.encode() not in page:
+        write(index, page.replace(ANCHOR.encode(), (ANCHOR + TAG).encode()))
+
+
+def remove_script(install):
+    index = install / "ui/dist/index.html"
+    page = index.read_bytes()
+    if TAG.encode() in page:
+        write(index, page.replace(TAG.encode(), b""))
+    (index.parent / "scripts" / SCRIPT_NAME).unlink(missing_ok=True)
+
+
+def has_script(install):
+    dist = install / "ui/dist"
+    return (
+        TAG.encode() in (dist / "index.html").read_bytes()
+        and (dist / "scripts" / SCRIPT_NAME).is_file()
+    )
+
+
+def read_choice(install):
+    """The profile in config.json and the choice that the script saved in it."""
+    try:
+        config = json.loads((install / "config.json").read_text("utf-8-sig"))
+    except (OSError, ValueError):
+        return "", ""
+    if not isinstance(config, dict):
+        return "", ""
+    for name, value in config.items():
+        general = value.get("general") if isinstance(value, dict) else None
+        if name.lower().startswith("steamuser") and isinstance(general, dict):
+            browser = general.get("browser")
+            choice = browser.get("medleyosSelection") if isinstance(browser, dict) else None
+            file = choice.get("file") if isinstance(choice, dict) else None
+            return name, file if isinstance(file, str) else ""
+    return "", ""
+
+
+def plasma_script(profile):
+    """Script for Plasma. An empty profile makes the plugin stop following."""
+    follow = json.dumps(profile)
+    plugin = json.dumps(PLUGIN)
+    change = f"d.wallpaperPlugin = {plugin};" if profile else (
+        f"if (d.wallpaperPlugin !== {plugin}) return;"
+    )
+    return (
+        "desktops().forEach(function (d) { "
+        f"{change} "
+        f'd.currentConfigGroup = ["Wallpaper", {plugin}, "General"]; '
+        f'd.writeConfig("FollowSteamUser", {follow}); '
+        "d.reloadConfig(); });"
+    )
+
+
+def set_plasma(profile):
+    command = [
+        "busctl", "--user", "call", "org.kde.plasmashell", "/PlasmaShell",
+        "org.kde.PlasmaShell", "evaluateScript", "s", plasma_script(profile),
+    ]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError as error:
+        return str(error)
+    return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
+
+
+def main(arguments):
+    machine = "--machine" in arguments
+    arguments = [argument for argument in arguments if argument != "--machine"]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status"):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    if os.geteuid() == 0:
+        sys.exit("Run it as your user, without sudo.")
+
+    install = find_install(Path.home())
+    if arguments[0] != "status":
+        if install is None:
+            sys.exit("Wallpaper Engine is not installed in Steam.")
+        enable = arguments[0] == "enable"
+        try:
+            (add_script if enable else remove_script)(install)
+        except OSError as error:
+            sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
+        profile = (read_choice(install)[0] or DEFAULT_PROFILE) if enable else ""
+        error = set_plasma(profile)
+        if error:
+            sys.exit(f"Plasma did not accept the change: {error}")
+        if not machine:
+            print("Done. Close Wallpaper Engine, also from its tray icon, and open it again.")
+            return 0
+
+    profile, file = read_choice(install) if install else ("", "")
+    saves = bool(install) and has_script(install)
+    if machine:
+        print(f"installed={'yes' if install else 'no'}")
+        print(f"saves={'yes' if saves else 'no'}")
+        print(f"profile={profile}")
+        print(f"file={file}")
+    elif install is None:
+        print("Wallpaper Engine is not installed in Steam.")
+    else:
+        print(f"Wallpaper Engine: {install}")
+        print(f"Its window saves the chosen wallpaper: {'yes' if saves else 'no'}")
+        print(f"Last wallpaper saved: {file or 'none'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
