@@ -1,0 +1,468 @@
+# Spanish translation of the MedleyOS first-boot assistant.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: medleyos-welcome\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "MedleyOS Assistant"
+msgstr "Asistente de MedleyOS"
+
+msgid "Open only if there is something to show at login."
+msgstr "Abrirlo solo si hay algo que mostrar al iniciar sesión."
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Skip Everything"
+msgstr "Saltar todo"
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Start"
+msgstr "Empezar"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Still Working"
+msgstr "Todavía hay algo en marcha"
+
+msgid "Something is still being downloaded or configured. If you close the assistant now it may stop halfway, and you would have to start it again."
+msgstr "Todavía se está descargando o configurando algo. Si cierras el asistente ahora puede quedarse a medias, y tendrías que empezarlo otra vez."
+
+msgid "Keep Open"
+msgstr "Dejarlo abierto"
+
+msgid "Close Anyway"
+msgstr "Cerrar de todos modos"
+
+msgid "Could not restart the computer. Restart it from the application menu."
+msgstr "No se pudo reiniciar el ordenador. Reinícialo desde el menú de aplicaciones."
+
+msgid "Welcome to MedleyOS"
+msgstr "Te damos la bienvenida a MedleyOS"
+
+msgid "This assistant sets up what MedleyOS includes but does not configure by itself: the look of the desktop, Android apps, Windows programs that need a real Windows, and games with anti-cheat."
+msgstr "Este asistente prepara lo que MedleyOS trae pero no configura por su cuenta: el aspecto del escritorio, las aplicaciones de Android, los programas que necesitan un Windows de verdad y los juegos con antitrampas."
+
+msgid "Every step is optional. Nothing is installed or changed unless you choose it, and you can go past any step with Next."
+msgstr "Todos los pasos son opcionales. No se instala ni se cambia nada que no elijas, y puedes pasar cualquier paso con Siguiente."
+
+msgid "You can open this assistant again at any time: it is called MedleyOS Assistant in the application menu."
+msgstr "Puedes volver a abrirlo cuando quieras: en el menú de aplicaciones se llama Asistente de MedleyOS."
+
+msgid "Look"
+msgstr "Aspecto"
+
+msgid "The change is applied at once, only for your user. There are many more options in System Settings."
+msgstr "El cambio se aplica al momento y solo para tu usuario. En Preferencias del sistema hay muchas más opciones."
+
+msgid "Colors"
+msgstr "Colores"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Panel"
+msgstr "Panel"
+
+msgid "Bottom"
+msgstr "Abajo"
+
+msgid "Top"
+msgstr "Arriba"
+
+#. Printed by /usr/bin/medleyos-appearance; keep in step with it.
+msgid "Could not change the colors."
+msgstr "No se pudieron cambiar los colores."
+
+#. Printed by /usr/bin/medleyos-appearance; keep in step with it.
+msgid "The colors changed, but the icons did not."
+msgstr "Se han cambiado los colores, pero no los iconos."
+
+#. Printed by /usr/bin/medleyos-appearance; keep in step with it.
+msgid "Could not talk to the Plasma desktop."
+msgstr "No se pudo hablar con el escritorio Plasma."
+
+#. Printed by /usr/bin/medleyos-appearance; keep in step with it.
+msgid "There is no panel with the application menu."
+msgstr "No hay ningún panel con el menú de aplicaciones."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Run this command as your own user, without sudo."
+msgstr "Ejecuta esta orden con tu usuario, sin sudo."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Run this command as your own user, with sudo."
+msgstr "Ejecuta esta orden con tu usuario, con sudo."
+
+msgid "Android apps"
+msgstr "Aplicaciones de Android"
+
+msgid "Waydroid runs Android apps in windows, next to the others. MedleyOS includes Waydroid, but Android itself has to be downloaded."
+msgstr "Waydroid abre las aplicaciones de Android en ventanas, junto a las demás. MedleyOS trae Waydroid, pero Android hay que descargarlo."
+
+msgid "This computer has no graphics card that Android can use: Nvidia cards do not work with it. Android will draw with the processor, so simple apps work, but games and video will be slow. The assistant configures it that way."
+msgstr "Este ordenador no tiene ninguna tarjeta gráfica que Android pueda usar: las de Nvidia no funcionan con él. Android dibujará con el procesador, así que las aplicaciones sencillas funcionan, pero los juegos y los vídeos irán lentos. El asistente lo configura así."
+
+msgid "Android is set up, with Google Apps. Open Waydroid from the application menu."
+msgstr "Android está preparado, con las aplicaciones de Google. Abre Waydroid desde el menú de aplicaciones."
+
+msgid "Android is set up, without Google Apps. Open Waydroid from the application menu."
+msgstr "Android está preparado, sin las aplicaciones de Google. Abre Waydroid desde el menú de aplicaciones."
+
+msgid "Without Google Apps"
+msgstr "Sin las aplicaciones de Google"
+
+msgid "With Google Apps (Play Store)"
+msgstr "Con las aplicaciones de Google (Play Store)"
+
+msgid "Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how."
+msgstr "Google no certifica Waydroid. Para usar Play Store tienes que registrar este dispositivo con tu cuenta de Google; la documentación de Waydroid explica cómo."
+
+msgid "How to Register the Device"
+msgstr "Cómo registrar el dispositivo"
+
+msgid "The download is more than 1 GB and needs an internet connection. If you do not have one now, leave this step for later."
+msgstr "La descarga ocupa más de 1 GB y necesita conexión a internet. Si ahora no tienes, deja este paso para más tarde."
+
+msgid "Try Again"
+msgstr "Reintentar"
+
+msgid "Download and Set Up"
+msgstr "Descargar y preparar"
+
+msgid "Downloading Android (part 1 of 2)…"
+msgstr "Descargando Android (parte 1 de 2)…"
+
+msgid "Downloading Android (part 2 of 2)…"
+msgstr "Descargando Android (parte 2 de 2)…"
+
+msgid "Configuring Android…"
+msgstr "Configurando Android…"
+
+msgid "Preparing the download…"
+msgstr "Preparando la descarga…"
+
+msgid "You can go on with the other steps. Do not close the assistant until it finishes."
+msgstr "Puedes seguir con los demás pasos. No cierres el asistente hasta que termine."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "There is not enough free space: Android needs 5 GB."
+msgstr "No hay espacio libre suficiente: Android necesita 5 GB."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Waydroid is not installed."
+msgstr "Waydroid no está instalado."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not download Android. Check the internet connection and try again."
+msgstr "No se pudo descargar Android. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android was downloaded, but its graphics could not be configured. Try again."
+msgstr "Android se ha descargado, pero no se pudieron configurar sus gráficos. Inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android was downloaded, but its service did not start. Restart the computer."
+msgstr "Android se ha descargado, pero su servicio no ha arrancado. Reinicia el ordenador."
+
+msgid "Windows programs that Wine cannot run"
+msgstr "Programas de Windows que Wine no abre"
+
+msgid "Most Windows programs work with Bottles, which is already installed. Try that first. For those that do not, WinBoat runs a real Windows in a virtual machine and shows its programs as windows of this desktop."
+msgstr "La mayoría de los programas de Windows funcionan con Bottles, que ya está instalado. Prueba primero con él. Para los que no, WinBoat ejecuta un Windows de verdad en una máquina virtual y muestra sus programas como ventanas de este escritorio."
+
+msgid "MedleyOS does not include Windows. WinBoat downloads it from Microsoft, and the Windows license is up to you."
+msgstr "MedleyOS no incluye Windows. WinBoat lo descarga de Microsoft, y la licencia de Windows la pones tú."
+
+msgid "What WinBoat needs"
+msgstr "Qué necesita WinBoat"
+
+msgid "Processor virtualization"
+msgstr "Virtualización del procesador"
+
+msgid "Turn it on in the firmware setup: it is called SVM Mode on AMD and Intel Virtualization Technology on Intel. Without it, WinBoat does not work."
+msgstr "Actívala en la configuración del firmware: se llama SVM Mode en AMD e Intel Virtualization Technology en Intel. Sin ella, WinBoat no funciona."
+
+msgid "At least 4 GB of memory"
+msgstr "Al menos 4 GB de memoria"
+
+msgid "Windows uses 4 GB while it is open, so 8 GB or more is better."
+msgstr "Windows usa 4 GB mientras está abierto, así que es mejor tener 8 GB o más."
+
+msgid "At least 32 GB of free disk space"
+msgstr "Al menos 32 GB libres en el disco"
+
+msgid "1. Docker"
+msgstr "1. Docker"
+
+msgid "2. WinBoat"
+msgstr "2. WinBoat"
+
+msgid "WinBoat keeps Windows in a Docker container. Docker is in MedleyOS, turned off. Turning it on gives your user permission to use it, and any program you run could use that permission to get administrator access without your password. Leave it off if you are not going to use WinBoat."
+msgstr "WinBoat guarda Windows en un contenedor de Docker. Docker viene en MedleyOS, desactivado. Al activarlo, tu usuario recibe permiso para usarlo, y cualquier programa que ejecutes podría aprovechar ese permiso para conseguir acceso de administrador sin tu contraseña. Déjalo desactivado si no vas a usar WinBoat."
+
+msgid "Docker is on"
+msgstr "Docker está activado"
+
+msgid "Restart the computer before opening WinBoat."
+msgstr "Reinicia el ordenador antes de abrir WinBoat."
+
+msgid "Turn Off Docker"
+msgstr "Desactivar Docker"
+
+msgid "Turn On Docker"
+msgstr "Activar Docker"
+
+msgid "The download is about 150 MB and needs an internet connection. Windows itself, about 6 GB more, is downloaded when you open WinBoat for the first time."
+msgstr "La descarga ocupa unos 150 MB y necesita conexión a internet. Windows, unos 6 GB más, se descarga cuando abres WinBoat por primera vez."
+
+msgid "WinBoat is installed"
+msgstr "WinBoat está instalado"
+
+msgid "Open it from the application menu to install Windows."
+msgstr "Ábrelo desde el menú de aplicaciones para instalar Windows."
+
+msgid "Download WinBoat"
+msgstr "Descargar WinBoat"
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Could not add your user to the docker group. Docker is still off."
+msgstr "No se pudo añadir tu usuario al grupo docker. Docker sigue desactivado."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Could not turn on Docker."
+msgstr "No se pudo activar Docker."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Could not turn off Docker."
+msgstr "No se pudo desactivar Docker."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "There is not enough free space to download WinBoat."
+msgstr "No hay espacio libre suficiente para descargar WinBoat."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "Could not download WinBoat. Check the internet connection and try again."
+msgstr "No se pudo descargar WinBoat. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-winboat; keep in step with it.
+msgid "The WinBoat download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga de WinBoat está dañada o no es la esperada. No se ha instalado nada."
+
+msgid "Secure Boot is off. With it off, the anti-cheat settings stop the Nvidia driver from loading and the computer would start with a black screen. Enable Secure Boot in the firmware setup, then come back here."
+msgstr "Secure Boot está desactivado. Sin él, los ajustes de antitrampas impiden que se cargue el driver de Nvidia y el ordenador arrancaría con la pantalla en negro. Activa Secure Boot en la configuración del firmware y vuelve aquí."
+
+msgid "Unsigned kernel modules were loaded during this session, and the anti-cheat settings would stop them from loading. Remove them and restart the computer, then come back here."
+msgstr "En esta sesión se han cargado módulos del kernel sin firmar, y los ajustes de antitrampas impedirían cargarlos. Quítalos, reinicia el ordenador y vuelve aquí."
+
+msgid "The IOMMU is turned off with a kernel argument, usually because this hardware has problems with it on. Support cannot be turned on while it is off."
+msgstr "El IOMMU está desactivado con un parámetro del kernel, normalmente porque este equipo da problemas con él activado. El soporte no se puede activar mientras siga desactivado."
+
+msgid "Secure Boot is on"
+msgstr "Secure Boot está activado"
+
+msgid "No unknown Secure Boot keys"
+msgstr "No hay claves de Secure Boot desconocidas"
+
+msgid "TPM 2.0 security chip"
+msgstr "Chip de seguridad TPM 2.0"
+
+msgid "The startup is recorded in the TPM"
+msgstr "El arranque queda registrado en el TPM"
+
+msgid "Signed system kernel"
+msgstr "Kernel del sistema firmado"
+
+msgid "Signed drivers"
+msgstr "Controladores firmados"
+
+msgid "The IOMMU is on"
+msgstr "El IOMMU está activado"
+
+msgid "The IOMMU protects the memory"
+msgstr "El IOMMU protege la memoria"
+
+msgid "The kernel is locked down"
+msgstr "El kernel está bloqueado frente a cambios"
+
+msgid "The kernel cannot be replaced while running"
+msgstr "El kernel no se puede sustituir en marcha"
+
+msgid "The security module that the anti-cheat uses is active"
+msgstr "El módulo de seguridad que usa el antitrampas está activo"
+
+msgid "Restart, open the firmware setup (usually with Del, F2 or F10 just after turning the computer on) and enable Secure Boot with the factory keys."
+msgstr "Reinicia, entra en la configuración del firmware (suele ser con Supr, F2 o F10 justo después de encender) y activa Secure Boot con las claves de fábrica."
+
+msgid "Someone added a Secure Boot key that Epic does not know, for example for a driver built on this computer. The keys are shared by all the systems installed. Remove the key only if you know what used it."
+msgstr "Alguien añadió una clave de Secure Boot que Epic no conoce, por ejemplo para un controlador compilado en este ordenador. Las claves son comunes a todos los sistemas instalados. Quita la clave solo si sabes qué la usaba."
+
+msgid "Enable it in the firmware setup. It is called fTPM on AMD and PTT on Intel."
+msgstr "Actívalo en la configuración del firmware. Se llama fTPM en AMD y PTT en Intel."
+
+msgid "It needs the TPM. If the TPM is enabled and this still fails, check that the computer starts in UEFI mode, with CSM or Legacy turned off in the firmware setup."
+msgstr "Necesita el TPM. Si el TPM está activado y esto sigue fallando, comprueba que el ordenador arranca en modo UEFI, con CSM o Legacy desactivado en la configuración del firmware."
+
+msgid "The kernel is not the one of MedleyOS. Update the system or go back to the previous version from the boot menu."
+msgstr "El kernel no es el de MedleyOS. Actualiza el sistema o vuelve a la versión anterior desde el menú de arranque."
+
+msgid "A driver without a signature is loaded. If you installed one by hand, remove it and restart."
+msgstr "Hay cargado un controlador sin firma. Si instalaste alguno a mano, quítalo y reinicia."
+
+msgid "Enable it in the firmware setup. It is called IOMMU or AMD-Vi on AMD, and VT-d on Intel."
+msgstr "Actívalo en la configuración del firmware. Se llama IOMMU o AMD-Vi en AMD, y VT-d en Intel."
+
+msgid "The anti-cheat support sets it. Turn the support on and restart; if it is already on, restart."
+msgstr "Lo configura el soporte de antitrampas. Activa el soporte y reinicia; si ya está activado, reinicia."
+
+msgid "MedleyOS has it active by default. If you changed the kernel argument \"lsm\", remove it."
+msgstr "MedleyOS lo trae activo. Si cambiaste el parámetro del kernel \"lsm\", quítalo."
+
+msgid "Is this computer ready for Easy Anti-Cheat?"
+msgstr "¿Está listo este ordenador para Easy Anti-Cheat?"
+
+msgid "Games with Easy Anti-Cheat"
+msgstr "Juegos con Easy Anti-Cheat"
+
+msgid "Do you play games that use Easy Anti-Cheat for Linux, such as Fortnite? They need some kernel settings that MedleyOS leaves off, because they disable hibernation and block undervolting and some fan control tools."
+msgstr "¿Juegas a juegos que usan Easy Anti-Cheat para Linux, como Fortnite? Necesitan unos ajustes del kernel que MedleyOS deja desactivados, porque quitan la hibernación y bloquean las herramientas de undervolt y algunas de control de ventiladores."
+
+msgid "You turned on the support for Easy Anti-Cheat and the computer has restarted. Now you can check whether something else is missing. The check needs your password, because it reads the keys of the firmware, and it does not change anything."
+msgstr "Activaste el soporte para Easy Anti-Cheat y el ordenador se ha reiniciado. Ahora puedes comprobar si falta algo más. La comprobación necesita tu contraseña, porque lee las claves del firmware, y no cambia nada."
+
+msgid "If you do not play them, go to the next step. You can change it later in System Settings, on the Anti-Cheat page."
+msgstr "Si no juegas a ellos, pasa al siguiente paso. Puedes cambiarlo más adelante en Preferencias del sistema, en la página Antitrampas."
+
+msgid "Yes, Turn On the Support"
+msgstr "Sí, activar el soporte"
+
+msgid "The support will be on after a restart"
+msgstr "El soporte estará activado después de reiniciar"
+
+msgid "The support is on"
+msgstr "El soporte está activado"
+
+msgid "After the restart, this assistant opens again to check the other requirements."
+msgstr "Después de reiniciar, este asistente se abre otra vez para comprobar los demás requisitos."
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Check Again"
+msgstr "Comprobar otra vez"
+
+msgid "Check This Computer"
+msgstr "Comprobar este ordenador"
+
+msgid "This computer meets every requirement. For Fortnite, install the Epic Games Launcher."
+msgstr "Este ordenador cumple todos los requisitos. Para Fortnite, instala el Epic Games Launcher."
+
+msgid "One requirement is missing. The games will not start until it is fixed."
+msgid_plural "%1 requirements are missing. The games will not start until they are fixed."
+msgstr[0] "Falta un requisito. Los juegos no se abrirán hasta que se arregle."
+msgstr[1] "Faltan %1 requisitos. Los juegos no se abrirán hasta que se arreglen."
+
+msgid "Install the Epic Games Launcher"
+msgstr "Instalar el Epic Games Launcher"
+
+msgid "its anti-cheat"
+msgstr "su antitrampas"
+
+msgid "Its developer blocks Linux (%1)."
+msgstr "Su desarrollador bloquea Linux (%1)."
+
+msgid "It does not work yet, but its developer has said it will (%1)."
+msgstr "Todavía no funciona, pero su desarrollador ha dicho que funcionará (%1)."
+
+msgid "Its anti-cheat does not work on Linux (%1)."
+msgstr "Su antitrampas no funciona en Linux (%1)."
+
+msgid "Games that do not work on Linux"
+msgstr "Juegos que no funcionan en Linux"
+
+msgid "Some online games have an anti-cheat that only works on Windows, such as Vanguard (Valorant), Ricochet (Call of Duty), FACEIT or EA Javelin (Battlefield). MedleyOS does not try to bypass them."
+msgstr "Algunos juegos en línea tienen un antitrampas que solo funciona en Windows, como Vanguard (Valorant), Ricochet (Call of Duty), FACEIT o EA Javelin (Battlefield). MedleyOS no intenta esquivarlos."
+
+msgid "This page compares the Steam games installed on this computer with the list of the Are We Anti-Cheat Yet project. It works without a connection."
+msgstr "Esta página compara los juegos de Steam instalados en este ordenador con la lista del proyecto Are We Anti-Cheat Yet. Funciona sin conexión."
+
+msgid "There are no Steam games installed yet. Open this assistant again when you have some."
+msgstr "Todavía no hay juegos de Steam instalados. Vuelve a abrir este asistente cuando tengas alguno."
+
+msgid "None of your installed Steam games is known to fail because of its anti-cheat."
+msgstr "No consta que ninguno de tus juegos de Steam instalados falle por su antitrampas."
+
+msgid "One of your games will not work, or not online:"
+msgid_plural "%1 of your games will not work, or not online:"
+msgstr[0] "Uno de tus juegos no funcionará, o no en línea:"
+msgstr[1] "%1 de tus juegos no funcionarán, o no en línea:"
+
+msgid "It works, but its developer does not support Linux officially."
+msgstr "Funciona, pero su desarrollador no da soporte oficial a Linux."
+
+msgid "Look Again"
+msgstr "Buscar otra vez"
+
+msgid "See the Full List"
+msgstr "Ver la lista completa"
+
+msgid "List of %1."
+msgstr "Lista del %1."
+
+msgid "Restart into Windows"
+msgstr "Reiniciar en Windows"
+
+msgid "Windows is installed on this computer. This restarts into it once; the restart after that comes back to the usual system. Nothing is written to any disk."
+msgstr "Windows está instalado en este ordenador. Esto reinicia en él una sola vez; el reinicio siguiente vuelve al sistema de siempre. No se escribe en ningún disco."
+
+msgid "Restart into Windows…"
+msgstr "Reiniciar en Windows…"
+
+msgid "The computer will restart now. Save your work first."
+msgstr "El ordenador se reiniciará ahora. Guarda antes tu trabajo."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Could not read the list of games with anti-cheat."
+msgstr "No se pudo leer la lista de juegos con antitrampas."
+
+#. Printed by /usr/bin/medleyos-windows; keep in step with it.
+msgid "The firmware has no Windows Boot Manager entry."
+msgstr "El firmware no tiene una entrada Windows Boot Manager."
+
+#. Printed by /usr/bin/medleyos-windows; keep in step with it.
+msgid "The firmware did not accept the change. Nothing was changed."
+msgstr "El firmware no aceptó el cambio. No se ha cambiado nada."
+
+msgid "That is all"
+msgstr "Eso es todo"
+
+msgid "Some of the changes need a restart."
+msgstr "Algunos de los cambios necesitan un reinicio."
+
+msgid "What you left for later is still here: open MedleyOS Assistant from the application menu."
+msgstr "Lo que has dejado para más tarde sigue aquí: abre Asistente de MedleyOS desde el menú de aplicaciones."
+
+msgid "MedleyOS does not install system updates by itself. When there is one, a notification tells you, and you decide on the MedleyOS Updates page of System Settings."
+msgstr "MedleyOS no instala actualizaciones del sistema por su cuenta. Cuando hay una, te avisa una notificación, y tú decides en la página Actualizaciones de MedleyOS de Preferencias del sistema."
+
+msgid "Open MedleyOS Updates"
+msgstr "Abrir Actualizaciones de MedleyOS"

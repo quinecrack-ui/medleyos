@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the MedleyOS pages for System Settings (files/src/kcm_medleyos_*) in
+# Builds the MedleyOS pages for System Settings (files/src/kcm_medleyos_*) and
+# the first-boot assistant (files/src/medleyos_welcome) in
 # the "kcms" stage, which starts from the same base image as MedleyOS so that
 # they link against the same Qt and KDE Frameworks. The result is installed
 # into /out, and the main build copies /out into the image (see
@@ -16,11 +17,13 @@ dnf5 -y install --setopt=install_weak_deps=False \
     gettext \
     kf6-kcmutils-devel \
     kf6-kcoreaddons-devel \
+    kf6-kdbusaddons-devel \
     kf6-ki18n-devel \
+    kf6-kiconthemes-devel \
     qt6-qtbase-devel \
     qt6-qtdeclarative-devel
 
-for source in "$SRC"/kcm_medleyos_*/; do
+for source in "$SRC"/kcm_medleyos_*/ "$SRC"/medleyos_welcome/; do
     build=/tmp/build-$(basename "$source")
     cmake -S "$source" -B "$build" \
         -DCMAKE_BUILD_TYPE=Release \

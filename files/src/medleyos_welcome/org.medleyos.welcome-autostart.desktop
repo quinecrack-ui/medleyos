@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MedleyOS Assistant
+Name[es]=Asistente de MedleyOS
+Exec=medleyos-welcome --autostart
+Icon=medleyos-logo
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
