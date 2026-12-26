@@ -283,10 +283,10 @@ MedleyOS incluye un complemento de Plasma que reproduce fondos de [Wallpaper Eng
 
 1. Instala Wallpaper Engine en Steam. Si Steam no te deja instalarlo, activa Proton para él: Propiedades > Compatibilidad.
 2. Suscríbete a los fondos que te gusten en su Workshop, en la página de Wallpaper Engine en Steam, y espera a que Steam los descargue.
-3. Abre "Usar Wallpaper Engine en el escritorio" en el menú de aplicaciones, una sola vez. Ejecuta `medleyos-wallpaper-engine enable`.
-4. Cierra Wallpaper Engine si estaba abierto, ábrelo desde Steam y elige un fondo. El escritorio cambia a ese fondo.
+3. Una notificación pregunta si el escritorio debe mostrar el fondo que elijas en Wallpaper Engine. Di que sí. Si no la has visto, o Wallpaper Engine está en otra biblioteca de Steam, abre "Usar Wallpaper Engine en el escritorio" en el menú de aplicaciones, una sola vez. Las dos opciones ejecutan `medleyos-wallpaper-engine enable`.
+4. Cierra Wallpaper Engine si estaba abierto, ábrelo desde Steam y elige un fondo. El escritorio cambia a ese fondo. Uno de escena tarda más la primera vez, porque hay que compilar sus shaders.
 
-Con Proton, Wallpaper Engine no guarda el fondo que eliges, así que el paso 3 modifica tu copia: añade una línea a `ui/dist/index.html` y un pequeño script que guarda la elección. Cuando Steam actualiza Wallpaper Engine, el cambio se pierde hasta que vuelves a iniciar sesión, y entonces MedleyOS lo repite. Para deshacerlo, ejecuta `medleyos-wallpaper-engine disable`.
+La opción "Follow Wallpaper Engine" del complemento no basta por sí sola. Con Proton, Wallpaper Engine no guarda el fondo que eliges, así que el paso 3 modifica tu copia: añade una línea a `ui/dist/index.html` y un pequeño script que guarda la elección. Cuando Steam actualiza Wallpaper Engine, el cambio se pierde hasta que vuelves a iniciar sesión, y entonces MedleyOS lo repite. Para deshacerlo, ejecuta `medleyos-wallpaper-engine disable`.
 
 También puedes elegir el fondo en Plasma, sin el paso 3 y sin abrir Wallpaper Engine. Haz clic derecho en el escritorio > Escritorio y fondo de pantalla. En el tipo de fondo, elige "Wallpaper Engine for Kde" y escoge uno. Si la lista está vacía, usa el botón de carpeta para elegir la biblioteca de Steam, que es la carpeta que contiene `steamapps`. Con el Steam que instala MedleyOS es `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
 

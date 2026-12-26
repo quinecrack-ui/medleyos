@@ -20,6 +20,10 @@ done
 # notification if there is one. It downloads and installs nothing.
 systemctl --global enable medleyos-update-notify.timer
 
+# When Wallpaper Engine is installed, a notification offers once to show on
+# the desktop the wallpaper chosen in it. Nothing changes without a yes.
+systemctl --global enable medleyos-wallpaper-engine-offer.path
+
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
 for program in busctl docker efibootmgr gpasswd kwriteconfig6 notify-send \

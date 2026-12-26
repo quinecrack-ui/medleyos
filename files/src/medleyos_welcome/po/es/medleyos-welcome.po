@@ -474,3 +474,23 @@ msgstr "MedleyOS no instala actualizaciones del sistema por su cuenta. Cuando ha
 
 msgid "Open MedleyOS Updates"
 msgstr "Abrir Actualizaciones de MedleyOS"
+
+#. Shown by /usr/bin/medleyos-wallpaper-engine; keep in step with it.
+msgid "Show on the desktop the wallpaper you choose in Wallpaper Engine? MedleyOS adds a small script to your copy of the program."
+msgstr "¿Mostrar en el escritorio el fondo que elijas en Wallpaper Engine? MedleyOS añade un pequeño script a tu copia del programa."
+
+#. Shown by /usr/bin/medleyos-wallpaper-engine; keep in step with it.
+msgid "Yes, Show It"
+msgstr "Sí, mostrarlo"
+
+#. Shown by /usr/bin/medleyos-wallpaper-engine; keep in step with it.
+msgid "No, Thanks"
+msgstr "No, gracias"
+
+#. Shown by /usr/bin/medleyos-wallpaper-engine; keep in step with it.
+msgid "It could not be set up."
+msgstr "No se pudo configurar."
+
+#. Shown by /usr/bin/medleyos-wallpaper-engine; keep in step with it.
+msgid "Done. If Wallpaper Engine is open, close it and open it again. Then choose a wallpaper in it."
+msgstr "Listo. Si Wallpaper Engine está abierto, ciérralo y vuelve a abrirlo. Después, elige en él un fondo."

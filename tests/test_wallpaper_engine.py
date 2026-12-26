@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import BIN, load
 
@@ -54,6 +55,27 @@ class WallpaperEngineTest(unittest.TestCase):
             engine.add_script(self.install)
         self.assertEqual(self.index.read_bytes(), b"<html></html>")
         self.assertEqual(list((self.install / "ui/dist/scripts").iterdir()), [])
+
+    def test_offers_it_once_and_only_without_the_script(self):
+        offered = self.home / "state/offered"
+        with mock.patch.object(engine, "OFFERED", offered), \
+                mock.patch.object(engine, "notify", return_value="yes") as notify, \
+                mock.patch.object(engine, "main") as enable:
+            engine.offer(None)
+            engine.add_script(self.install)
+            engine.offer(self.install)
+            notify.assert_not_called()
+            engine.remove_script(self.install)
+            engine.offer(self.install)
+            engine.offer(self.install)
+            enable.assert_called_once_with(["enable", "--machine"])
+
+    def test_changes_nothing_without_a_yes(self):
+        with mock.patch.object(engine, "OFFERED", self.home / "state/offered"), \
+                mock.patch.object(engine, "notify", return_value=""), \
+                mock.patch.object(engine, "main") as enable:
+            engine.offer(self.install)
+            enable.assert_not_called()
 
     def test_reads_the_choice(self):
         self.assertEqual(engine.read_choice(self.install), ("", ""))

@@ -1,0 +1,12 @@
+[Unit]
+Description=Offer to show the wallpaper chosen in Wallpaper Engine
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The command stays while the notification is on screen, to react to its button.
+Type=exec
+ExecStart=/usr/bin/medleyos-wallpaper-engine offer
+# Without this, the path unit would start it again as soon as it ends.
+RemainAfterExit=yes

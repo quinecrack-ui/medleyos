@@ -2,7 +2,7 @@
 """Makes the desktop change to the wallpaper chosen in Wallpaper Engine.
 
 Usage: medleyos-wallpaper-engine enable|disable|status [--machine]
-       medleyos-wallpaper-engine repair
+       medleyos-wallpaper-engine repair|offer
 
 The Plasma plugin can follow Wallpaper Engine: it watches the file where that
 program saves the chosen wallpaper (config.json, in its Steam folder). Under
@@ -22,6 +22,10 @@ Steam restores its files when it updates Wallpaper Engine. "repair" adds the
 script again if it is missing, and changes nothing else. After "enable",
 medleyos-wallpaper-engine.service runs it at every login.
 
+"offer" shows a notification with a button that does the same as "enable".
+medleyos-wallpaper-engine-offer.path runs it when Wallpaper Engine is in the
+main Steam library of the Flatpak. It asks each user only once.
+
 Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
 
   --machine  Print key=value lines. Keep these names stable:
@@ -32,6 +36,7 @@ Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
                file=PATH           last choice saved by the script, or empty
 """
 
+import gettext
 import json
 import os
 import re
@@ -48,6 +53,13 @@ STEAM_FOLDERS = (
     ".local/share/Steam",
     ".steam/steam",
 )
+
+OFFERED = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+           / "medleyos/wallpaper-engine-offered")
+
+# The texts of the notifications are in the catalog of the assistant
+# (files/src/medleyos_welcome/po).
+_ = gettext.translation("medleyos-welcome", "/usr/share/locale", fallback=True).gettext
 
 PLUGIN = "com.github.catsout.wallpaperEngineKde"
 DEFAULT_PROFILE = "steamuser"  # the Windows user name in Proton
@@ -217,13 +229,44 @@ def repair(install):
         add_script(install)
 
 
+def notify(text, *actions):
+    """Shows a notification. With actions, waits and returns the one used."""
+    result = subprocess.run(
+        ["notify-send", "--app-name=MedleyOS", "--icon=preferences-desktop-wallpaper",
+         *("--action=" + action for action in actions), "Wallpaper Engine", text],
+        capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        sys.exit(result.stderr.strip() or "The notification could not be shown.")
+    return result.stdout.strip()
+
+
+def offer(install):
+    """Asks once whether the desktop should follow Wallpaper Engine."""
+    if not install or has_script(install) or OFFERED.exists():
+        return
+    # Written before asking: closing the notification is also an answer.
+    OFFERED.parent.mkdir(parents=True, exist_ok=True)
+    OFFERED.touch()
+    answer = notify(
+        _("Show on the desktop the wallpaper you choose in Wallpaper Engine? MedleyOS adds a small script to your copy of the program."),
+        "yes=" + _("Yes, Show It"), "no=" + _("No, Thanks"))
+    if answer != "yes":
+        return
+    try:
+        main(["enable", "--machine"])
+    except SystemExit as error:
+        notify(_("It could not be set up.") + f" {error.code}")
+        return
+    notify(_("Done. If Wallpaper Engine is open, close it and open it again. Then choose a wallpaper in it."))
+
+
 def main(arguments):
     machine = "--machine" in arguments
     arguments = [argument for argument in arguments if argument != "--machine"]
     if arguments in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
-    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status", "repair"):
+    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status", "repair", "offer"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if os.geteuid() == 0:
@@ -232,6 +275,9 @@ def main(arguments):
     install = find_install(Path.home())
     if arguments[0] == "repair":
         repair(install)
+        return 0
+    if arguments[0] == "offer":
+        offer(install)
         return 0
     if arguments[0] != "status":
         if install is None:
