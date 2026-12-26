@@ -71,6 +71,11 @@ modules:
     scripts:
       - apply-theme-defaults.py
 
+  # Only the MedleyOS assistant opens at the first login, not Plasma's too.
+  - type: script
+    scripts:
+      - disable-plasma-welcome.sh
+
   # System updates are installed only when the user asks (medleyos-update and
   # the Updates page). Flatpak apps keep updating by themselves.
   - type: script

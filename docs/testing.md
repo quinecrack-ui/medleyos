@@ -100,7 +100,7 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 
 ### Assistant
 
-- [ ] At the first login of a new user, "MedleyOS Assistant" opens by itself. The desktop behind it is complete (panel, wallpaper).
+- [ ] At the first login of a new user, "MedleyOS Assistant" opens by itself. The desktop behind it is complete (panel, wallpaper). The Welcome Center of Plasma does not open.
 - [ ] "Skip Everything" closes it. After logging out and in again, it does not open.
 - [ ] "MedleyOS Assistant" is in the application menu and opens it again. Opening it twice brings the same window to the front.
 - [ ] With "Next" you can reach the last step without choosing anything. Afterwards, `systemctl is-enabled docker.socket` prints `disabled`, `rpm-ostree kargs` has no `lockdown=integrity`, and `medleyos-android status` says Android is not set up.
