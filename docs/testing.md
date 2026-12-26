@@ -187,4 +187,5 @@ Save the checksums of the Windows EFI partition first, as in the README section 
 ### With Wallpaper Engine (paid, on Steam)
 
 - [ ] After subscribing to one video, one web and one scene wallpaper in the Workshop, the three appear in the Plasma wallpaper settings without choosing a folder, and play.
+- [ ] A scene wallpaper with particles appears within a few seconds, also the first time, and the particles are visible. `journalctl --user -b | grep SOFTBLEND` prints nothing.
 - [ ] After locking and unlocking the screen, and after a restart, the wallpaper is still there and Plasma has not crashed.

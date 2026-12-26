@@ -131,6 +131,15 @@ The maintainer wants to choose the wallpaper in the window of Wallpaper Engine, 
 
 Alternative to the plugin: [waywallen](https://github.com/waywallen/waywallen), the project the original author moved to. It is a separate program with a Flatpak, so a crash would not take the desktop with it. It needs a third-party plugin installed by hand for scene and web wallpapers, and it was changing daily when this was written. Worth another look in phase 4.
 
+### Scene wallpapers: faster loading, and their particles (2026-12-26)
+
+On a real computer, a scene wallpaper took about a minute to appear, every time. The log showed the shaders of its particles failing one after another, about three seconds each. `files/scripts/wallpaper-engine-scenes.patch` fixes two problems of the plugin:
+
+- Speed. To translate a shader, the plugin compiled a regular expression for each pair of vector variables and ran it over the whole source. The patch does the same replacement in one pass. A test shader of 273 lines went from 1.4 to 0.07 seconds, with the same result. Shaders that compile are cached, but the ones that failed were translated again on every load.
+- Particles. Since an update of Wallpaper Engine in December 2026, its particle shaders can fade near other objects ("soft blending"). The plugin moves every `#include` out of its `#if`, so that code was compiled without its depth texture and failed with `'SOFTBLEND_DEPTH_SAMPLER' : undeclared identifier`. The plugin has no depth texture to give it, so the patch turns the effect off: particles appear, with hard edges where they touch something.
+
+Both belong in the plugin itself, so they should be offered to its authors. When they are included there, delete the patch.
+
 ## Updates
 
 ### System updates only when the user asks (2026-12-24)
