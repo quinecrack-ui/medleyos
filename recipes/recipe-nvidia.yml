@@ -18,6 +18,11 @@ modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml
 
+  # The driver brings 32-bit Mesa packages that must match the 64-bit ones.
+  - type: script
+    scripts:
+      - update-mesa.sh
+
   # Installs the Nvidia driver with the Universal Blue installer
   # (ublue-os/akmods). The modules are signed with the Universal Blue key.
   - type: akmods

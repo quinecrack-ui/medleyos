@@ -40,6 +40,10 @@ Both recipes share everything else through `recipes/common/`. Separating the sha
 
 Rejected: `ghcr.io/blue-build/base-images/fedora-kinoite-nvidia-open`, which already ships the driver. It works, but it is not from Universal Blue and signs the kernel modules with a different key.
 
+### Mesa updated before the Nvidia driver (2026-12-26)
+
+The Nvidia installer from Universal Blue adds the 32-bit Mesa packages in their newest version. On 2026-12-26 the base image was three days old and had Mesa 26.2.8, the repository had 26.3.3, and the Nvidia edition stopped building because files of the two versions conflict. `files/scripts/update-mesa.sh` updates the 64-bit packages first, so the build does not depend on how recent the base image is. The standard edition has no 32-bit Mesa and keeps the version of the base image.
+
 ## Apps
 
 ### Flatpak for user apps, RPM only for what touches the system (2026-12-19)
