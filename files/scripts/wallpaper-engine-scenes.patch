@@ -1,0 +1,60 @@
+diff --git a/src/backend_scene/src/WPShaderParser.cpp b/src/backend_scene/src/WPShaderParser.cpp
+index 536016a..a333380 100644
+--- a/src/backend_scene/src/WPShaderParser.cpp
++++ b/src/backend_scene/src/WPShaderParser.cpp
+@@ -104,7 +104,12 @@ inline std::string LoadGlslInclude(fs::VFS& vfs, const std::string& input) {
+         auto includeName = lineStr.substr(inP, inE - inP);
+         auto includeSrc  = fs::GetFileContent(vfs, "/assets/shaders/" + includeName);
+         output.append("\n//-----include " + includeName + "\n");
++        // Includes are moved out of their #if. This one only compiles after the
++        // shader has chosen a depth texture, so leave it out otherwise.
++        const bool softBlending = includeSrc.find("SOFTBLEND_DEPTH_SAMPLER") != std::string::npos;
++        if (softBlending) output.append("#ifdef SOFTBLEND_DEPTH_SAMPLER\n");
+         output.append(LoadGlslInclude(vfs, includeSrc));
++        if (softBlending) output.append("\n#endif\n");
+         output.append("\n//-----include end\n");
+ 
+         pos = lineEnd;
+@@ -879,14 +884,22 @@ inline std::string FixImplicitConversions(const std::string& src, ShaderType sta
+         auto fixTrunc = [&result](const std::set<std::string>& dst,
+                                   const std::set<std::string>& src,
+                                   const char*                  swizzle) {
+-            for (const auto& d : dst) {
+-                for (const auto& s : src) {
+-                    if (d == s) continue;
+-                    std::regex re("\\b(" + d + ")\\s*=\\s*(" + s + ")\\s*;");
+-                    result =
+-                        std::regex_replace(result, re, "$1 = $2." + std::string(swizzle) + ";");
+-                }
++            // One pass over the source: compiling a regex per pair of names took
++            // seconds with the shaders of particles.
++            static const std::regex assignment(R"(\b(\w+)\s*=\s*(\w+)\s*;)");
++            std::string             fixed;
++            auto                    copied = result.cbegin();
++            for (auto it = std::sregex_iterator(result.cbegin(), result.cend(), assignment);
++                 it != std::sregex_iterator();
++                 ++it) {
++                const auto d = (*it)[1].str(), s = (*it)[2].str();
++                if (d == s || ! dst.count(d) || ! src.count(s)) continue;
++                fixed.append(copied, (*it)[0].first);
++                fixed += d + " = " + s + "." + swizzle + ";";
++                copied = (*it)[0].second;
+             }
++            fixed.append(copied, result.cend());
++            result = std::move(fixed);
+         };
+ 
+         fixTrunc(vec2_vars, vec3_vars, "xy");
+@@ -1131,6 +1144,12 @@ bool WPShaderParser::CompileToSpv(std::string_view scene_id, std::span<WPShaderU
+     codes.clear();
+     if (units.empty()) return false;
+ 
++    // Soft particles read the depth of the scene, and this renderer has no
++    // _rt_FullDepthBuffer. Draw them with hard edges instead of dropping them.
++    if (const auto soft = shader_info->combos.find("SOFTBLENDING");
++        soft != shader_info->combos.end())
++        soft->second = "0";
++
+     for (auto& unit : units) {
+         if (! Preprocess(unit, shader_info->combos)) return false;
+     }

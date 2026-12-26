@@ -124,11 +124,21 @@ The maintainer wants to choose the wallpaper in the window of Wallpaper Engine, 
 
 - `medleyos-wallpaper-engine enable` adds a script to the window of Wallpaper Engine, which is a web page. The script copies the chosen file to the program's own settings, and the program saves them. `files/scripts/wallpaper-engine-follow.patch` makes the plugin read that value when the usual one is empty. The idea comes from the fork [Plaer1/wallpaper-engine-kde-plugin](https://github.com/Plaer1/wallpaper-engine-kde-plugin), which has a similar script; the MedleyOS one is written separately.
 - It changes files of a paid program in the user's own copy, so it is off until the user asks for it, and `disable` restores the page. The image contains nothing from Wallpaper Engine. If an update changes the page, the command stops without touching it; if it only renames what the script reads, nothing is saved and the desktop keeps the last wallpaper.
+- The plugin has its own "Follow Wallpaper Engine" option, and users turned it on expecting it to be enough. So `medleyos-wallpaper-engine-offer.path` notices when Wallpaper Engine is installed and a notification offers to set everything up, once per user. It asks instead of doing it alone, because it changes files of a program that is not part of MedleyOS.
 - Steam restores the page when it updates Wallpaper Engine. A user service, enabled by the same command, adds the script again at login.
 - Wallpaper Engine does not draw the desktop: the plugin does. Making Windows programs draw it is phase 4.
 - Scene wallpapers stay black in a virtual machine whose graphics lack the OpenGL extension `GL_EXT_memory_object`, which the plugin needs to receive the picture from Vulkan. The log says `EXT_memory_object not available`. Video wallpapers work there.
 
 Alternative to the plugin: [waywallen](https://github.com/waywallen/waywallen), the project the original author moved to. It is a separate program with a Flatpak, so a crash would not take the desktop with it. It needs a third-party plugin installed by hand for scene and web wallpapers, and it was changing daily when this was written. Worth another look in phase 4.
+
+### Scene wallpapers: faster loading, and their particles (2026-12-26)
+
+On a real computer, a scene wallpaper took about a minute to appear, every time. The log showed the shaders of its particles failing one after another, about three seconds each. `files/scripts/wallpaper-engine-scenes.patch` fixes two problems of the plugin:
+
+- Speed. To translate a shader, the plugin compiled a regular expression for each pair of vector variables and ran it over the whole source. The patch does the same replacement in one pass. A test shader of 273 lines went from 1.4 to 0.07 seconds, with the same result. Shaders that compile are cached, but the ones that failed were translated again on every load.
+- Particles. Since an update of Wallpaper Engine in December 2026, its particle shaders can fade near other objects ("soft blending"). The plugin moves every `#include` out of its `#if`, so that code was compiled without its depth texture and failed with `'SOFTBLEND_DEPTH_SAMPLER' : undeclared identifier`. The plugin has no depth texture to give it, so the patch turns the effect off: particles appear, with hard edges where they touch something.
+
+Both belong in the plugin itself, so they should be offered to its authors. When they are included there, delete the patch.
 
 ## Updates
 

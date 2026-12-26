@@ -77,13 +77,17 @@ class TranslationsTest(unittest.TestCase):
                     for argument in re.findall(r"%\d", text):
                         self.assertIn(argument, translated[text][-1])
 
-    def test_texts_of_the_update_notice(self):
-        content = (BIN / "medleyos-update-notify").read_text(encoding="utf-8")
-        translated = catalog(SRC / "kcm_medleyos_updates/po/es/kcm_medleyos_updates.po")
-        texts = re.findall(r'_\("([^"]+)"\)', content)
-        self.assertTrue(texts)
-        for text in texts:
-            self.assertTrue(all(translated.get(text, [""])), text)
+    def test_texts_of_the_notifications(self):
+        for command, po in (
+            ("medleyos-update-notify", "kcm_medleyos_updates/po/es/kcm_medleyos_updates.po"),
+            ("medleyos-wallpaper-engine", "medleyos_welcome/po/es/medleyos-welcome.po"),
+        ):
+            content = (BIN / command).read_text(encoding="utf-8")
+            translated = catalog(SRC / po)
+            texts = re.findall(r'_\("([^"]+)"\)', content)
+            self.assertTrue(texts)
+            for text in texts:
+                self.assertTrue(all(translated.get(text, [""])), text)
 
 
 class CatalogOfCommandsTest(unittest.TestCase):

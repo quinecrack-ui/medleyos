@@ -1,0 +1,13 @@
+[Unit]
+Description=Notice when Wallpaper Engine is installed
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# Only the main library of the Steam Flatpak. For other libraries, there is
+# the entry in the application menu.
+[Path]
+PathExists=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/wallpaper_engine/ui/dist/index.html
+
+[Install]
+WantedBy=graphical-session.target

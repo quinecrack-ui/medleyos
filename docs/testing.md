@@ -152,7 +152,7 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 ### Wallpaper Engine plugin
 
 - [ ] Right click on the desktop > Desktop and Wallpaper > Wallpaper type lists "Wallpaper Engine for Kde". Choosing it does not close the panel or the desktop. Without Wallpaper Engine there is nothing to play; go back to "Image".
-- [ ] With Wallpaper Engine installed (paid, on Steam): open "Use Wallpaper Engine on the Desktop" from the menu, restart Wallpaper Engine, and choose two video wallpapers one after the other. The desktop changes each time. Scene wallpapers can stay black in a virtual machine.
+- [ ] With Wallpaper Engine installed (paid, on Steam): a notification offers to show its wallpapers on the desktop. Say yes, restart Wallpaper Engine, and choose two video wallpapers one after the other. The desktop changes each time. Scene wallpapers can stay black in a virtual machine.
 - [ ] `medleyos-wallpaper-engine disable` leaves `ui/dist/index.html` without the `medleyos-selection.js` line, and the desktop no longer changes.
 
 ## Phase 2 on a real computer
@@ -187,4 +187,5 @@ Save the checksums of the Windows EFI partition first, as in the README section 
 ### With Wallpaper Engine (paid, on Steam)
 
 - [ ] After subscribing to one video, one web and one scene wallpaper in the Workshop, the three appear in the Plasma wallpaper settings without choosing a folder, and play.
+- [ ] A scene wallpaper with particles appears within a few seconds, also the first time, and the particles are visible. `journalctl --user -b | grep SOFTBLEND` prints nothing.
 - [ ] After locking and unlocking the screen, and after a restart, the wallpaper is still there and Plasma has not crashed.
