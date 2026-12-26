@@ -58,6 +58,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-follow.patch` | Compilan en su propia etapa el complemento de Wallpaper Engine para Plasma, con un cambio de MedleyOS, y comprueban que se puede cargar |
 | `files/scripts/configure-services.sh` | Script de compilación que deja Docker apagado, activa el aviso de actualizaciones y comprueba que están los programas que necesitan las órdenes |
 | `files/scripts/update-anticheat-list.py` | Actualiza la lista de juegos con antitrampas, en cada compilación o a mano |
+| `files/scripts/disable-plasma-welcome.sh` | Script de compilación que impide que el Centro de bienvenida de Plasma se abra solo, porque MedleyOS tiene su propio asistente |
 | `files/scripts/disable-automatic-updates.sh` | Script que se ejecuta al compilar y desactiva las actualizaciones automáticas del sistema que trae la imagen base |
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
 | `tests/` | Pruebas de la lógica de esas órdenes y de las traducciones |

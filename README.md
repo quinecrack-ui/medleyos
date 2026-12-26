@@ -56,6 +56,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-follow.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with a MedleyOS change, and check that it can load |
 | `files/scripts/configure-services.sh` | Build-time script that leaves Docker off, turns on the update notice and checks that the programs the commands need are there |
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
+| `files/scripts/disable-plasma-welcome.sh` | Build-time script that stops the Welcome Center of Plasma from opening by itself, because MedleyOS has its own assistant |
 | `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
 | `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
 | `tests/` | Tests of the logic of those commands and of the translations |
