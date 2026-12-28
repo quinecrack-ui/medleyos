@@ -57,10 +57,11 @@ modules:
 
   # System identity in /etc/os-release. ID stays "fedora" (see
   # docs/decisions.md): changing it breaks COPR and Fedora tooling.
+  # PRETTY_NAME is also the name in the boot menu.
   - type: os-release
     properties:
       NAME: MedleyOS
-      PRETTY_NAME: MedleyOS (Fedora 45, KDE Plasma)
+      PRETTY_NAME: MedleyOS
       VARIANT: KDE Plasma
       VARIANT_ID: medleyos
       LOGO: medleyos-logo

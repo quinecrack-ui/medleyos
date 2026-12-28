@@ -18,6 +18,10 @@ Only the visible name changes. The documentation of BlueBuild's `os-release` mod
 
 Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu, in System Settings > About this System (through `LOGO=medleyos-logo` in os-release) and in the boot splash.
 
+### `PRETTY_NAME` is only "MedleyOS" (2026-12-28)
+
+It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
+
 ## Base image
 
 ### `ghcr.io/ublue-os/kinoite-main`, Fedora 45 (2026-12-19)
