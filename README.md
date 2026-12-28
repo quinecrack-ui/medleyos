@@ -328,7 +328,7 @@ sudo bootc upgrade
 systemctl reboot
 ```
 
-The previous version is kept. If an update causes problems, open MedleyOS Updates, select "Use This Version" next to the previous one under "Installed Versions", and restart. If the desktop does not start, pick it from the GRUB menu at boot. From a terminal:
+The previous version is kept. If an update causes problems, open MedleyOS Updates, select "Use This Version" next to the previous one under "Installed Versions", and restart. If the desktop does not start, pick it from the GRUB menu at boot, where it is marked "(Previous version)". From a terminal:
 
 ```bash
 medleyos-update versions

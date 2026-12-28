@@ -53,6 +53,8 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 
 - [ ] `cat /etc/os-release` shows `NAME="MedleyOS"` and `PRETTY_NAME="MedleyOS"`.
 - [ ] The newest entry of the boot menu starts with "MedleyOS", without "(Fedora 45, KDE Plasma)".
+- [ ] With two versions installed and after one normal restart, the older one has "(Previous version)" in the boot menu, or "(Versión anterior)" if the system is in Spanish, and the newest has no label. `systemctl status medleyos-boot-labels` says "active".
+- [ ] Choose the older version in MedleyOS Updates and restart: it is now `ostree:0` and still has the label. Both entries start.
 - [ ] System Settings > About this System shows "MedleyOS" and the four-tile logo.
 - [ ] The application menu button in the panel shows the logo.
 

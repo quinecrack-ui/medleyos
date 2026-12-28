@@ -24,6 +24,11 @@ systemctl --global enable medleyos-update-notify.timer
 # the desktop the wallpaper chosen in it. Nothing changes without a yes.
 systemctl --global enable medleyos-wallpaper-engine-offer.path
 
+# During shutdown, marks the older versions of the system in the boot menu.
+systemctl enable medleyos-boot-labels.service
+# It has to stop after this unit of OSTree, which writes the menu.
+systemctl cat ostree-finalize-staged.service >/dev/null
+
 # medleyos-update rollback needs this subcommand of ostree.
 ostree admin set-default --help >/dev/null
 # It reads the history of rpm-ostree with GLib.
