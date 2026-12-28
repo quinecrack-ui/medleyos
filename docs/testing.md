@@ -34,6 +34,16 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 
+## Boot time
+
+Measure on the second boot of a version, because the first one does more work.
+
+- [ ] `systemd-analyze blame | head` lists neither `system-flatpak-setup.service` nor `fedora-atomic-desktop-appstream-cache-refresh.service`, and there is no notification about installing Flatpaks.
+- [ ] After removing Flatseal (`flatpak uninstall com.github.tchx84.Flatseal`) and restarting, it is installed again.
+- [ ] `systemctl is-active waydroid-container` prints `inactive`. With Android set up, opening an Android app after a restart works, also on a system where Android was set up before this change.
+- [ ] After 20 minutes, `systemctl status flatpak-system-update.service` shows that it ran without errors.
+- [ ] Nvidia edition: the MedleyOS logo appears while the system starts, and the desktop works as before.
+
 ## Anti-cheat
 
 - [ ] On a fresh install, `cat /proc/cmdline` does not include `lockdown=integrity`, and `sudo medleyos-anticheat status` says "off".
