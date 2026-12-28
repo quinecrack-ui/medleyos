@@ -334,6 +334,8 @@ On 2026-12-23 the SourceForge project and account returned 404 a few hours after
 
 The `from_run` input publishes the ISOs of an earlier run without building them again. It is used to complete the release of 2026-12-23, and it can add the SourceForge links to a recent release later.
 
+The release notes list the pull requests merged since the previous release (2026-12-28). The workflow takes them from the merge commits between both releases, so the title of each pull request is what users read.
+
 ### GitHub action `blue-build/github-action@v1.14` (2026-12-19)
 
 The template used v1.13; the latest release on 2026-12-19 is v1.14.2. `v1.14` receives fixes within that version.
