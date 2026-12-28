@@ -139,10 +139,6 @@ Step {
             text: i18n("Restart into Windows")
         }
 
-        Paragraph {
-            text: i18n("Windows is installed on this computer. This restarts into it once; the restart after that comes back to the usual system. Nothing is written to any disk.")
-        }
-
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
@@ -155,6 +151,14 @@ Step {
             icon.name: "system-reboot"
             enabled: !windowsNext.running && Assistant.busy === 0
             onClicked: windowsDialog.open()
+        }
+
+        Paragraph {
+            text: i18n("Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS.")
+        }
+
+        Paragraph {
+            text: i18n("It works only once. When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes.")
         }
     }
 
