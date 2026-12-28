@@ -80,7 +80,6 @@ class TranslationsTest(unittest.TestCase):
     def test_texts_of_the_notifications(self):
         for command, po in (
             ("medleyos-update-notify", "kcm_medleyos_updates/po/es/kcm_medleyos_updates.po"),
-            ("medleyos-wallpaper-engine", "medleyos_welcome/po/es/medleyos-welcome.po"),
         ):
             content = (BIN / command).read_text(encoding="utf-8")
             translated = catalog(SRC / po)

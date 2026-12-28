@@ -20,9 +20,9 @@ done
 # notification if there is one. It downloads and installs nothing.
 systemctl --global enable medleyos-update-notify.timer
 
-# When Wallpaper Engine is installed, a notification offers once to show on
-# the desktop the wallpaper chosen in it. Nothing changes without a yes.
-systemctl --global enable medleyos-wallpaper-engine-offer.path
+# Shows on the desktop the wallpaper chosen in Wallpaper Engine. Without that
+# program it does nothing, and no process waits for it.
+systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine.service
 
 # During shutdown, marks the older versions of the system in the boot menu.
 systemctl enable medleyos-boot-labels.service

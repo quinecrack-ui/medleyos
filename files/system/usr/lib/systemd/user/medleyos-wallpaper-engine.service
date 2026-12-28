@@ -1,11 +1,18 @@
 [Unit]
-Description=Keep Wallpaper Engine saving the chosen wallpaper
+Description=Show on the desktop the wallpaper chosen in Wallpaper Engine
 Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+# Skipped until Steam has been used.
+ConditionPathExists=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/libraryfolders.vdf
+# Several choices in a row are normal.
+StartLimitIntervalSec=0
 
-# Off until the user runs "medleyos-wallpaper-engine enable".
+# Started by medleyos-wallpaper-engine.path, and once at login for the changes
+# made without a session. It ends after about a second.
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/medleyos-wallpaper-engine repair
+ExecStart=/usr/bin/medleyos-wallpaper-engine sync
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
