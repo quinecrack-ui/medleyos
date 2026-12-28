@@ -211,10 +211,11 @@ Save the checksums of the Windows EFI partition first, as in the README section 
 
 ### With a game controller
 
-- [ ] In System Settings > Game Controller, "Allow using as pointer and keyboard" is on for a user who never changed it.
-- [ ] With the screen set to turn off after 1 minute (System Settings > Power Management), play for 3 minutes using only the controller. The screen stays on.
-- [ ] During the game, the controller does not move the pointer or press keys (for example, B does not also act as Escape). Note the controller model and whether it uses a cable or Bluetooth, above all with PlayStation controllers.
-- [ ] With the controller connected and untouched, the screen turns off after that minute.
+With "Allow using as pointer and keyboard" off in System Settings > Game Controller, which is the default, and the screen set to turn off after 1 minute in Power Management:
+
+- [ ] With the controller connected, `systemctl --user list-units 'medleyos-controller-activity@*'` shows it running, also when it was connected before logging in. After disconnecting it, the list is empty.
+- [ ] Play for 5 minutes using only the controller. The screen stays on.
+- [ ] Leave the controller connected and untouched. The screen turns off after about 2 minutes: the minute of the command, and then Plasma's.
 
 ### With Wallpaper Engine (paid, on Steam)
 

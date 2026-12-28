@@ -212,11 +212,13 @@ The boot loader reads the whole initramfs before Linux starts, which took 15 s o
 
 ### A game controller keeps the screen on (2026-12-28)
 
-Plasma did not count a game controller as activity, so the screen turned off in the middle of a game played only with one. Since 6.6, KWin has a plugin, `gamecontroller`, that solves it, but Plasma ships it turned off. `apply-theme-defaults.py` turns it on by default (`gamecontrollerEnabled` in the `[Plugins]` group of `kwinrc`). It is the switch "Allow using as pointer and keyboard" in System Settings > Game Controller, and what each user chooses there takes precedence. The plugin runs inside KWin and only reads controllers that are connected, so there is no new background process.
+Plasma on Wayland does not count a game controller as activity, so the screen turned off in the middle of a game played only with one. `medleyos-controller-activity` reads the controller, and while it is used asks Plasma to keep the screen on, with the same request that video players make (`org.freedesktop.ScreenSaver`). It takes the request back 60 seconds after the last use, and Plasma's own timeouts for the screen and the lock start then. A stick at rest does not count: it has to move an eighth of its range.
 
-The same switch lets the controller move the pointer and press keys (A is Enter, B is Escape) while no program has the controller open. KWin knows that by watching its `/dev/input/event*` device. A game that reads the controller another way (`hidraw`, which Proton can use with PlayStation controllers) may not be noticed, and then the buttons would also act as keys during the game. This comes from reading the KWin 6.8 code and has not been tested; `docs/testing.md` has the check. Plasma has no setting that keeps the screen on without the pointer.
+udev starts one process for each controller when it is connected, and it ends when the controller is disconnected, so nothing runs without one. After noticing use it sleeps for 30 seconds without reading.
 
-Alternatives discarded: turning off the screen timeout for everyone wastes power, and blocking it while the Epic Games Launcher is open would also keep the screen on when nobody is playing, and would not help other games.
+Plasma has its own solution since 6.6, a KWin plugin that it ships turned off: "Allow using as pointer and keyboard" in System Settings > Game Controller. It is not turned on by default, because it also moves the pointer and presses keys (A is Enter, B is Escape) while KWin believes that no program has the controller open. KWin only notices programs that open `/dev/input/event*`; from its code, a game that uses `hidraw`, as Proton can with PlayStation controllers, would also receive those keys. Plasma has no setting for one without the other. If a future version does, it should replace this command.
+
+Other alternatives discarded: `SimulateUserActivity`, from the same D-Bus interface, does nothing on Wayland; a KWin plugin of our own would have to be built again for every version of KWin; blocking the timeout while the Epic Games Launcher is open would also keep the screen on when nobody is playing.
 
 ## First-boot assistant
 

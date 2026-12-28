@@ -465,7 +465,6 @@ systemctl reboot
 ## What works and what doesn't
 
 - Windows games: Steam with Proton. For Fortnite and other EAC Linux v2 games, see the previous section.
-- Game controllers: using one keeps the screen on. While no game is using it, it also moves the pointer; to turn off both, clear "Allow using as pointer and keyboard" in System Settings > Game Controller.
 - Windows programs: Bottles, and WinBoat for programs Wine cannot run (see [WinBoat](#winboat)). Opening an `.exe` file with a double click does not work yet.
 - Android: Waydroid, set up from the assistant. With the proprietary Nvidia driver, Waydroid runs without GPU acceleration (software rendering), so it is slower than on AMD or Intel graphics.
 - macOS apps: out of scope for the first version.
