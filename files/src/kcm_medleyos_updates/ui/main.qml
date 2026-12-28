@@ -23,7 +23,7 @@ KCM.SimpleKCM {
             return i18n("Downloading and installing the update. This can take several minutes; you can keep using the computer.");
         }
         if (kcm.task === "switching") {
-            return i18n("Changing the version…");
+            return i18n("Changing the version. If it has to be downloaded, this can take several minutes; you can keep using the computer.");
         }
         switch (kcm.state) {
         case "ready":
@@ -144,7 +144,7 @@ KCM.SimpleKCM {
 
             Kirigami.Heading {
                 level: 3
-                text: i18n("Versions on This Computer")
+                text: i18n("Installed Versions")
             }
 
             Repeater {
@@ -172,10 +172,10 @@ KCM.SimpleKCM {
                             wrapMode: Text.WordWrap
                             opacity: 0.75
                             font: Kirigami.Theme.smallFont
-                            visible: text !== ""
                             text: version.modelData.booted && version.modelData.next ? i18n("In use")
                                 : version.modelData.booted ? i18n("In use until the restart")
-                                : version.modelData.next ? i18n("Starts after the restart") : ""
+                                : version.modelData.next ? i18n("Starts after the restart")
+                                : version.modelData.download ? i18n("Downloaded again if you choose it") : i18n("On the disk")
                         }
                     }
 
@@ -218,11 +218,13 @@ KCM.SimpleKCM {
     Kirigami.PromptDialog {
         id: versionDialog
 
-        property var version: ({ name: "", date: "", booted: false, next: false })
+        property var version: ({ name: "", date: "", booted: false, next: false, download: false })
 
         title: version.booted ? i18n("Keep This Version?") : i18n("Change the Version?")
         subtitle: version.booted
             ? i18n("The computer will keep starting the version in use. If an update is waiting for a restart, it is discarded.")
+            : version.download
+            ? i18n("The version will be downloaded, which can take several minutes, and the computer will start it after a restart. Your files, apps and settings are kept. If an update is waiting for a restart, it is discarded.")
             : i18n("The computer will start the chosen version after a restart. Your files and apps are kept. System settings, such as Wi-Fi networks, printers and user accounts, return to how they were when you last used that version.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [

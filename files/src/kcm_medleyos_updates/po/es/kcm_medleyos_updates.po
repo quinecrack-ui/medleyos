@@ -75,8 +75,8 @@ msgstr "Para usar la versión nueva, tienes que reiniciar el ordenador."
 msgid "Restart Later"
 msgstr "Reiniciar más tarde"
 
-msgid "Changing the version…"
-msgstr "Cambiando la versión…"
+msgid "Changing the version. If it has to be downloaded, this can take several minutes; you can keep using the computer."
+msgstr "Cambiando de versión. Si hay que descargarla, puede tardar varios minutos; mientras tanto puedes seguir usando el ordenador."
 
 msgid "Another version was chosen. Restart the computer to use it."
 msgstr "Has elegido otra versión. Reinicia el ordenador para usarla."
@@ -87,8 +87,8 @@ msgstr "La versión más nueva ya está en este ordenador. Si volviste atrás po
 msgid "Restart the computer to use the version you chose."
 msgstr "Reinicia el ordenador para usar la versión que has elegido."
 
-msgid "Versions on This Computer"
-msgstr "Versiones en este ordenador"
+msgid "Installed Versions"
+msgstr "Versiones instaladas"
 
 msgid "Unknown date"
 msgstr "Fecha desconocida"
@@ -101,6 +101,15 @@ msgstr "En uso hasta que reinicies"
 
 msgid "Starts after the restart"
 msgstr "Se usará al reiniciar"
+
+msgid "Downloaded again if you choose it"
+msgstr "Se vuelve a descargar si la eliges"
+
+msgid "On the disk"
+msgstr "Guardada en el disco"
+
+msgid "The version will be downloaded, which can take several minutes, and the computer will start it after a restart. Your files, apps and settings are kept. If an update is waiting for a restart, it is discarded."
+msgstr "La versión se descargará, lo que puede tardar varios minutos, y el ordenador arrancará con ella cuando reinicies. Tus archivos, aplicaciones y ajustes se conservan. Si hay una actualización pendiente de reiniciar, se descarta."
 
 msgid "Keep This Version"
 msgstr "Seguir con esta versión"
@@ -164,8 +173,12 @@ msgid "No previous version is kept on this computer."
 msgstr "No hay ninguna versión anterior guardada en este ordenador."
 
 #. Printed by /usr/bin/medleyos-update; keep in step with it.
-msgid "That version is no longer on this computer."
-msgstr "Esa versión ya no está en este ordenador."
+msgid "That version was not installed on this computer."
+msgstr "Esa versión no ha estado instalada en este ordenador."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "The version could not be downloaded. Check the internet connection; it may also be no longer published. The system has not changed."
+msgstr "No se pudo descargar la versión. Comprueba la conexión a internet; también puede que ya no esté publicada. El sistema no ha cambiado."
 
 #. Printed by /usr/bin/medleyos-update; keep in step with it.
 msgid "The version could not be changed."
