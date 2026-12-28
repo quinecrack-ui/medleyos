@@ -51,7 +51,7 @@ git -C "$SRC" checkout -q FETCH_HEAD
 # If one of these does not apply after changing COMMIT, see whether the plugin
 # does something like it already.
 # - follow: reads the choice that medleyos-wallpaper-engine saves, also when
-#   it is a packed scene.
+#   it is a packed scene, and lets the last choice win.
 # - scenes: loads scene wallpapers faster and draws their particles.
 # - placeholder: shows black, not an unrelated image, while a scene loads.
 git -C "$SRC" apply "$PATCHES/wallpaper-engine-follow.patch"

@@ -1,3 +1,86 @@
+diff --git a/plugin/contents/config/main.xml b/plugin/contents/config/main.xml
+index 6aef531..e5d23c4 100644
+--- a/plugin/contents/config/main.xml
++++ b/plugin/contents/config/main.xml
+@@ -22,6 +22,10 @@
+       <label>Follow this Wallpaper Engine profile</label>
+       <default></default>
+     </entry>
++    <entry name="FollowedSource" type="String">
++      <label>Last choice of Wallpaper Engine that was applied</label>
++      <default></default>
++    </entry>
+     <entry name="BackgroundColor" type="String">
+       <label>Last folder used</label>
+       <default>black</default>
+diff --git a/plugin/contents/ui/main.qml b/plugin/contents/ui/main.qml
+index 7de8d4c..56b7e45 100644
+--- a/plugin/contents/ui/main.qml
++++ b/plugin/contents/ui/main.qml
+@@ -37,8 +37,28 @@ Rectangle {
+     readonly property var followedSelection: followSteamUser ? follower.selection : ({})
+     readonly property var followSteamPaths: globalCfg.enabled && followSteamUser
+         ? pyext.detect_steam("") : steamDetect
+-    property string source: followedSelection.source
+-        || Qt.resolvedUrl(effCfg("WallpaperSource", wallpaper.configuration.WallpaperSource)).toString()
++    property string source:
++        Qt.resolvedUrl(effCfg("WallpaperSource", wallpaper.configuration.WallpaperSource)).toString()
++
++    // The last choice wins, whether it was made in Wallpaper Engine or in
++    // Plasma. A new choice in Wallpaper Engine is copied to the settings once;
++    // FollowedSource remembers it, so it does not come back at the next login.
++    onFollowedSelectionChanged: Qt.callLater(applyFollowedSelection)
++    onFollowSteamUserChanged: Qt.callLater(applyFollowedSelection)
++    function applyFollowedSelection() {
++        const followed = followSteamUser ? followedSelection.source || "" : "";
++        if(followSteamUser && !followed) return;
++        if(followed === effCfg("FollowedSource", wallpaper.configuration.FollowedSource)) return;
++        const changes = { "FollowedSource": followed };
++        if(followed) {
++            changes["WallpaperWorkShopId"] = followedSelection.workshopId;
++            changes["WallpaperSource"] = followed;
++        }
++        if(globalCfg.enabled)
++            globalCfg.setBatch(changes);
++        else
++            Object.keys(changes).forEach(key => { wallpaper.configuration[key] = changes[key]; });
++    }
+ 
+     property string filterStr: effCfg("FilterStr", wallpaper.configuration.FilterStr)
+ 
+@@ -63,8 +83,7 @@ Rectangle {
+     
+     property var curOpt: ({})
+     property string workshopid: {
+-        const wid = followedSelection.workshopId
+-            || effCfg("WallpaperWorkShopId", wallpaper.configuration.WallpaperWorkShopId);
++        const wid = effCfg("WallpaperWorkShopId", wallpaper.configuration.WallpaperWorkShopId);
+         pyext.read_wallpaper_config(wid).then(res => {
+             if (background.workshopid === wid) background.curOpt = res;
+         }).catch(error => console.error(error));
+@@ -194,7 +213,8 @@ Rectangle {
+     }
+ 
+     function getWorkshopIDPath() {
+-        if (followedSelection.projectDirectory) return followedSelection.projectDirectory;
++        if (followedSelection.projectDirectory && followedSelection.source === source)
++            return followedSelection.projectDirectory;
+         return Common.getProjectDirectory(wallpaperPath, workshopid,
+             steamDetect.projectDirs.length ? steamDetect.projectDirs : Common.getProjectDirs(steamlibrary));
+     }
+diff --git a/plugin/contents/ui/page/SettingPage.qml b/plugin/contents/ui/page/SettingPage.qml
+index e2b3a41..9ecfe5f 100644
+--- a/plugin/contents/ui/page/SettingPage.qml
++++ b/plugin/contents/ui/page/SettingPage.qml
+@@ -261,7 +261,7 @@ Flickable {
+                     wrapMode: Text.WordWrap
+                     color: Kirigami.Theme.disabledTextColor
+                     text: followEditor.status
+-                        || qsTr("Use the saved Wallpaper Engine selection. Randomization pauses while following.")
++                        || qsTr("Change to the wallpaper chosen in Wallpaper Engine. You can still choose another one here: the last choice wins. Randomization pauses while following.")
+                 }
+             }
+ 
 diff --git a/src/WallpaperEngineFollower.cpp b/src/WallpaperEngineFollower.cpp
 index f323a01..674c7b5 100644
 --- a/src/WallpaperEngineFollower.cpp
