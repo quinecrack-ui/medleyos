@@ -153,6 +153,16 @@ The maintainer asked for a "Look for Updates" button in the settings that offers
 - Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
 - The page opens without using the network. It has its own name, "MedleyOS Updates", because Discover adds a page called "Software Update" to the same category.
 
+### Going back to an earlier version from the page (2026-12-28)
+
+The maintainer asked for the updates page to offer going back to a version installed before, in case one fails. The page lists the versions on the computer and `medleyos-update rollback` chooses which one starts after a restart.
+
+- It lists only what is on the disk: normally the version in use and the previous one, plus any that the user pinned with `ostree admin pin`. Downloading older images from the registry was discarded: following a fixed image stops the updates, and going back must work without a connection.
+- It uses `ostree admin set-default`. `rpm-ostree rollback` and `bootc rollback` know only one earlier version, and `rpm-ostree rollback` refuses when an update is waiting for a restart, which is a normal moment to change one's mind. `set-default` discards that update. The build fails if the subcommand disappears.
+- Nothing is deleted when going back, so the version left behind stays in the list and the choice can be undone.
+- `/etc` belongs to each version, so settings changed after the update are not in the previous one. The dialog says so before asking for the password.
+- After going back, the newest image is often the one that failed. The page then says that it is already on the computer, and the update notice stays silent until there is a different one.
+
 ## First-boot assistant
 
 ### A Qt/QML app, not `yafti` (2026-12-24)
