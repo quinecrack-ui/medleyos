@@ -1,0 +1,153 @@
+#!/usr/bin/python3
+"""Keeps the screen on while a game controller is being used.
+
+    medleyos-controller-activity event5
+
+Plasma on Wayland does not count a game controller as activity. While the
+controller is used, this command asks Plasma not to turn off the screen
+(org.freedesktop.ScreenSaver, the request that video players make), and takes
+the request back a minute after the last use. Plasma's own timeout starts
+counting then. It only reads the controller: it sends no keys and does not
+move the pointer.
+
+udev starts one for each controller (80-medleyos-game-controller.rules and
+medleyos-controller-activity@.service), and it ends when the controller is
+disconnected. After each use it sleeps for a while without reading, so that
+it costs nothing during a game.
+"""
+
+import fcntl
+import os
+import select
+import struct
+import sys
+import time
+
+HOLD = 60    # seconds the screen is kept on after the last use
+PAUSE = 30   # seconds without reading after noticing use; less than HOLD
+QUIET = 0.1  # seconds between reads that show no use (noise of the sticks)
+OPEN_TRIES = 30  # every 2 seconds: at login, access arrives with the session
+
+EVENT = struct.Struct("llHHi")  # struct input_event of <linux/input.h>
+ABSINFO = struct.Struct("6i")   # value, minimum, maximum, fuzz, flat, resolution
+EV_KEY, EV_ABS = 1, 3
+
+
+class Controller:
+    def __init__(self, fd):
+        self.fd = fd
+        self.steps = {}      # axis: smallest movement that counts as use
+        self.positions = {}  # axis: position when it last counted
+
+    def axis_step(self, axis):
+        """An eighth of the range, so that a stick at rest does not count."""
+        if axis not in self.steps:
+            data = fcntl.ioctl(self.fd, 0x80184540 + axis, bytes(ABSINFO.size))  # EVIOCGABS
+            _, low, high, *_ = ABSINFO.unpack(data)
+            self.steps[axis] = max((high - low) / 8, 1)
+        return self.steps[axis]
+
+    def is_use(self, kind, code, value):
+        if kind == EV_KEY:
+            return True
+        if kind != EV_ABS:
+            return False
+        step = self.axis_step(code)
+        if abs(value - self.positions.setdefault(code, value)) < step:
+            return False
+        self.positions[code] = value
+        return True
+
+    def used(self):
+        """Reads everything pending. Raises OSError once disconnected."""
+        result = False
+        while True:
+            try:
+                data = os.read(self.fd, EVENT.size * 64)
+            except BlockingIOError:
+                return result
+            if not data:
+                raise OSError("the controller was disconnected")
+            for _, _, kind, code, value in EVENT.iter_unpack(data):
+                result = self.is_use(kind, code, value) or result
+
+
+class ScreenRequest:
+    """The request to Plasma. It also ends if this process does."""
+
+    def __init__(self):
+        self.cookie = None
+        self.bus = None
+
+    def call(self, method, signature, *values):
+        from gi.repository import Gio, GLib
+        try:
+            if self.bus is None:
+                self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            return self.bus.call_sync(
+                "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver",
+                "org.freedesktop.ScreenSaver", method, GLib.Variant(signature, values),
+                None, Gio.DBusCallFlags.NO_AUTO_START, 5000, None).unpack()
+        except GLib.Error as error:
+            print(f"{method}: {error.message}", file=sys.stderr)
+            return None
+
+    def start(self):
+        if self.cookie is None:
+            answer = self.call("Inhibit", "(ss)", "MedleyOS", "Game controller in use")
+            if answer:
+                self.cookie = answer[0]
+
+    def stop(self):
+        if self.cookie is not None:
+            self.call("UnInhibit", "(u)", self.cookie)
+            self.cookie = None
+
+
+def watch(controller, request):
+    poll = select.poll()
+    poll.register(controller.fd, select.POLLIN)
+    last_use = 0
+    while True:
+        # Without a request there is nothing to take back: wait for the
+        # controller, however long it takes.
+        wait = None
+        if request.cookie is not None:
+            wait = max(last_use + HOLD - time.monotonic(), 0) * 1000
+        poll.poll(wait)
+        if controller.used():
+            last_use = time.monotonic()
+            request.start()
+            time.sleep(PAUSE)
+            continue
+        if request.cookie is not None and time.monotonic() - last_use >= HOLD:
+            request.stop()
+        time.sleep(QUIET)
+
+
+def open_device(path):
+    for _ in range(OPEN_TRIES):
+        try:
+            return os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        except PermissionError:
+            time.sleep(2)
+    return None
+
+
+def main():
+    if len(sys.argv) != 2 or not sys.argv[1].startswith("event"):
+        print("Usage: medleyos-controller-activity eventN", file=sys.stderr)
+        return 2
+    try:
+        fd = open_device(os.path.join("/dev/input", os.path.basename(sys.argv[1])))
+        if fd is None:
+            print("No access to the controller", file=sys.stderr)
+            return 0
+        watch(Controller(fd), ScreenRequest())
+    except OSError:
+        pass  # disconnected; Plasma drops the request when this process ends
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

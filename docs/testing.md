@@ -209,6 +209,14 @@ Save the checksums of the Windows EFI partition first, as in the README section 
 - [ ] After "Yes, Turn On the Support" and the restart, every requirement passes, and the page offers to install the Epic Games Launcher.
 - [ ] Fortnite starts a regular match.
 
+### With a game controller
+
+With "Allow using as pointer and keyboard" off in System Settings > Game Controller, which is the default, and the screen set to turn off after 1 minute in Power Management:
+
+- [ ] With the controller connected, `systemctl --user list-units 'medleyos-controller-activity@*'` shows it running, also when it was connected before logging in. After disconnecting it, the list is empty.
+- [ ] Play for 5 minutes using only the controller. The screen stays on.
+- [ ] Leave the controller connected and untouched. The screen turns off after about 2 minutes: the minute of the command, and then Plasma's.
+
 ### With Wallpaper Engine (paid, on Steam)
 
 - [ ] After subscribing to one video, one web and one scene wallpaper in the Workshop, the three appear in the Plasma wallpaper settings without choosing a folder, and play.

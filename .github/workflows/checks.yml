@@ -40,5 +40,6 @@ jobs:
       - name: Units of systemd
         run: |
           sudo install -m 755 files/system/usr/bin/medleyos-{boot-labels,update-notify,wallpaper-engine} /usr/bin/
+          sudo install -m 755 files/system/usr/libexec/medleyos-controller-activity /usr/libexec/
           systemd-analyze verify files/system/usr/lib/systemd/system/*.service
           XDG_RUNTIME_DIR="$RUNNER_TEMP" systemd-analyze verify --user files/system/usr/lib/systemd/user/*.{path,service,timer}
