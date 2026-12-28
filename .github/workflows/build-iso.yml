@@ -257,7 +257,8 @@ jobs:
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" iso/* --clobber
-            gh release edit "$TAG" --notes-file notes.md
+            # A run that stopped while uploading leaves the release as a draft.
+            gh release edit "$TAG" --draft=false --notes-file notes.md
           else
             gh release create "$TAG" iso/* \
               --target "$BUILD_SHA" \
