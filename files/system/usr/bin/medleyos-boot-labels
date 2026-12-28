@@ -13,11 +13,15 @@ and still has the label.
 medleyos-boot-labels.service runs it while the computer shuts down, after
 OSTree has written the menu and before /boot is unmounted. It needs root.
 
+/boot can be mounted read-only, as OSTree itself expects. Then it is made
+writable only for this process, and only if there is something to change.
+
 Only the title line of the entries in /boot/loader/entries changes. Each file
 is replaced in one step, so an entry is always either the old one or the
 complete new one. If anything is not as expected, the entry stays as it is.
 """
 
+import ctypes
 import datetime
 import os
 import re
@@ -28,6 +32,9 @@ from pathlib import Path
 LABELS = {"en": "Previous version", "es": "Versión anterior"}
 OLD_LABEL = re.compile(r" \((?:" + "|".join(map(re.escape, LABELS.values())) + r")\)")
 TIMEOUT = 20  # seconds
+
+# From <sys/mount.h>
+MS_REMOUNT, MS_REC, MS_SLAVE, MS_RELATIME = 1 << 5, 1 << 14, 1 << 19, 1 << 21
 
 
 def label(root):
@@ -88,6 +95,27 @@ def with_label(text, wanted):
     return re.sub(r"^title .*$", change, text, count=1, flags=re.MULTILINE)
 
 
+def mount(folder, flags):
+    libc = ctypes.CDLL(None, use_errno=True)
+    path = os.fsencode(folder)
+    if libc.mount(path, path, None, ctypes.c_ulong(flags), None) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(folder))
+
+
+def make_writable(boot):
+    """Makes a read-only /boot writable for this process, as OSTree does.
+
+    The change is made in a private copy of the mounts, which disappears when
+    the process ends. The rest of the system keeps /boot read-only.
+    """
+    if not os.statvfs(boot).f_flag & os.ST_RDONLY:
+        return
+    os.unshare(os.CLONE_NEWNS)
+    mount("/", MS_REC | MS_SLAVE)
+    mount(boot, MS_REMOUNT | MS_RELATIME)
+
+
 def replace(path, text):
     """Writes a file so that a failure at any point leaves the old one."""
     # The boot loader and OSTree only read names that end in .conf.
@@ -110,10 +138,13 @@ def update(root):
             text = file.read()
         entries[path] = text, build_time(root, entry_commit(root, text))
     newest = max((time for _, time in entries.values()), default=None)
-    for path, (text, time) in entries.items():
-        changed = with_label(text, label(root) if time < newest else "")
-        if changed != text:
-            replace(path, changed)
+    changes = {path: with_label(text, label(root) if time < newest else "")
+               for path, (text, time) in entries.items()}
+    changes = {path: text for path, text in changes.items() if text != entries[path][0]}
+    if changes:
+        make_writable(root / "boot")
+    for path, text in changes.items():
+        replace(path, text)
 
 
 def main():
