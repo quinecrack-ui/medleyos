@@ -140,6 +140,10 @@ On a real computer, a scene wallpaper took about a minute to appear, every time.
 
 Both belong in the plugin itself, so they should be offered to its authors. When they are included there, delete the patch.
 
+### Black while a scene wallpaper loads (2026-12-28)
+
+At login, an icon stretched over the whole screen could appear until the scene wallpaper was ready. Until the first frame, the plugin gave Qt the OpenGL texture 0 as a placeholder. Qt refuses that number, keeps a texture it cannot bind, and draws with the last one it used. A small Qt program that does the same draws an icon over the whole window. `files/scripts/wallpaper-engine-placeholder.patch` uses a black pixel instead, also when a frame cannot be imported. This one also belongs in the plugin.
+
 ## Updates
 
 ### System updates only when the user asks (2026-12-24)
