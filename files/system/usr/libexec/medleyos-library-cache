@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Brings /etc/ld.so.cache, the list of installed libraries, up to date after
+# changing the version of the system. ldconfig.service runs it.
+#
+# systemd runs "ldconfig -X", which reads every library in /usr and holds up
+# the whole boot meanwhile: half a minute on a hard disk. The image already has
+# the list of its own libraries, made at build time by update-library-cache.sh,
+# so it is enough to copy it. If this computer has libraries that are not in
+# the image, ldconfig makes the list as usual.
+set -euo pipefail
+
+ROOT=${MEDLEYOS_ROOT:-}
+LDCONFIG=${MEDLEYOS_LDCONFIG:-ldconfig}
+# OSTree keeps here the /etc of the image, without local changes.
+IMAGE=$ROOT/usr/etc
+
+only_image_libraries() {
+    local link deployment folder
+    [ -s "$IMAGE/ld.so.cache" ] || return 1
+
+    # Same folders to look for libraries in.
+    cmp -s "$IMAGE/ld.so.conf" "$ROOT/etc/ld.so.conf" || return 1
+    diff -r "$IMAGE/ld.so.conf.d" "$ROOT/etc/ld.so.conf.d" >/dev/null 2>&1 || return 1
+
+    # No packages added, removed or replaced with rpm-ostree. The .origin file
+    # of the deployment lists them.
+    link=$(grep -oP '(^| )ostree=\K\S+' "$ROOT/proc/cmdline") || return 1
+    deployment=$(readlink -e "$ROOT/sysroot/$link") || return 1
+    [ -r "$deployment.origin" ] || return 1
+    if grep -qE '^\[(packages|overrides|modules)\]' "$deployment.origin"; then
+        return 1
+    fi
+
+    # No system extensions, which add files to /usr.
+    for folder in etc/extensions run/extensions var/lib/extensions; do
+        if [ -n "$(ls -A "$ROOT/$folder" 2>/dev/null)" ]; then
+            return 1
+        fi
+    done
+}
+
+if ! only_image_libraries; then
+    echo "This computer may have libraries that are not in the image: running ldconfig"
+    exec "$LDCONFIG" -X
+fi
+
+if cmp -s "$IMAGE/ld.so.cache" "$ROOT/etc/ld.so.cache"; then
+    echo "The list of libraries is already the one of the image"
+    exit 0
+fi
+# Replaced in one step, because every program reads it when it starts. "cp -a"
+# also keeps the SELinux label.
+cp -a "$IMAGE/ld.so.cache" "$ROOT/etc/ld.so.cache.medleyos"
+mv -f "$ROOT/etc/ld.so.cache.medleyos" "$ROOT/etc/ld.so.cache"
+echo "List of libraries copied from the image"

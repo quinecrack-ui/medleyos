@@ -110,5 +110,64 @@ class OncePerVersionTest(FolderTest):
         self.assertEqual(self.run_command("other", "man"), 2)
 
 
+
+class LibraryCacheTest(FolderTest):
+    def setUp(self):
+        super().setUp()
+        self.deployment = self.folder / "ostree/deploy/default/deploy/aaa.0"
+        for etc in ("usr/etc", "etc"):
+            (self.folder / etc / "ld.so.conf.d").mkdir(parents=True)
+            (self.folder / etc / "ld.so.conf").write_text("include ld.so.conf.d/*.conf\n")
+        (self.folder / "usr/etc/ld.so.cache").write_text("new")
+        (self.folder / "etc/ld.so.cache").write_text("old")
+        (self.folder / "proc").mkdir()
+        (self.folder / "proc/cmdline").write_text("rw ostree=/ostree/boot.1/default/kernel/0\n")
+        link = self.folder / "sysroot/ostree/boot.1/default/kernel/0"
+        link.parent.mkdir(parents=True)
+        self.deployment.mkdir(parents=True)
+        link.symlink_to(self.deployment)
+        self.origin = self.deployment.with_name("aaa.0.origin")
+        self.origin.write_text("[origin]\ncontainer-image-reference=example\n")
+
+    def run_command(self):
+        """The list of libraries afterwards, and whether ldconfig ran."""
+        result = subprocess.run(
+            [LIBEXEC / "medleyos-library-cache"],
+            env={"PATH": "/usr/bin:/bin", "MEDLEYOS_ROOT": str(self.folder),
+                 "MEDLEYOS_LDCONFIG": "echo"},
+            capture_output=True, text=True, check=True)
+        return (self.folder / "etc/ld.so.cache").read_text(), "-X\n" in result.stdout
+
+    def test_copies_the_list_of_the_image(self):
+        self.assertEqual(self.run_command(), ("new", False))
+        self.assertEqual(self.run_command(), ("new", False))
+        self.assertEqual(sorted(p.name for p in (self.folder / "etc").iterdir()),
+                         ["ld.so.cache", "ld.so.conf", "ld.so.conf.d"])
+
+    def test_missing_list(self):
+        (self.folder / "etc/ld.so.cache").unlink()
+        self.assertEqual(self.run_command(), ("new", False))
+
+    def test_ldconfig_with_added_packages(self):
+        self.origin.write_text("[origin]\n[packages]\nrequested=htop;\n")
+        self.assertEqual(self.run_command(), ("old", True))
+
+    def test_ldconfig_with_other_folders(self):
+        (self.folder / "etc/ld.so.conf.d/own.conf").write_text("/opt/lib\n")
+        self.assertEqual(self.run_command(), ("old", True))
+
+    def test_ldconfig_with_extensions(self):
+        (self.folder / "var/lib/extensions/one").mkdir(parents=True)
+        self.assertEqual(self.run_command(), ("old", True))
+
+    def test_ldconfig_with_an_unknown_system(self):
+        (self.folder / "proc/cmdline").write_text("quiet\n")
+        self.assertEqual(self.run_command(), ("old", True))
+
+    def test_ldconfig_without_a_list_in_the_image(self):
+        (self.folder / "usr/etc/ld.so.cache").unlink()
+        self.assertEqual(self.run_command(), ("old", True))
+
+
 if __name__ == "__main__":
     unittest.main()

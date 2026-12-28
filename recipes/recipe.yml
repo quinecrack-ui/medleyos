@@ -20,6 +20,12 @@ modules:
   - from-file: common/flatpaks.yml
   - from-file: common/background.yml
 
+  # Makes the list of libraries that the first boot of each version copies. Must
+  # come after the last module that installs packages.
+  - type: script
+    scripts:
+      - update-library-cache.sh
+
   # Regenerates the initramfs so that it includes the MedleyOS boot splash.
   - type: initramfs
 

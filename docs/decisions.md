@@ -197,7 +197,7 @@ On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphic
 - `waydroid-container.service` ran all the time, even without Android set up. It is off, and D-Bus starts it when an Android app opens. `medleyos-android` no longer enables it.
 - `user-flatpak-setup.timer` is off, because MedleyOS installs no apps for a single user.
 
-`ldconfig.service` took 29 s in the same measurement. It is part of systemd, runs only on the first boot after changing version, and stays: skipping it could leave an old list of libraries.
+`ldconfig.service` took 29 s, and the whole boot waits for it. systemd runs it on the first boot after changing version, to list the libraries in `/usr`. That list only depends on the image, so `update-library-cache.sh` makes it at build time and `medleyos-library-cache` copies it from `/usr/etc`. The copy is needed because OSTree does not replace a file in `/etc` that changed on the computer, and `ldconfig` had changed it. With packages added through rpm-ostree, system extensions or changes in `/etc/ld.so.conf.d`, `ldconfig` runs as before. Rejected: turning the service off, because an old list could hide new libraries.
 
 ### No nouveau in the initramfs of the Nvidia edition (2026-12-28)
 
