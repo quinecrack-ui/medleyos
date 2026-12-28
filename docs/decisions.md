@@ -22,6 +22,14 @@ Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and 
 
 It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
 
+### The boot menu marks the older versions (2026-12-28)
+
+OSTree gives every version the same name and only the number changes, and the numbers swap when the user goes back. `medleyos-boot-labels` adds "(Previous version)" to every version whose image was built before the newest one on the computer, so the label stays with the older version whichever number it has. The language is that of `/etc/locale.conf`: Spanish or, for any other, English. New languages go in `LABELS`.
+
+OSTree has no option for this, so the command edits the title in the files OSTree writes in `/boot/loader/entries`. `medleyos-boot-labels.service` runs it at the end of the shutdown, because that is when OSTree writes the entries of an update, and because `/boot` is unmounted right after, which leaves the change complete on the disk for GRUB. It changes only the title line, replaces each file in one step, and leaves the menu as it was if it cannot read something. If the computer loses power instead of shutting down, the labels are corrected at the next normal shutdown.
+
+The version in use when the computer shuts down is the one that writes the labels, so a version older than this change does not. To undo it, remove the command, the unit, and its lines in `configure-services.sh`, the preset and `checks.yml`.
+
 ## Base image
 
 ### `ghcr.io/ublue-os/kinoite-main`, Fedora 45 (2026-12-19)
@@ -164,12 +172,16 @@ The maintainer asked for a "Look for Updates" button in the settings that offers
 
 ### Going back to an earlier version from the page (2026-12-28)
 
-The maintainer asked for the updates page to offer going back to a version installed before, in case one fails. The page lists the versions on the computer and `medleyos-update rollback` chooses which one starts after a restart.
+The maintainer asked for the updates page to offer going back to a version installed before, in case one fails. The page lists the versions the computer has had and `medleyos-update rollback` chooses which one starts after a restart.
 
-- It lists only what is on the disk: normally the version in use and the previous one, plus any that the user pinned with `ostree admin pin`. Downloading older images from the registry was discarded: following a fixed image stops the updates, and going back must work without a connection.
-- It uses `ostree admin set-default`. `rpm-ostree rollback` and `bootc rollback` know only one earlier version, and `rpm-ostree rollback` refuses when an update is waiting for a restart, which is a normal moment to change one's mind. `set-default` discards that update. The build fails if the subcommand disappears.
-- Nothing is deleted when going back, so the version left behind stays in the list and the choice can be undone.
-- `/etc` belongs to each version, so settings changed after the update are not in the previous one. The dialog says so before asking for the password.
+- ostree keeps only the previous version on the disk. At first the list stopped there; the maintainer then asked for all the versions installed until now, downloading the ones that are gone.
+- `/var/lib/medleyos/versions.json` records them (digest, build time and edition). `medleyos-update` updates it before and after installing anything. It also reads `/var/lib/rpm-ostree/history`, which covers the versions installed before this feature but is deleted as the system journal rotates. A version installed by other means and removed before the next update is not recorded.
+- Older versions are downloaded with `rpm-ostree deploy sha256:...`. Unlike a rebase to a digest, it keeps the tag in the origin of the system: `rpm-ostree upgrade` goes on from there, also with the `medleyos-update` of the old version, and the image signature is checked in the same way.
+- The list depends on GitHub keeping the images. Nothing in the repository deletes them; a cleanup job would make old versions impossible to download.
+- Only versions of the edition in use are offered: the other one may not have the driver that the computer needs.
+- For a version on the disk it uses `ostree admin set-default` and needs no connection. `rpm-ostree rollback` and `bootc rollback` know only one earlier version, and `rpm-ostree rollback` refuses when an update is waiting for a restart, which is a normal moment to change one's mind. `set-default` discards that update. The build fails if the subcommand disappears.
+- Choosing a version on the disk deletes none, so the version left behind stays in the list and the choice can be undone.
+- `/etc` belongs to each version on the disk, so settings changed after the update are not in the previous one. A downloaded version starts with the current `/etc` instead. The dialog says which applies before asking for the password.
 - After going back, the newest image is often the one that failed. The page then says that it is already on the computer, and the update notice stays silent until there is a different one.
 
 ## Boot and background services

@@ -2,8 +2,11 @@
 
 import contextlib
 import io
+import json
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from helpers import BIN, load
@@ -36,6 +39,9 @@ class StateTest(unittest.TestCase):
         self.assertEqual(self.state([OLD, NEW], "sha256:new")[0], "switched")
         self.assertEqual(self.state([NEW, OLD], "sha256:new")[0], "current")
 
+    def test_downloaded_old_version_is_not_an_update(self):
+        self.assertEqual(self.state([{**STAGED, "timestamp": 5}, NEW, OLD])[0], "switched")
+
     def test_new_kernel_arguments_are_not_another_version(self):
         self.assertEqual(self.state([{**NEW, "id": "new.1", "booted": False}, NEW])[0], "unknown")
 
@@ -62,12 +68,61 @@ class VersionsTest(unittest.TestCase):
                          [{"name": "new.0", "time": 5, "booted": True, "next": True}])
 
 
+class PastVersionsTest(unittest.TestCase):
+    GONE = "sha256:" + "a" * 64
+    BOOTED = deployment("b.0", "sha256:" + "b" * 64, booted=True)
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        for name, value in (("RECORD", Path(folder.name) / "medleyos/versions.json"),
+                            ("RPM_OSTREE_HISTORY", Path(folder.name) / "history")):
+            patch = mock.patch.object(update, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def record(self, *listed):
+        with mock.patch.object(update, "deployments", return_value=list(listed)):
+            update.record_versions()
+
+    def test_version_that_left_the_disk(self):
+        gone = deployment("a.0", self.GONE, timestamp=5)
+        self.record(self.BOOTED, gone)
+        self.record(self.BOOTED)
+        versions = update.all_versions([self.BOOTED])
+        self.assertEqual([v["name"] for v in versions], ["b.0", self.GONE])
+        self.assertEqual(versions[1]["time"], 5)
+        self.assertEqual(update.choose_version([self.BOOTED], self.GONE), self.GONE)
+        # On the disk again: it is not downloaded nor listed twice.
+        self.assertEqual(len(update.all_versions([self.BOOTED, gone])), 2)
+        self.assertEqual(update.choose_version([self.BOOTED, gone], self.GONE), 1)
+
+    def test_other_edition_is_not_offered(self):
+        self.record(self.BOOTED, deployment("a.0", self.GONE, **{
+            "container-image-reference": IMAGE.replace("medleyos", "medleyos-nvidia")}))
+        self.assertEqual(len(update.all_versions([self.BOOTED])), 1)
+
+    def test_broken_record(self):
+        update.RECORD.parent.mkdir()
+        update.RECORD.write_text("{", encoding="utf-8")
+        self.assertEqual(len(update.all_versions([self.BOOTED])), 1)
+        self.record(self.BOOTED)
+        self.assertEqual(len(json.loads(update.RECORD.read_text())["versions"]), 1)
+
+    def test_repository(self):
+        for reference in (IMAGE, "ostree-unverified-registry:ghcr.io/x/medleyos@sha256:12",
+                          "ostree-image-signed:docker://ghcr.io/x/medleyos"):
+            self.assertEqual(update.repository({"container-image-reference": reference}),
+                             "ghcr.io/x/medleyos")
+
+
 class RollbackTest(unittest.TestCase):
     def rollback(self, listed, name, code=0):
         """Returns the command that was run, or None."""
         with mock.patch.object(update, "become_root"), \
                 mock.patch.object(update, "installing", return_value=False), \
                 mock.patch.object(update, "deployments", return_value=listed), \
+                mock.patch.object(update, "record_versions"), \
                 mock.patch.object(update.subprocess, "run",
                                   return_value=subprocess.CompletedProcess([], code)) as run, \
                 contextlib.redirect_stdout(io.StringIO()):
@@ -80,6 +135,15 @@ class RollbackTest(unittest.TestCase):
         self.assertEqual(self.rollback([STAGED, NEW, OLD], "new.0"), command + ["1"])
         self.assertEqual(self.rollback([NEW, OLD], ""), command + ["1"])
         self.assertIsNone(self.rollback([NEW, OLD], "new.0"))
+
+    def test_download(self):
+        gone = "sha256:" + "a" * 64
+        past = [{"digest": gone, "time": 5, "repository": "ghcr.io/x/medleyos"}]
+        with mock.patch.object(update, "past_versions", return_value=past):
+            command = self.rollback([NEW, OLD], gone)
+            self.assertEqual(command[-3:], ["rpm-ostree", "deploy", gone])
+            with self.assertRaises(SystemExit):
+                self.rollback([NEW, OLD], gone, code=1)
 
     def test_errors(self):
         for listed, name, code in (([NEW, OLD], "gone.0", 0), ([NEW], "", 0),
