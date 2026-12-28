@@ -131,12 +131,20 @@ class LibraryCacheTest(FolderTest):
 
     def run_command(self):
         """The list of libraries afterwards, and whether ldconfig ran."""
+        ldconfig = self.folder / "ldconfig"
+        ldconfig.write_text('#!/bin/sh\necho made >"$MEDLEYOS_ROOT/etc/ld.so.cache"\necho RAN "$@"\n')
+        ldconfig.chmod(0o755)
         result = subprocess.run(
             [LIBEXEC / "medleyos-library-cache"],
             env={"PATH": "/usr/bin:/bin", "MEDLEYOS_ROOT": str(self.folder),
-                 "MEDLEYOS_LDCONFIG": "echo"},
+                 "MEDLEYOS_LDCONFIG": str(ldconfig)},
             capture_output=True, text=True, check=True)
-        return (self.folder / "etc/ld.so.cache").read_text(), "-X\n" in result.stdout
+        return (self.folder / "etc/ld.so.cache").read_text().strip(), "RAN -X\n" in result.stdout
+
+    def add_extension(self, name="anticheat.raw", content="one"):
+        path = self.folder / "var/lib/extensions" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
 
     def test_copies_the_list_of_the_image(self):
         self.assertEqual(self.run_command(), ("new", False))
@@ -148,25 +156,72 @@ class LibraryCacheTest(FolderTest):
         (self.folder / "etc/ld.so.cache").unlink()
         self.assertEqual(self.run_command(), ("new", False))
 
-    def test_ldconfig_with_added_packages(self):
+    def check_runs_once(self):
+        self.assertEqual(self.run_command(), ("made", True))
+        self.assertEqual(self.run_command(), ("made", False))
+
+    def test_added_packages(self):
         self.origin.write_text("[origin]\n[packages]\nrequested=htop;\n")
-        self.assertEqual(self.run_command(), ("old", True))
+        self.check_runs_once()
 
-    def test_ldconfig_with_other_folders(self):
+    def test_other_folders(self):
         (self.folder / "etc/ld.so.conf.d/own.conf").write_text("/opt/lib\n")
-        self.assertEqual(self.run_command(), ("old", True))
+        self.check_runs_once()
+        (self.folder / "etc/ld.so.conf.d/own.conf").write_text("/opt/lib2\n")
+        self.check_runs_once()
 
-    def test_ldconfig_with_extensions(self):
+    def test_extension(self):
+        self.add_extension()
+        self.check_runs_once()
+        self.add_extension(content="other")
+        self.check_runs_once()
+        (self.folder / "var/lib/extensions/anticheat.raw").unlink()
+        self.assertEqual(self.run_command(), ("new", False))
+
+    def test_extension_that_starts_working(self):
+        self.add_extension()
+        self.check_runs_once()
+        merged = self.folder / "usr/.systemd-sysext/extensions"
+        merged.parent.mkdir()
+        merged.write_text("anticheat\n")
+        self.check_runs_once()
+
+    def test_extension_in_another_version(self):
+        self.add_extension()
+        self.check_runs_once()
+        link = self.folder / "sysroot/ostree/boot.1/default/kernel/0"
+        link.unlink()
+        other = self.deployment.with_name("bbb.0")
+        other.mkdir()
+        other.with_name("bbb.0.origin").write_text("[origin]\n")
+        link.symlink_to(other)
+        self.check_runs_once()
+
+    def test_list_changed_by_something_else(self):
+        self.add_extension()
+        self.check_runs_once()
+        (self.folder / "etc/ld.so.cache").write_text("damaged")
+        self.check_runs_once()
+
+    def check_always_runs(self):
+        self.assertEqual(self.run_command(), ("made", True))
+        self.assertEqual(self.run_command(), ("made", True))
+
+    def test_extension_in_a_folder(self):
         (self.folder / "var/lib/extensions/one").mkdir(parents=True)
-        self.assertEqual(self.run_command(), ("old", True))
+        self.check_always_runs()
 
-    def test_ldconfig_with_an_unknown_system(self):
+    def test_unlocked_system(self):
+        self.origin.write_text("[origin]\nunlocked=hotfix\n")
+        self.check_always_runs()
+
+    def test_unknown_system(self):
         (self.folder / "proc/cmdline").write_text("quiet\n")
-        self.assertEqual(self.run_command(), ("old", True))
+        self.check_always_runs()
 
-    def test_ldconfig_without_a_list_in_the_image(self):
+    def test_no_list_in_the_image(self):
         (self.folder / "usr/etc/ld.so.cache").unlink()
-        self.assertEqual(self.run_command(), ("old", True))
+        self.check_runs_once()
 
 
 if __name__ == "__main__":

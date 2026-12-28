@@ -197,7 +197,12 @@ On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphic
 - `waydroid-container.service` ran all the time, even without Android set up. It is off, and D-Bus starts it when an Android app opens. `medleyos-android` no longer enables it.
 - `user-flatpak-setup.timer` is off, because MedleyOS installs no apps for a single user.
 
-`ldconfig.service` took 29 s, and the whole boot waits for it. systemd runs it on the first boot after changing version, to list the libraries in `/usr`. That list only depends on the image, so `update-library-cache.sh` makes it at build time and `medleyos-library-cache` copies it from `/usr/etc`. The copy is needed because OSTree does not replace a file in `/etc` that changed on the computer, and `ldconfig` had changed it. With packages added through rpm-ostree, system extensions or changes in `/etc/ld.so.conf.d`, `ldconfig` runs as before. Rejected: turning the service off, because an old list could hide new libraries.
+`ldconfig.service` took 29 s, and the whole boot waits for it. It lists the libraries in `/usr`, and systemd means to run it only on the first boot of each version. It ran on every boot because Easy Anti-Cheat installs a system extension (`/var/lib/extensions/easyanticheat_eos.raw`): systemd mounts it over `/usr`, which gets a new date each time, and the date is how systemd recognizes a new version. The extension stays as it is, because games may need it. Instead, the service runs `medleyos-library-cache`:
+
+- Without extensions or packages added through rpm-ostree, the list only depends on the image. `update-library-cache.sh` makes it at build time, and the command copies it from `/usr/etc`. The copy is needed because OSTree does not replace a file in `/etc` that changed on the computer, and `ldconfig` had changed it.
+- With them, `ldconfig` runs once, and again only if the version, an extension or `/etc/ld.so.conf.d` changes.
+
+`atomic-update-ca-trust.service` repeated for the same reason and now runs once for each version. Rejected: turning `ldconfig.service` off, because an old list could hide new libraries.
 
 ### No nouveau in the initramfs of the Nvidia edition (2026-12-28)
 

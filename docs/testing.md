@@ -42,6 +42,7 @@ Measure on the second boot of a version, because the first one does more work.
 
 - [ ] `systemd-analyze blame | head` lists neither `system-flatpak-setup.service` nor `fedora-atomic-desktop-appstream-cache-refresh.service`, and there is no notification about installing Flatpaks.
 - [ ] On the first boot after an update, `journalctl -b -u ldconfig` says that the list of libraries was copied from the image, and the service takes about a second.
+- [ ] With Easy Anti-Cheat installed (`systemd-sysext status` lists `easyanticheat_eos`), `ldconfig` runs on the first boot of a version, and on the second one the journal says that nothing has changed. The game still starts.
 - [ ] After removing Flatseal (`flatpak uninstall com.github.tchx84.Flatseal`) and restarting, it is installed again.
 - [ ] `systemctl is-active waydroid-container` prints `inactive`. With Android set up, opening an Android app after a restart works, also on a system where Android was set up before this change.
 - [ ] After 20 minutes, `systemctl status flatpak-system-update.service` shows that it ran without errors.

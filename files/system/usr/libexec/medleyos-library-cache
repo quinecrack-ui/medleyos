@@ -1,55 +1,92 @@
 #!/usr/bin/env bash
-# Brings /etc/ld.so.cache, the list of installed libraries, up to date after
-# changing the version of the system. ldconfig.service runs it.
+# Keeps /etc/ld.so.cache, the list of installed libraries, up to date without
+# reading every library in /usr. ldconfig.service runs it while starting.
 #
-# systemd runs "ldconfig -X", which reads every library in /usr and holds up
-# the whole boot meanwhile: half a minute on a hard disk. The image already has
-# the list of its own libraries, made at build time by update-library-cache.sh,
-# so it is enough to copy it. If this computer has libraries that are not in
-# the image, ldconfig makes the list as usual.
+# systemd runs "ldconfig -X" instead, which holds up the whole boot: half a
+# minute on a hard disk. It should happen once for each version of the system,
+# but a system extension gives /usr a new date on every boot, and systemd takes
+# it for a new version. Easy Anti-Cheat installs one of those.
+#
+# - If all the libraries come from the image, the image already has their list,
+#   made at build time by update-library-cache.sh. It is enough to copy it.
+# - With added packages or extensions, ldconfig makes the list once, and again
+#   only when the version, an extension or the configuration changes.
+# - In any case that is not clear, ldconfig runs as usual.
 set -euo pipefail
+shopt -s nullglob  # an empty folder gives no names
 
 ROOT=${MEDLEYOS_ROOT:-}
 LDCONFIG=${MEDLEYOS_LDCONFIG:-ldconfig}
 # OSTree keeps here the /etc of the image, without local changes.
 IMAGE=$ROOT/usr/etc
+CACHE=$ROOT/etc/ld.so.cache
+STATE=$ROOT/var/lib/medleyos/library-cache
+
+# Folder of the running version, with its checksum in the name. The .origin
+# file next to it lists the packages added, removed or replaced.
+deployment=
+if link=$(grep -oP '(^| )ostree=\K\S+' "$ROOT/proc/cmdline"); then
+    deployment=$(readlink -e "$ROOT/sysroot/$link") || deployment=
+fi
+
+extensions=()
+for folder in etc/extensions run/extensions var/lib/extensions var/lib/extensions.mutable; do
+    for path in "$ROOT/$folder"/*; do
+        extensions+=("$path")
+    done
+done
 
 only_image_libraries() {
-    local link deployment folder
-    [ -s "$IMAGE/ld.so.cache" ] || return 1
-
-    # Same folders to look for libraries in.
-    cmp -s "$IMAGE/ld.so.conf" "$ROOT/etc/ld.so.conf" || return 1
-    diff -r "$IMAGE/ld.so.conf.d" "$ROOT/etc/ld.so.conf.d" >/dev/null 2>&1 || return 1
-
-    # No packages added, removed or replaced with rpm-ostree. The .origin file
-    # of the deployment lists them.
-    link=$(grep -oP '(^| )ostree=\K\S+' "$ROOT/proc/cmdline") || return 1
-    deployment=$(readlink -e "$ROOT/sysroot/$link") || return 1
-    [ -r "$deployment.origin" ] || return 1
-    if grep -qE '^\[(packages|overrides|modules)\]' "$deployment.origin"; then
-        return 1
-    fi
-
-    # No system extensions, which add files to /usr.
-    for folder in etc/extensions run/extensions var/lib/extensions; do
-        if [ -n "$(ls -A "$ROOT/$folder" 2>/dev/null)" ]; then
-            return 1
-        fi
-    done
+    [ -s "$IMAGE/ld.so.cache" ] && [ -r "$deployment.origin" ] &&
+        [ "${#extensions[@]}" -eq 0 ] &&
+        ! grep -qE '^\[(packages|overrides|modules)\]|^unlocked=' "$deployment.origin" &&
+        cmp -s "$IMAGE/ld.so.conf" "$ROOT/etc/ld.so.conf" &&
+        diff -r "$IMAGE/ld.so.conf.d" "$ROOT/etc/ld.so.conf.d" >/dev/null 2>&1
 }
 
-if ! only_image_libraries; then
-    echo "This computer may have libraries that are not in the image: running ldconfig"
-    exec "$LDCONFIG" -X
-fi
+# Everything that the list depends on, and the list itself in case something
+# else changed it. Fails if a change could go unnoticed.
+fingerprint() {
+    local path
+    [ -r "$deployment.origin" ] || return 1
+    # "ostree admin unlock" lets the user write in /usr.
+    if grep -q '^unlocked=' "$deployment.origin"; then
+        return 1
+    fi
+    echo "$deployment"
+    for path in "${extensions[@]}"; do
+        # The files inside a folder can change without a trace on the outside.
+        [ -f "$path" ] || return 1
+        stat -L -c '%n %s %y %i' "$path" || return 1
+    done
+    # The extensions that systemd has really added to /usr.
+    cat "$ROOT/usr/.systemd-sysext/extensions" 2>/dev/null || true
+    sha256sum "$ROOT/etc/ld.so.conf" "$ROOT"/etc/ld.so.conf.d/* "$CACHE" || return 1
+}
 
-if cmp -s "$IMAGE/ld.so.cache" "$ROOT/etc/ld.so.cache"; then
-    echo "The list of libraries is already the one of the image"
+if only_image_libraries; then
+    if cmp -s "$IMAGE/ld.so.cache" "$CACHE"; then
+        echo "The list of libraries is already the one of the image"
+        exit 0
+    fi
+    # Replaced in one step, because every program reads it when it starts.
+    # "cp -a" also keeps the SELinux label.
+    cp -a "$IMAGE/ld.so.cache" "$CACHE.medleyos"
+    mv -f "$CACHE.medleyos" "$CACHE"
+    echo "List of libraries copied from the image"
     exit 0
 fi
-# Replaced in one step, because every program reads it when it starts. "cp -a"
-# also keeps the SELinux label.
-cp -a "$IMAGE/ld.so.cache" "$ROOT/etc/ld.so.cache.medleyos"
-mv -f "$ROOT/etc/ld.so.cache.medleyos" "$ROOT/etc/ld.so.cache"
-echo "List of libraries copied from the image"
+
+if [ -s "$STATE" ] && current=$(fingerprint 2>/dev/null) && [ "$current" = "$(cat "$STATE")" ]; then
+    echo "Nothing has changed since ldconfig made the list of libraries"
+    exit 0
+fi
+
+echo "There may be libraries that are not in the image: running ldconfig"
+"$LDCONFIG" -X
+if current=$(fingerprint 2>/dev/null); then
+    mkdir -p "$(dirname "$STATE")"
+    echo "$current" >"$STATE"
+else
+    rm -f "$STATE"
+fi
