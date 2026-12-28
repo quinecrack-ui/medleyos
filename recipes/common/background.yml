@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-v1.json
+# Fewer services running in the background. Must come after flatpaks.yml, whose
+# module turns on the services that this one adjusts.
+type: script
+scripts:
+  - quiet-background-services.sh

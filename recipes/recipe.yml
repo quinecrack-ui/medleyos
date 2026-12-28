@@ -18,6 +18,7 @@ stages:
 modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml
+  - from-file: common/background.yml
 
   # Regenerates the initramfs so that it includes the MedleyOS boot splash.
   - type: initramfs
