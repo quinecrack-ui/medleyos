@@ -2,33 +2,30 @@
 """Makes the desktop change to the wallpaper chosen in Wallpaper Engine.
 
 Usage: medleyos-wallpaper-engine enable|disable|status [--machine]
-       medleyos-wallpaper-engine repair|offer
+       medleyos-wallpaper-engine sync
 
-The Plasma plugin can follow Wallpaper Engine: it watches the file where that
-program saves the chosen wallpaper (config.json, in its Steam folder). Under
-Proton there is no Windows desktop, and Wallpaper Engine does not save the
-choice. "enable" fixes both sides:
+It works by itself, without any setting. The desktop starts with the normal
+wallpapers of Plasma. medleyos-wallpaper-engine.path runs "sync" at login and
+when Steam installs or updates Wallpaper Engine, or this program saves its
+settings. "sync" does nothing without Wallpaper Engine. With it:
 
   - It adds a small script to the window of Wallpaper Engine, which is a web
-    page, so that the choice is saved with the rest of its settings. Only the
-    user's own copy is changed: one line in ui/dist/index.html, and one new
-    file. Nothing of Wallpaper Engine is in MedleyOS.
-  - It selects the Wallpaper Engine plugin in Plasma, set to follow it.
+    page, so that the choice is saved with the rest of its settings: under
+    Proton there is no Windows desktop, and the program does not save it. Only
+    the user's own copy is changed: one line in ui/dist/index.html, and one
+    new file. Nothing of Wallpaper Engine is in MedleyOS.
+  - When there is a new choice, it selects the Wallpaper Engine plugin in
+    Plasma, set to follow that program. The plugin shows the wallpaper.
 
-"disable" takes out the script and tells the plugin to stop following; the
-wallpaper type stays.
+A wallpaper chosen later in the settings of Plasma, of any type, stays until
+there is a new choice in Wallpaper Engine.
 
-Steam restores its files when it updates Wallpaper Engine. "repair" adds the
-script again if it is missing, and changes nothing else. After "enable",
-medleyos-wallpaper-engine.service runs it at every login.
-
-"offer" shows a notification with a button that does the same as "enable".
-medleyos-wallpaper-engine-offer.path runs it when Wallpaper Engine is in the
-main Steam library of the Flatpak. It asks each user only once.
-
-Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
+"disable" takes out the script, tells the plugin to stop following, and keeps
+it off. "enable" turns it on again and shows the last choice. Close and reopen
+Wallpaper Engine after them. Run it as your user, without sudo.
 
   --machine  Print key=value lines. Keep these names stable:
+               enabled=yes|no      "disable" has not been used
                installed=yes|no    Wallpaper Engine is installed in Steam
                saves=yes|no        its window has the script
                profile=NAME        its settings profile, empty before its
@@ -36,13 +33,13 @@ Run it as your user, without sudo. Close and reopen Wallpaper Engine after it.
                file=PATH           last choice saved by the script, or empty
 """
 
-import gettext
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # The same places as in medleyos-games: the Flatpak that MedleyOS installs,
@@ -54,17 +51,19 @@ STEAM_FOLDERS = (
     ".steam/steam",
 )
 
-OFFERED = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-           / "medleyos/wallpaper-engine-offered")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "medleyos"
+OFF = STATE / "wallpaper-engine-off"          # exists after "disable"
+APPLIED = STATE / "wallpaper-engine-applied"  # last choice shown on the desktop
+# Left by the version that asked with a notification.
+OFFERED = STATE / "wallpaper-engine-offered"
 
-# The texts of the notifications are in the catalog of the assistant
-# (files/src/medleyos_welcome/po).
-_ = gettext.translation("medleyos-welcome", "/usr/share/locale", fallback=True).gettext
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd/user"
+PATH_UNIT = "medleyos-wallpaper-engine.path"
+# Written when Wallpaper Engine is not in the main library of the Flatpak.
+LIBRARY = CONFIG / f"{PATH_UNIT}.d/library.conf"
 
 PLUGIN = "com.github.catsout.wallpaperEngineKde"
-DEFAULT_PROFILE = "steamuser"  # the Windows user name in Proton
 
-SERVICE = "medleyos-wallpaper-engine.service"
 SCRIPT_NAME = "medleyos-selection.js"
 ANCHOR = '<script src="scripts/scripts.js"></script>'
 TAG = f'<script src="scripts/{SCRIPT_NAME}"></script>'
@@ -189,14 +188,24 @@ def plasma_script(profile):
     """Script for Plasma. An empty profile makes the plugin stop following."""
     follow = json.dumps(profile)
     plugin = json.dumps(PLUGIN)
-    change = f"d.wallpaperPlugin = {plugin};" if profile else (
-        f"if (d.wallpaperPlugin !== {plugin}) return;"
-    )
+    # FollowedSource is the last choice that the plugin applied (see
+    # wallpaper-engine-follow.patch). Without it, the plugin applies the
+    # current one when it replaces another type of wallpaper.
+    ready = f'd.readConfig("FollowSteamUser") == {follow}'
+    select = ""
+    if profile:
+        ready += f" && d.wallpaperPlugin === {plugin}"
+        select = (
+            f"if (d.wallpaperPlugin !== {plugin}) {{ "
+            f'd.writeConfig("FollowedSource", ""); d.wallpaperPlugin = {plugin}; }} '
+        )
+    # Reloading a desktop that already follows would load its wallpaper twice.
     return (
         "desktops().forEach(function (d) { "
-        f"{change} "
         f'd.currentConfigGroup = ["Wallpaper", {plugin}, "General"]; '
+        f"if ({ready}) {{ return; }} "
         f'd.writeConfig("FollowSteamUser", {follow}); '
+        f"{select}"
         "d.reloadConfig(); });"
     )
 
@@ -213,51 +222,87 @@ def set_plasma(profile):
     return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
 
 
-def set_service(enable):
-    """Runs "repair" at login, or stops doing it."""
-    command = ["systemctl", "--user", "enable" if enable else "disable", "--quiet", SERVICE]
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, check=False)
-    except OSError as error:
-        return str(error)
-    return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
+def systemctl(*arguments):
+    subprocess.run(["systemctl", "--user", *arguments], check=False)
 
 
-def repair(install):
-    """Never fails if Wallpaper Engine is gone: it runs at every login."""
-    if install and not has_script(install):
-        add_script(install)
-
-
-def notify(text, *actions):
-    """Shows a notification. With actions, waits and returns the one used."""
-    result = subprocess.run(
-        ["notify-send", "--app-name=MedleyOS", "--icon=preferences-desktop-wallpaper",
-         *("--action=" + action for action in actions), "Wallpaper Engine", text],
-        capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        sys.exit(result.stderr.strip() or "The notification could not be shown.")
-    return result.stdout.strip()
-
-
-def offer(install):
-    """Asks once whether the desktop should follow Wallpaper Engine."""
-    if not install or has_script(install) or OFFERED.exists():
+def watch(install, home):
+    """Makes the path unit look at the library where Wallpaper Engine is."""
+    if install in (None, home / STEAM_FOLDERS[0] / "steamapps/common/wallpaper_engine"):
+        text = ""
+    else:
+        folder = str(install).replace("%", "%%")
+        text = ("[Path]\n"
+                f"PathChanged={folder}/ui/dist/index.html\n"
+                f"PathChanged={folder}/config.json\n")
+    current = LIBRARY.read_text("utf-8") if LIBRARY.exists() else ""
+    if text == current:
         return
-    # Written before asking: closing the notification is also an answer.
-    OFFERED.parent.mkdir(parents=True, exist_ok=True)
-    OFFERED.touch()
-    answer = notify(
-        _("Show on the desktop the wallpaper you choose in Wallpaper Engine? MedleyOS adds a small script to your copy of the program."),
-        "yes=" + _("Yes, Show It"), "no=" + _("No, Thanks"))
-    if answer != "yes":
+    if text:
+        LIBRARY.parent.mkdir(parents=True, exist_ok=True)
+        LIBRARY.write_text(text, "utf-8")
+    else:
+        LIBRARY.unlink()
+    systemctl("daemon-reload")
+    systemctl("restart", PATH_UNIT)
+
+
+def apply_choice(install):
+    """Shows the choice of Wallpaper Engine, if it is a new one."""
+    profile, file = read_choice(install)
+    if not APPLIED.exists():
+        # The first time, what was already chosen is not a new choice.
+        remember(file)
+    if not file or file == APPLIED.read_text("utf-8"):
         return
-    try:
-        main(["enable", "--machine"])
-    except SystemExit as error:
-        notify(_("It could not be set up.") + f" {error.code}")
+    error = set_plasma(profile)
+    if error:
+        sys.exit(f"Plasma did not accept the change: {error}")
+    remember(file)
+
+
+def remember(file):
+    STATE.mkdir(parents=True, exist_ok=True)
+    APPLIED.write_text(file, "utf-8")
+
+
+def stamp(install):
+    """Changes when one of the files that "sync" reads does."""
+    times = []
+    for name in ("ui/dist/index.html", "config.json"):
+        try:
+            times.append((install / name).stat().st_mtime_ns)
+        except OSError:
+            times.append(0)
+    return times
+
+
+def sync(home):
+    if OFFERED.exists():
+        # "No" to the old notification still means no. "Yes" enabled a service.
+        if not (CONFIG / "default.target.wants/medleyos-wallpaper-engine.service").is_symlink():
+            OFF.touch()
+        OFFERED.unlink()
+    if OFF.exists():
         return
-    notify(_("Done. If Wallpaper Engine is open, close it and open it again. Then choose a wallpaper in it."))
+    while True:
+        install = find_install(home)
+        watch(install, home)
+        if install is None:
+            return
+        before = stamp(install)
+        if not has_script(install):
+            try:
+                add_script(install)
+            except (OSError, SystemExit) as error:
+                # Steam may still be copying files, or the window changed.
+                print(error, file=sys.stderr)
+            before = stamp(install)
+        apply_choice(install)
+        # systemd does not look at the files while this runs.
+        time.sleep(1)
+        if stamp(install) == before:
+            return
 
 
 def main(arguments):
@@ -266,41 +311,46 @@ def main(arguments):
     if arguments in (["-h"], ["--help"]):
         print(__doc__.strip())
         return 0
-    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status", "repair", "offer"):
+    if len(arguments) != 1 or arguments[0] not in ("enable", "disable", "status", "sync"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if os.geteuid() == 0:
         sys.exit("Run it as your user, without sudo.")
 
+    if arguments[0] == "sync":
+        sync(Path.home())
+        return 0
     install = find_install(Path.home())
-    if arguments[0] == "repair":
-        repair(install)
-        return 0
-    if arguments[0] == "offer":
-        offer(install)
-        return 0
-    if arguments[0] != "status":
-        if install is None:
-            sys.exit("Wallpaper Engine is not installed in Steam.")
-        enable = arguments[0] == "enable"
-        try:
-            (add_script if enable else remove_script)(install)
-        except OSError as error:
-            sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
-        profile = (read_choice(install)[0] or DEFAULT_PROFILE) if enable else ""
-        error = set_plasma(profile)
+    if arguments[0] == "enable":
+        OFF.unlink(missing_ok=True)
+        if install:
+            try:
+                add_script(install)
+            except OSError as error:
+                sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
+            watch(install, Path.home())
+            remember("")
+            apply_choice(install)
+    elif arguments[0] == "disable":
+        STATE.mkdir(parents=True, exist_ok=True)
+        OFF.touch()
+        if install:
+            try:
+                remove_script(install)
+            except OSError as error:
+                sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
+        watch(None, Path.home())
+        error = set_plasma("")
         if error:
             sys.exit(f"Plasma did not accept the change: {error}")
-        error = set_service(enable)
-        if error:
-            print(f"It will not be repaired after an update: {error}", file=sys.stderr)
-        if not machine:
-            print("Done. Close Wallpaper Engine, also from its tray icon, and open it again.")
-            return 0
+    if arguments[0] != "status" and not machine:
+        print("Done. If Wallpaper Engine is open, close it, also from its tray icon, and open it again.")
+        return 0
 
     profile, file = read_choice(install) if install else ("", "")
     saves = bool(install) and has_script(install)
     if machine:
+        print(f"enabled={'no' if OFF.exists() else 'yes'}")
         print(f"installed={'yes' if install else 'no'}")
         print(f"saves={'yes' if saves else 'no'}")
         print(f"profile={profile}")
@@ -309,6 +359,7 @@ def main(arguments):
         print("Wallpaper Engine is not installed in Steam.")
     else:
         print(f"Wallpaper Engine: {install}")
+        print(f"The desktop follows it: {'no' if OFF.exists() else 'yes'}")
         print(f"Its window saves the chosen wallpaper: {'yes' if saves else 'no'}")
         print(f"Last wallpaper saved: {file or 'none'}")
     return 0

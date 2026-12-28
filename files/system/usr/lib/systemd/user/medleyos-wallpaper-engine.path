@@ -1,0 +1,17 @@
+[Unit]
+Description=Notice changes in Wallpaper Engine
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# systemd watches these files without a process of its own. The first one
+# changes when Steam installs a game in any library; the second, when it
+# updates Wallpaper Engine; the third, when Wallpaper Engine saves a choice.
+# medleyos-wallpaper-engine adds the paths of another library in a drop-in.
+[Path]
+PathChanged=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/libraryfolders.vdf
+PathChanged=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/wallpaper_engine/ui/dist/index.html
+PathChanged=%h/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/wallpaper_engine/config.json
+
+[Install]
+WantedBy=graphical-session.target
