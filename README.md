@@ -328,7 +328,7 @@ sudo bootc upgrade
 systemctl reboot
 ```
 
-The previous version is kept. If an update causes problems, open MedleyOS Updates, select "Use This Version" next to the previous one under "Versions on This Computer", and restart. If the desktop does not start, pick it from the GRUB menu at boot. From a terminal:
+The previous version is kept. If an update causes problems, open MedleyOS Updates, select "Use This Version" next to the previous one under "Installed Versions", and restart. If the desktop does not start, pick it from the GRUB menu at boot. From a terminal:
 
 ```bash
 medleyos-update versions
@@ -338,11 +338,13 @@ systemctl reboot
 
 Your files and apps are kept. System settings in `/etc`, such as Wi-Fi networks, printers and user accounts, return to how they were when you last used that version.
 
-Only the previous version is kept, because each one takes several gigabytes. To keep the one in use for longer, even after more updates, pin it (the number is its position in `sudo ostree admin status`, starting at 0). It stays in the list until you unpin it with `sudo ostree admin pin --unpin 0`, with the position it has then:
+Only the previous version stays on the disk, because each one takes several gigabytes. The list also shows the older ones that this computer has had, and "Use This Version" downloads them again from GitHub, checking their signature. In that case the settings in `/etc` stay as they are now. In a terminal, use the name that `medleyos-update versions` shows:
 
 ```bash
-sudo ostree admin pin 0
+sudo medleyos-update rollback sha256:...
 ```
+
+An old version lacks the security fixes that came later. "Look for Updates" takes you back to the newest one.
 
 To stay on a specific build, switch to its tag. Available tags are listed on the package page on GitHub (Packages > medleyos):
 
