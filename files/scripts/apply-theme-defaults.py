@@ -54,10 +54,6 @@ DEFAULTS = [
     ("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"],
      "Image", WALLPAPER_URL),
     ("ksplashrc", ["KSplash"], "Theme", "org.kde.Breeze"),
-    # Not part of the theme: with this KWin plugin, using a game controller
-    # counts as activity, so the screen does not turn off during a game.
-    # Plasma ships it turned off (see docs/decisions.md).
-    ("kwinrc", ["Plugins"], "gamecontrollerEnabled", "true"),
 ]
 
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the screen on while the game controller %i is used
+Documentation=https://github.com/quinecrack-ui/medleyos
+# Not for the account of the login screen.
+ConditionUser=!@system
+
+# Started by 80-medleyos-game-controller.rules. It ends when the controller is
+# disconnected.
+[Service]
+ExecStart=/usr/libexec/medleyos-controller-activity %i
+Slice=background.slice

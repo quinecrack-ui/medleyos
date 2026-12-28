@@ -31,7 +31,8 @@ systemctl cat ostree-finalize-staged.service >/dev/null
 
 # medleyos-update rollback needs this subcommand of ostree.
 ostree admin set-default --help >/dev/null
-# It reads the history of rpm-ostree with GLib.
+# It reads the history of rpm-ostree with GLib, and medleyos-controller-activity
+# talks to Plasma with it.
 python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
@@ -46,9 +47,5 @@ done
 [ "$missing" -eq 0 ]
 test -x /usr/libexec/plasma-changeicons
 docker compose version
-# apply-theme-defaults.py turns on this KWin plugin. Without it, the screen
-# turns off while playing with a game controller.
-test -e /usr/lib64/qt6/plugins/kwin/plugins/gamecontroller.so
-test "$(kreadconfig6 --file /etc/xdg/kwinrc --group Plugins --key gamecontrollerEnabled)" = true
 # WinBoat's AppImage needs FUSE 2.
 test -e /usr/lib64/libfuse.so.2
