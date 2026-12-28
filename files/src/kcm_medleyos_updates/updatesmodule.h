@@ -9,17 +9,23 @@
 #include <KQuickConfigModule>
 
 #include <QTimer>
+#include <QVariantList>
 
 class UpdatesModule : public KQuickConfigModule
 {
     Q_OBJECT
 
-    // State printed by `medleyos-update --machine`: "ready", "installing",
-    // "available", "current" or "unknown". Empty until the first read.
+    // State printed by `medleyos-update --machine`: "ready", "switched",
+    // "installing", "available", "current" or "unknown". Empty until the first read.
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     // Build date of the available update, in the user's format, or empty.
     Q_PROPERTY(QString date READ date NOTIFY stateChanged)
-    // What is running: "", "checking" or "installing".
+    // Whether the available update is a version the user went back from.
+    Q_PROPERTY(bool kept READ kept NOTIFY stateChanged)
+    // Versions on this computer. Each one is a map with the keys name, date
+    // (in the user's format, or empty), booted and next.
+    Q_PROPERTY(QVariantList versions READ versions NOTIFY versionsChanged)
+    // What is running: "", "checking", "installing" or "switching".
     Q_PROPERTY(QString task READ task NOTIFY taskChanged)
     // Last error to show to the user, or empty.
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
@@ -29,6 +35,8 @@ public:
 
     QString state() const;
     QString date() const;
+    bool kept() const;
+    QVariantList versions() const;
     QString task() const;
     QString errorText() const;
 
@@ -36,27 +44,36 @@ public:
     Q_INVOKABLE void check();
     // Installs the update for the next restart. Asks for the password.
     Q_INVOKABLE void install();
+    // Makes a version of the list start after the next restart. Asks for the
+    // password.
+    Q_INVOKABLE void rollback(const QString &name);
     // Logs out and restarts the computer without asking again.
     Q_INVOKABLE void restartNow();
 
 Q_SIGNALS:
     void stateChanged();
+    void versionsChanged();
     void taskChanged();
     void errorTextChanged();
     // A check the user started found an update.
     void updateFound();
-    // An update was installed and needs a restart.
+    // An update was installed, or another version chosen, and needs a restart.
     void restartNeeded();
 
 private:
     void setTask(const QString &task);
     void setErrorText(const QString &text);
-    void setState(const QString &state, const QString &date);
-    // Runs `medleyos-update ACTION --machine` and stores what it prints.
-    void readState(const QString &action);
+    void setState(const QString &state, const QString &date, bool kept);
+    // Runs `medleyos-update ACTION --machine` and stores what it prints. With
+    // announce, says so if a restart is needed.
+    void readState(const QString &action, bool announce = false);
+    // Runs `pkexec medleyos-update ARGUMENTS` and reads the state again.
+    void runAsRoot(const QString &task, const QStringList &arguments);
 
     QString m_state;
     QString m_date;
+    bool m_kept = false;
+    QVariantList m_versions;
     QString m_task;
     QString m_errorText;
     // Looks again while an update started elsewhere is being installed.

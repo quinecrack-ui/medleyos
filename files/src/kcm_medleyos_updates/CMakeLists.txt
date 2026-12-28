@@ -1,7 +1,7 @@
-# System Settings page that looks for MedleyOS updates and installs them when
-# the user asks. It is a front end for /usr/bin/medleyos-update: it reads
+# System Settings page that looks for MedleyOS updates, installs them when the
+# user asks and goes back to a version installed before. It is a front end for /usr/bin/medleyos-update: it reads
 # `medleyos-update check|status --machine` and runs
-# `pkexec medleyos-update install`.
+# `pkexec medleyos-update install|rollback`.
 #
 # Built in the kcms stage of the image (recipes/common/stages.yml,
 # files/scripts/build-kcms.sh) against the same Qt and KDE Frameworks as the
