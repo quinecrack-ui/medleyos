@@ -160,7 +160,7 @@ Si la comprobación falla, falta una parte o alguna no se descargó entera: comp
 
 ### Publicar una release
 
-Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días y publica una release con las ISO en partes. Para volver a publicar las ISO de una ejecución anterior sin crearlas de nuevo, escribe su identificador en `from_run`; así se actualiza la release de esa ejecución. El instalador de estas ISO muestra el nombre de MedleyOS.
+Los mantenedores publican una release nueva con el flujo `build-iso`: en la pestaña Actions, elige "build-iso" y "Run workflow". Crea las ISO de las dos ediciones, las guarda como artefactos de la ejecución durante 7 días y publica una release con las ISO en partes. Para volver a publicar las ISO de una ejecución anterior sin crearlas de nuevo, escribe su identificador en `from_run`; así se actualiza la release de esa ejecución. El texto que escribas en `notice` sale como advertencia al principio de las notas. El instalador de estas ISO muestra el nombre de MedleyOS.
 
 El flujo también sube las ISO enteras a SourceForge y las enlaza en las notas de la release si existen tres ajustes del repositorio (Settings > Secrets and variables > Actions): el secreto `SOURCEFORGE_SSH_KEY`, una clave SSH privada cuya clave pública esté añadida a la cuenta de SourceForge, y las variables `SOURCEFORGE_USER` y `SOURCEFORGE_PROJECT` (el nombre corto del proyecto). Si faltan o SourceForge no está disponible, la release solo tiene las partes.
 
