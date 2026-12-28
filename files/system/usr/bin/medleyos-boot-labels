@@ -1,0 +1,134 @@
+#!/usr/bin/python3
+"""Marks the older versions of MedleyOS in the boot menu.
+
+Usage: medleyos-boot-labels
+
+OSTree keeps the previous version of the system and gives both the same name
+in the boot menu, "MedleyOS (ostree:0)" and "MedleyOS (ostree:1)". This
+command adds "(Previous version)", in the language of the system, to every
+version built before the newest one on this computer. The label follows the
+build date, not the number: after going back, the older version is ostree:0
+and still has the label.
+
+medleyos-boot-labels.service runs it while the computer shuts down, after
+OSTree has written the menu and before /boot is unmounted. It needs root.
+
+Only the title line of the entries in /boot/loader/entries changes. Each file
+is replaced in one step, so an entry is always either the old one or the
+complete new one. If anything is not as expected, the entry stays as it is.
+"""
+
+import datetime
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LABELS = {"en": "Previous version", "es": "Versión anterior"}
+OLD_LABEL = re.compile(r" \((?:" + "|".join(map(re.escape, LABELS.values())) + r")\)")
+TIMEOUT = 20  # seconds
+
+
+def label(root):
+    """The label in the language of /etc/locale.conf, or in English."""
+    try:
+        text = (root / "etc/locale.conf").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        text = ""
+    match = re.search(r"^LANG=[\"']?([a-z]+)", text, re.MULTILINE)
+    return LABELS.get(match.group(1) if match else "", LABELS["en"])
+
+
+def ostree_show(root, *arguments):
+    return subprocess.run(["ostree", "show", f"--repo={root / 'ostree/repo'}", *arguments],
+                          capture_output=True, text=True, timeout=TIMEOUT, check=False,
+                          env={**os.environ, "LC_ALL": "C"})
+
+
+def build_time(root, commit):
+    """When the image of a commit was built."""
+    # With packages added by the user, the commit is made on this computer and
+    # its parent is the image.
+    added = ostree_show(root, "--print-metadata-key=rpmostree.clientlayer", commit)
+    shown = ostree_show(root, commit).stdout
+    if added.returncode == 0 and added.stdout.strip() == "true":
+        parent = re.search(r"^Parent:\s+([0-9a-f]{64})$", shown, re.MULTILINE)
+        shown = ostree_show(root, parent.group(1)).stdout if parent else ""
+    date = re.search(r"^Date:\s+(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4})$", shown, re.MULTILINE)
+    if not date:
+        raise ValueError(f"the build date of {commit} is unknown")
+    return datetime.datetime.strptime(date.group(1), "%Y-%m-%d %H:%M:%S %z")
+
+
+def entry_commit(root, text):
+    """The commit that a boot entry starts.
+
+    ostree=/ostree/boot.1/NAME/CHECKSUM/0 is a link to the directory
+    ostree/deploy/NAME/deploy/COMMIT.0. OSTree can change the link without
+    writing the entry again, so the title is not enough to know it.
+    """
+    match = re.search(r"^options\s.*?\bostree=/(\S+)", text, re.MULTILINE)
+    if not match:
+        raise ValueError("it has no ostree= argument")
+    name = (root / match.group(1)).resolve(strict=True).name
+    if not re.fullmatch(r"[0-9a-f]{64}\.\d+", name):
+        raise ValueError(f"{name} is not a version of the system")
+    return name.partition(".")[0]
+
+
+def with_label(text, wanted):
+    """The entry with the label in its title, or without any if it is empty."""
+    def change(match):
+        title = OLD_LABEL.sub("", match.group(0))
+        if not wanted:
+            return title
+        name, separator, number = title.partition(" (ostree")
+        return f"{name} ({wanted}){separator}{number}"
+    return re.sub(r"^title .*$", change, text, count=1, flags=re.MULTILINE)
+
+
+def replace(path, text):
+    """Writes a file so that a failure at any point leaves the old one."""
+    # The boot loader and OSTree only read names that end in .conf.
+    temporary = path.with_name(path.name + ".medleyos-new")
+    try:
+        with open(temporary, "w", encoding="utf-8", newline="") as file:
+            os.fchmod(file.fileno(), path.stat().st_mode & 0o777)
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def update(root):
+    entries = {}
+    for path in sorted((root / "boot/loader/entries").resolve().glob("ostree-*.conf")):
+        with open(path, encoding="utf-8", newline="") as file:
+            text = file.read()
+        entries[path] = text, build_time(root, entry_commit(root, text))
+    newest = max((time for _, time in entries.values()), default=None)
+    for path, (text, time) in entries.items():
+        changed = with_label(text, label(root) if time < newest else "")
+        if changed != text:
+            replace(path, changed)
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if sys.argv[1:]:
+        print("Usage: medleyos-boot-labels")
+        sys.exit(2)
+    try:
+        update(Path("/"))
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"The boot menu was left as it was: {error}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

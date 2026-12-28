@@ -1,0 +1,26 @@
+# Marks the older versions of MedleyOS in the boot menu (medleyos-boot-labels).
+#
+# OSTree writes the menu entries of an update during shutdown, when
+# ostree-finalize-staged.service stops. Units stop in the reverse of their
+# start order, so "Before" makes this one run after it. RequiresMountsFor
+# keeps /boot mounted until then. The other options copy that unit.
+[Unit]
+Description=Mark the older versions of MedleyOS in the boot menu
+ConditionPathExists=/run/ostree-booted
+DefaultDependencies=no
+RequiresMountsFor=/sysroot /boot /etc
+After=local-fs.target systemd-journal-flush.service
+Before=ostree-finalize-staged.service basic.target final.target
+Conflicts=final.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStop=/usr/bin/medleyos-boot-labels
+# If it takes longer, the shutdown goes on and the menu keeps its old names.
+TimeoutStopSec=60s
+ProtectHome=yes
+ReadOnlyPaths=/etc
+
+[Install]
+WantedBy=multi-user.target

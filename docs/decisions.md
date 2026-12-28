@@ -22,6 +22,14 @@ Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and 
 
 It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
 
+### The boot menu marks the older versions (2026-12-28)
+
+OSTree gives every version the same name and only the number changes, and the numbers swap when the user goes back. `medleyos-boot-labels` adds "(Previous version)" to every version whose image was built before the newest one on the computer, so the label stays with the older version whichever number it has. The language is that of `/etc/locale.conf`: Spanish or, for any other, English. New languages go in `LABELS`.
+
+OSTree has no option for this, so the command edits the title in the files OSTree writes in `/boot/loader/entries`. `medleyos-boot-labels.service` runs it at the end of the shutdown, because that is when OSTree writes the entries of an update, and because `/boot` is unmounted right after, which leaves the change complete on the disk for GRUB. It changes only the title line, replaces each file in one step, and leaves the menu as it was if it cannot read something. If the computer loses power instead of shutting down, the labels are corrected at the next normal shutdown.
+
+The version in use when the computer shuts down is the one that writes the labels, so a version older than this change does not. To undo it, remove the command, the unit, and its lines in `configure-services.sh`, the preset and `checks.yml`.
+
 ## Base image
 
 ### `ghcr.io/ublue-os/kinoite-main`, Fedora 45 (2026-12-19)

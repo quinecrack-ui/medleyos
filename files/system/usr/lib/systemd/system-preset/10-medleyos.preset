@@ -3,3 +3,5 @@ disable docker.socket
 disable docker.service
 # System updates are installed only when the user asks (medleyos-update).
 disable rpm-ostreed-automatic.timer
+# Marks the older versions of the system in the boot menu.
+enable medleyos-boot-labels.service
