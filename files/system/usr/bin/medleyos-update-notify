@@ -9,7 +9,8 @@ the installed image with the newest one. The notification has a button that
 opens the MedleyOS Updates page in System Settings, where the user decides.
 
 MedleyOS publishes an image almost every day, so there is at most one notice
-every three days. To stop the notices:
+every three days. There is none about a version that the user went back from.
+To stop the notices:
   systemctl --user mask --now medleyos-update-notify.timer
 """
 
@@ -47,7 +48,7 @@ def check():
 
 def should_notify(answer, last, now):
     """True if there is an update and the last notice (a time) is old enough."""
-    if answer.get("state") != "available":
+    if answer.get("state") != "available" or answer.get("kept") == "yes":
         return False
     return not 0 <= now - last < REPEAT_AFTER
 
