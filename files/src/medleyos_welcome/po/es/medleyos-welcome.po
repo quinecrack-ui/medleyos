@@ -437,11 +437,14 @@ msgstr "Lista del %1."
 msgid "Restart into Windows"
 msgstr "Reiniciar en Windows"
 
-msgid "Windows is installed on this computer. This restarts into it once; the restart after that comes back to the usual system. Nothing is written to any disk."
-msgstr "Windows está instalado en este ordenador. Esto reinicia en él una sola vez; el reinicio siguiente vuelve al sistema de siempre. No se escribe en ningún disco."
-
 msgid "Restart into Windows…"
 msgstr "Reiniciar en Windows…"
+
+msgid "Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS."
+msgstr "Sirve para jugar a los juegos que solo funcionan en Windows, como Valorant. El ordenador se reinicia y entra directamente en el Windows que ya tienes, sin que tengas que elegirlo en el menú de arranque ni en la BIOS."
+
+msgid "It works only once. When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes."
+msgstr "Solo vale para esa vez. Cuando termines de jugar, reinicia desde Windows como siempre y se abrirá el sistema que arranca normalmente en este ordenador. No cambia nada en tus discos."
 
 msgid "The computer will restart now. Save your work first."
 msgstr "El ordenador se reiniciará ahora. Guarda antes tu trabajo."
