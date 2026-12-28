@@ -65,7 +65,7 @@ Measure on the second boot of a version, because the first one does more work.
 
 - [ ] `cat /etc/os-release` shows `NAME="MedleyOS"` and `PRETTY_NAME="MedleyOS"`.
 - [ ] The newest entry of the boot menu starts with "MedleyOS", without "(Fedora 45, KDE Plasma)".
-- [ ] With two versions installed and after one normal restart, the older one has "(Previous version)" in the boot menu, or "(Versión anterior)" if the system is in Spanish, and the newest has no label. `systemctl status medleyos-boot-labels` says "active".
+- [ ] With two versions installed and after one normal restart, the older one has "(Previous version)" in the boot menu, or "(Versión anterior)" if the system is in Spanish, and the newest has no label. `journalctl -b -1 -u medleyos-boot-labels` shows no error.
 - [ ] Choose the older version in MedleyOS Updates and restart: it is now `ostree:0` and still has the label. Both entries start.
 - [ ] System Settings > About this System shows "MedleyOS" and the four-tile logo.
 - [ ] The application menu button in the panel shows the logo.

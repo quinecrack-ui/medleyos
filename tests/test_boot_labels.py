@@ -116,6 +116,13 @@ class BootLabelsTest(unittest.TestCase):
             labels.update(self.root)
         self.assertEqual(self.titles(), before)
 
+    def test_makes_boot_writable_only_to_change_something(self):
+        self.menu(NEW, OLD)
+        with mock.patch.object(labels, "make_writable") as make_writable:
+            labels.update(self.root)
+            labels.update(self.root)
+        make_writable.assert_called_once_with(self.root / "boot")
+
     def test_a_failed_write_keeps_the_entry(self):
         self.menu(NEW, OLD)
         before = self.titles()
