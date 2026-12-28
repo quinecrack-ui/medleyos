@@ -210,6 +210,14 @@ On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphic
 
 The boot loader reads the whole initramfs before Linux starts, which took 15 s on the same computer. In the Nvidia edition it was 331 MB, and 103 MB of them were firmware of nouveau, a driver that this edition blocks. `files/scripts/omit-nouveau.sh` leaves it out: 225 MB. The Nvidia driver and its own firmware stay, because without them there would be no picture until the disk is mounted, not even to type the password of an encrypted disk. `check-nvidia-initramfs.sh` stops the build if they are missing.
 
+### A game controller keeps the screen on (2026-12-28)
+
+Plasma did not count a game controller as activity, so the screen turned off in the middle of a game played only with one. Since 6.6, KWin has a plugin, `gamecontroller`, that solves it, but Plasma ships it turned off. `apply-theme-defaults.py` turns it on by default (`gamecontrollerEnabled` in the `[Plugins]` group of `kwinrc`). It is the switch "Allow using as pointer and keyboard" in System Settings > Game Controller, and what each user chooses there takes precedence. The plugin runs inside KWin and only reads controllers that are connected, so there is no new background process.
+
+The same switch lets the controller move the pointer and press keys (A is Enter, B is Escape) while no program has the controller open. KWin knows that by watching its `/dev/input/event*` device. A game that reads the controller another way (`hidraw`, which Proton can use with PlayStation controllers) may not be noticed, and then the buttons would also act as keys during the game. This comes from reading the KWin 6.8 code and has not been tested; `docs/testing.md` has the check. Plasma has no setting that keeps the screen on without the pointer.
+
+Alternatives discarded: turning off the screen timeout for everyone wastes power, and blocking it while the Epic Games Launcher is open would also keep the screen on when nobody is playing, and would not help other games.
+
 ## First-boot assistant
 
 ### A Qt/QML app, not `yafti` (2026-12-24)

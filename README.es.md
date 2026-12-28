@@ -465,6 +465,7 @@ systemctl reboot
 ## Qué funciona y qué no
 
 - Juegos de Windows: Steam con Proton. Para Fortnite y otros juegos con EAC Linux v2, ver la sección anterior.
+- Mandos de juego: usarlos mantiene la pantalla encendida. Mientras ningún juego usa el mando, también mueve el puntero; para desactivar las dos cosas, desmarca «Permitir su uso como puntero y teclado» en Preferencias del sistema > Mando de juego.
 - Programas de Windows: Bottles, y WinBoat para los que Wine no puede ejecutar (ver [WinBoat](#winboat)). Abrir un archivo `.exe` con doble clic todavía no funciona.
 - Android: Waydroid, que se prepara desde el asistente. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que con gráficos AMD o Intel.
 - Apps de macOS: fuera de la primera versión.

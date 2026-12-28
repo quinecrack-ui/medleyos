@@ -209,6 +209,13 @@ Save the checksums of the Windows EFI partition first, as in the README section 
 - [ ] After "Yes, Turn On the Support" and the restart, every requirement passes, and the page offers to install the Epic Games Launcher.
 - [ ] Fortnite starts a regular match.
 
+### With a game controller
+
+- [ ] In System Settings > Game Controller, "Allow using as pointer and keyboard" is on for a user who never changed it.
+- [ ] With the screen set to turn off after 1 minute (System Settings > Power Management), play for 3 minutes using only the controller. The screen stays on.
+- [ ] During the game, the controller does not move the pointer or press keys (for example, B does not also act as Escape). Note the controller model and whether it uses a cable or Bluetooth, above all with PlayStation controllers.
+- [ ] With the controller connected and untouched, the screen turns off after that minute.
+
 ### With Wallpaper Engine (paid, on Steam)
 
 - [ ] After subscribing to one video, one web and one scene wallpaper in the Workshop, the three appear in the Plasma wallpaper settings without choosing a folder, and play.
