@@ -16,6 +16,12 @@ on:
           ID from its URL; artifacts are kept for 7 days). Leave empty to build.
         type: string
         default: ""
+      notice:
+        description: >-
+          Warning to show at the top of the release notes (Markdown), for
+          example something not yet tested on a real computer. Optional.
+        type: string
+        default: ""
 
 jobs:
   build-iso:
@@ -187,10 +193,16 @@ jobs:
       - name: Split ISOs and write the release notes
         env:
           SF_UPLOADED: ${{ steps.sourceforge.outputs.uploaded }}
+          NOTICE: ${{ inputs.notice }}
         run: |
           readme="https://github.com/$GH_REPO/blob/main/README.md"
           touch changes.md
           {
+            if [ -n "$NOTICE" ]; then
+              echo "> [!WARNING]"
+              printf '%s\n' "$NOTICE" | sed 's/^/> /'
+              echo
+            fi
             cat changes.md
             echo "Installation ISOs built from the \`latest\` images on GitHub Container Registry."
             echo

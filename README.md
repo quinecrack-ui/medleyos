@@ -158,7 +158,7 @@ If the check fails, a part is missing or was not downloaded completely: compare 
 
 ### Publishing a release
 
-Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days and publishes a release with the ISOs in parts. To publish the ISOs of an earlier run again without building them, enter its run ID in `from_run`; this updates the release of that run. The installer in these ISOs shows the MedleyOS name.
+Maintainers publish a new release with the `build-iso` workflow: in the Actions tab, choose "build-iso" and "Run workflow". It builds the ISOs of both editions, keeps them as run artifacts for 7 days and publishes a release with the ISOs in parts. To publish the ISOs of an earlier run again without building them, enter its run ID in `from_run`; this updates the release of that run. Text entered in `notice` appears as a warning at the top of the release notes. The installer in these ISOs shows the MedleyOS name.
 
 The workflow also uploads the whole ISOs to SourceForge and links to them in the release notes, if three repository settings exist (Settings > Secrets and variables > Actions): the secret `SOURCEFORGE_SSH_KEY`, a private SSH key whose public key is added to the SourceForge account, and the variables `SOURCEFORGE_USER` and `SOURCEFORGE_PROJECT` (the project's short name). If they are missing or SourceForge is not available, the release only has the parts.
 
