@@ -45,7 +45,8 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 
 ## Identity
 
-- [ ] `cat /etc/os-release` shows `NAME="MedleyOS"` and `PRETTY_NAME="MedleyOS (Fedora 45, KDE Plasma)"`.
+- [ ] `cat /etc/os-release` shows `NAME="MedleyOS"` and `PRETTY_NAME="MedleyOS"`.
+- [ ] The newest entry of the boot menu starts with "MedleyOS", without "(Fedora 45, KDE Plasma)".
 - [ ] System Settings > About this System shows "MedleyOS" and the four-tile logo.
 - [ ] The application menu button in the panel shows the logo.
 
