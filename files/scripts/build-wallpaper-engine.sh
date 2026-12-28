@@ -52,8 +52,10 @@ git -C "$SRC" checkout -q FETCH_HEAD
 # does something like it already.
 # - follow: reads the choice that medleyos-wallpaper-engine saves.
 # - scenes: loads scene wallpapers faster and draws their particles.
+# - placeholder: shows black, not an unrelated image, while a scene loads.
 git -C "$SRC" apply "$PATCHES/wallpaper-engine-follow.patch"
 git -C "$SRC" apply "$PATCHES/wallpaper-engine-scenes.patch"
+git -C "$SRC" apply "$PATCHES/wallpaper-engine-placeholder.patch"
 git -C "$SRC" submodule update -q --init --depth 1 \
     src/backend_scene/third_party/{Eigen,SPIRV-Reflect,glslang,miniaudio,nlohmann}
 

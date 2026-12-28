@@ -1,0 +1,38 @@
+diff --git a/src/backend_scene/qml_helper/SceneBackend.cpp b/src/backend_scene/qml_helper/SceneBackend.cpp
+index c5ea716..90596f3 100644
+--- a/src/backend_scene/qml_helper/SceneBackend.cpp
++++ b/src/backend_scene/qml_helper/SceneBackend.cpp
+@@ -6,6 +6,7 @@
+ #include <QtCore/QThread>
+ 
+ #include <QtGui/QGuiApplication>
++#include <QtGui/QImage>
+ #include <QtGui/QOpenGLContext>
+ #include <QtGui/QOpenGLFunctions>
+ #include <QtGui/QStyleHints>
+@@ -96,8 +97,12 @@ public:
+           m_eatFrameOp(eatFrameOp),
+           m_window(window),
+           m_first_frame(false) {
+-        // texture node must have a texture, so use the default 0 texture.
+-        m_texture      = createTextureFromGl(0, QSize(64, 64), window);
++        // The node must have a texture before the first frame. Qt does not bind
++        // the native texture 0, so the last one it used, such as an icon, would
++        // show in its place. Use a black pixel.
++        QImage pixel(1, 1, QImage::Format_RGB32);
++        pixel.fill(Qt::black);
++        m_texture      = window->createTextureFromImage(pixel);
+         m_init_texture = m_texture;
+         setTexture(m_texture);
+         setFiltering(QSGTexture::Linear);
+@@ -179,7 +184,9 @@ public slots:
+                 uint  gltex = m_glex.genExTexture(*exh);
+ 
+                 ex_tex.gltex = gltex;
+-                ex_tex.qsg   = createTextureFromGl(gltex, QSize(exh->width, exh->height), m_window);
++                ex_tex.qsg   = gltex == 0 ? nullptr
++                                          : createTextureFromGl(
++                                              gltex, QSize(exh->width, exh->height), m_window);
+                 texs_map[id] = ex_tex;
+             }
+             auto& newtex = texs_map.at(id);
