@@ -28,9 +28,11 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] "Update" asks for the password and shows a progress bar. Closing System Settings does not stop it: opening the page again shows it is still running.
 - [ ] When it finishes, a dialog offers "Restart Now" and "Restart Later". After restarting, "Look for Updates" says the system is up to date.
 - [ ] Cancelling the password prompt installs nothing. Without a network connection, the page shows an error.
-- [ ] After an update, "Versions on This Computer" lists the version in use and the previous one, each with its build date. On a new installation there is only one, and a text says that there is no previous version yet.
+- [ ] After an update, "Installed Versions" lists the version in use and the previous one, each with its build date. On a new installation there is only one, and a text says that there is no previous version yet.
 - [ ] "Use This Version" on the previous one explains what happens to the settings, asks for the password, and offers "Restart Now" and "Restart Later". After restarting, `sudo bootc status` shows the previous image as the booted one, and the page lists both versions.
 - [ ] Before restarting, "Keep This Version" on the one in use undoes the choice. It also discards an installed update that is waiting for a restart.
+- [ ] After two or more updates, the older versions are in the list too, as "Downloaded again if you choose it". Choosing one downloads it; after restarting, `rpm-ostree status` shows its digest and still the `latest` tag, and "Look for Updates" and "Update" go back to the newest version.
+- [ ] Without a connection, choosing one of those shows an error and changes nothing.
 - [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 

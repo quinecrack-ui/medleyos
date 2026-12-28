@@ -12,10 +12,10 @@ Usage: medleyos-update status|check|versions [--machine]
              Nothing is downloaded or installed.
   install    Download and install the newest image. It is used after the next
              restart; the running system does not change.
-  versions   List the versions kept on this computer.
-  rollback   Start another version kept on this computer from the next restart
-             on: the one with that name in the list, or the previous one.
-             Nothing is downloaded and no version is deleted.
+  versions   List the versions installed on this computer until now.
+  rollback   Start another of those versions from the next restart on: the one
+             with that name in the list, or the previous one. If it is no
+             longer on the disk, it is downloaded again.
   --machine  Print key=value lines for programs (see below).
 
 Only install and rollback need root. MedleyOS never installs system updates by itself
@@ -25,8 +25,8 @@ The Updates page in System Settings (files/src/kcm_medleyos_updates) reads
 `check --machine` and `status --machine`, and runs `pkexec medleyos-update
 install` and `pkexec medleyos-update rollback VERSION`. The output is:
   state=STATE   ready       an update is installed and waits for a restart
-                switched    another version kept on this computer was chosen
-                            and waits for a restart
+                switched    an earlier version was chosen and waits for a
+                            restart
                 installing  an update is being installed now
                 available   there is a newer image (check only)
                 current     this is the newest image (check only)
@@ -35,9 +35,10 @@ install` and `pkexec medleyos-update rollback VERSION`. The output is:
   kept=yes|no   whether the newer image is already on this computer, which
                 means that the user went back from it (check only)
   version=NAME|TIME|FLAGS
-                one line for each version on this computer. TIME is its build
-                time (seconds since 1970), or empty. FLAGS, separated by
-                commas: "booted" (in use) and "next" (starts after a restart).
+                one line for each version installed until now. TIME is its
+                build time (seconds since 1970), or empty. FLAGS, separated by
+                commas: "booted" (in use), "next" (starts after a restart) and
+                "download" (no longer on the disk).
 `versions --machine` prints only the version lines.
 On failure, the last line explains why and the exit code is not 0. Keep
 these names stable: the page depends on them.
@@ -50,11 +51,19 @@ import re
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 # The installation runs in its own systemd unit, so that closing System
 # Settings does not interrupt it.
 UNIT = "medleyos-update.service"
 NETWORK_TIMEOUT = 60  # seconds
+# "ostree-image-signed:docker://IMAGE" or "ostree-unverified-registry:IMAGE".
+IMAGE_REFERENCE = re.compile(r"(?:docker://|registry:)(.+)$")
+# Versions installed until now. ostree only keeps the last ones on the disk.
+RECORD = Path("/var/lib/medleyos/versions.json")
+# What rpm-ostree writes for each version it installs. It deletes the files
+# when their messages leave the system journal, hence the record above.
+RPM_OSTREE_HISTORY = Path("/var/lib/rpm-ostree/history")
 
 
 def fail(message):
@@ -93,7 +102,7 @@ def digest(deployment):
 def registry_image(deployment):
     """"ostree-image-signed:docker://ghcr.io/x/y:tag" -> "docker://ghcr.io/x/y:tag"."""
     reference = deployment.get("container-image-reference", "")
-    match = re.search(r"(?:docker://|registry:)(.+)$", reference)
+    match = IMAGE_REFERENCE.search(reference)
     if not match:
         fail("This system was not installed from an image registry, so it cannot be updated here.")
     return "docker://" + match.group(1)
@@ -131,8 +140,94 @@ def booted_deployment(listed):
     return booted
 
 
+def build_time(deployment):
+    # With added packages, "timestamp" is when they were added.
+    return deployment.get("base-timestamp") or deployment.get("timestamp") or 0
+
+
+def repository(deployment):
+    """"ostree-image-signed:docker://ghcr.io/x/y:tag" -> "ghcr.io/x/y"."""
+    match = IMAGE_REFERENCE.search(deployment.get("container-image-reference", ""))
+    return re.sub(r"(@sha256:[0-9a-f]+|:[^:/]+)$", "", match.group(1)) if match else ""
+
+
+def read_record():
+    try:
+        return json.loads(RECORD.read_text(encoding="utf-8"))["versions"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def rpm_ostree_history():
+    """Deployments in the history of rpm-ostree, or [] if it cannot be read."""
+    try:
+        from gi.repository import GLib  # only needed here
+        files = sorted(RPM_OSTREE_HISTORY.iterdir())
+    except (ImportError, OSError):
+        return []
+    found = []
+    for path in files:
+        try:
+            content = GLib.Bytes.new(path.read_bytes())
+        except OSError:
+            continue
+        values = GLib.VariantDict.new(
+            GLib.Variant.new_from_bytes(GLib.VariantType("a{sv}"), content, False))
+        deployment = {}
+        for key, kind in (("container-image-reference", "s"), ("timestamp", "t"),
+                          ("container-image-reference-digest", "s"), ("base-timestamp", "t")):
+            value = values.lookup_value(key, GLib.VariantType(kind))
+            if value is not None:
+                deployment[key] = value.unpack()
+        found.append(deployment)
+    return found
+
+
+def past_versions(listed):
+    """Every version installed until now, the newest first.
+
+    Returns dictionaries with the keys digest, time and repository.
+    """
+    versions = {version["digest"]: version for version in read_record()}
+    for deployment in rpm_ostree_history() + listed:
+        if re.fullmatch(r"sha256:[0-9a-f]{64}", digest(deployment)):
+            versions[digest(deployment)] = {"digest": digest(deployment),
+                                            "time": build_time(deployment),
+                                            "repository": repository(deployment)}
+    return sorted(versions.values(), key=lambda version: version["time"], reverse=True)
+
+
+def record_versions():
+    """Saves the versions installed until now. A failure does not matter much:
+    it only makes the list shorter."""
+    try:
+        RECORD.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        temporary = RECORD.with_suffix(".new")
+        temporary.write_text(json.dumps({"versions": past_versions(deployments())}, indent=1),
+                             encoding="utf-8")
+        temporary.chmod(0o644)
+        temporary.replace(RECORD)
+    except OSError as error:
+        print(f"Could not save the list of versions: {error}", file=sys.stderr)
+
+
+def all_versions(listed):
+    """The versions on the disk, then those that have to be downloaded.
+
+    Only those of the edition in use: the other one may not have the drivers
+    that this computer needs.
+    """
+    present = {digest(deployment) for deployment in listed}
+    edition = repository(booted_deployment(listed))
+    return kept_versions(listed) + [
+        {"name": version["digest"], "time": version["time"], "booted": False, "next": False,
+         "download": True}
+        for version in past_versions(listed)
+        if version["digest"] not in present and version["repository"] == edition]
+
+
 def kept_versions(listed):
-    """The versions on this computer, in the order of the boot menu.
+    """The versions on the disk, in the order of the boot menu.
 
     Two deployments with the same image, for example after changing the kernel
     arguments, are one version. Returns dictionaries with the keys name, time,
@@ -144,9 +239,8 @@ def kept_versions(listed):
         version = versions.setdefault(digest(deployment) or deployment["id"],
                                       {"name": deployment["id"], "booted": False, "next": False})
         if booted or "time" not in version:
-            # With added packages, "timestamp" is when they were added.
             version["name"] = deployment["id"]
-            version["time"] = deployment.get("base-timestamp") or deployment.get("timestamp") or 0
+            version["time"] = build_time(deployment)
         version["booted"] |= booted
         version["next"] |= index == 0
     return list(versions.values())
@@ -161,7 +255,9 @@ def find_state(check, listed):
     # kernel arguments also creates one, but with the same image.
     upcoming = listed[0]
     changed = digest(upcoming) != digest(booted)
-    ready = changed and bool(upcoming.get("staged"))
+    # A downloaded version waits for the restart like an update does.
+    ready = (changed and bool(upcoming.get("staged"))
+             and build_time(upcoming) >= build_time(booted))
     if changed and not ready:
         return "switched", "", False
     if not check:
@@ -181,21 +277,30 @@ def become_root(arguments):
         os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), *arguments])
 
 
+def run_unit(command):
+    """Runs a command that downloads a version. Returns True if it works."""
+    record_versions()
+    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+                             f"--unit={UNIT}", *command], check=False)
+    if result.returncode == 0:
+        record_versions()
+    return result.returncode == 0
+
+
 def install():
     become_root(["install"])
     if installing():
         fail("An update is already being installed.")
     # rpm-ostree rather than bootc: it also works on systems where the user
     # has added packages with `rpm-ostree install`.
-    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", "--pipe",
-                             f"--unit={UNIT}", "rpm-ostree", "upgrade"], check=False)
-    if result.returncode != 0:
+    if not run_unit(["rpm-ostree", "upgrade"]):
         fail("The update could not be installed. The system has not changed.")
     print("Done. Restart to use the new version.")
 
 
 def choose_version(listed, name):
-    """Position in the boot menu of the version to start, or stops.
+    """Position in the boot menu of the version to start, its digest if it has
+    to be downloaded, or stops.
 
     Without a name, it is the first one after the version in use.
     """
@@ -205,35 +310,43 @@ def choose_version(listed, name):
         name = next((d["id"] for d in after if digest(d) != digest(booted)), "")
         if not name:
             fail("No previous version is kept on this computer.")
-    index = next((i for i, d in enumerate(listed) if d["id"] == name), None)
-    if index is None:
-        fail("That version is no longer on this computer.")
-    return index
+    for index, deployment in enumerate(listed):
+        if name in (deployment["id"], digest(deployment)):
+            return index
+    if not any(version["name"] == name for version in all_versions(listed)):
+        fail("That version was not installed on this computer.")
+    return name
 
 
 def rollback(name):
     become_root(["rollback"] + ([name] if name else []))
     if installing():
         fail("An update is already being installed.")
-    index = choose_version(deployments(), name)
+    choice = choose_version(deployments(), name)
+    if isinstance(choice, str):
+        # The system keeps following the same tag, so the next update works as
+        # always, and the signature is checked as in any update.
+        if not run_unit(["rpm-ostree", "deploy", choice]):
+            fail("The version could not be downloaded. Check the internet connection; it may also be no longer published. The system has not changed.")
     # `rpm-ostree rollback` and `bootc rollback` do the same, but they only
     # know one version and refuse if an update is waiting for a restart.
     # Position 0 already is the one that starts.
-    if index and subprocess.run(["ostree", "admin", "set-default", str(index)],
-                                check=False).returncode != 0:
+    elif choice and subprocess.run(["ostree", "admin", "set-default", str(choice)],
+                                   check=False).returncode != 0:
         fail("The version could not be changed.")
     print("Done. Restart to use the version you chose.")
 
 
 def print_versions(versions, machine):
     for version in versions:
-        flags = [flag for flag in ("booted", "next") if version[flag]]
+        flags = [flag for flag in ("booted", "next", "download") if version.get(flag)]
         if machine:
             print(f"version={version['name']}|{version['time'] or ''}|{','.join(flags)}")
             continue
         built = (time.strftime("%Y-%m-%d %H:%M", time.localtime(version["time"]))
                  if version["time"] else "unknown")
-        notes = {"booted": "in use", "next": "starts after a restart"}
+        notes = {"booted": "in use", "next": "starts after a restart",
+                 "download": "not on the disk: it is downloaded if you choose it"}
         print(f"{version['name']}\n  built: {built}"
               + "".join(f"\n  {notes[flag]}" for flag in flags))
 
@@ -258,14 +371,14 @@ def main():
         return
     listed = deployments()
     if actions[0] == "versions":
-        print_versions(kept_versions(listed), machine)
+        print_versions(all_versions(listed), machine)
         return
     state, date, kept = find_state(actions[0] == "check", listed)
     if machine:
         print(f"state={state}")
         print(f"date={date}")
         print(f"kept={'yes' if kept else 'no'}")
-        print_versions(kept_versions(listed), machine)
+        print_versions(all_versions(listed), machine)
         return
     print({
         "ready": "An update is installed. Restart to use it.",

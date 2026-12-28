@@ -22,8 +22,9 @@ class UpdatesModule : public KQuickConfigModule
     Q_PROPERTY(QString date READ date NOTIFY stateChanged)
     // Whether the available update is a version the user went back from.
     Q_PROPERTY(bool kept READ kept NOTIFY stateChanged)
-    // Versions on this computer. Each one is a map with the keys name, date
-    // (in the user's format, or empty), booted and next.
+    // Versions installed until now. Each one is a map with the keys name, date
+    // (in the user's format, or empty), booted, next and download (it is no
+    // longer on the disk).
     Q_PROPERTY(QVariantList versions READ versions NOTIFY versionsChanged)
     // What is running: "", "checking", "installing" or "switching".
     Q_PROPERTY(QString task READ task NOTIFY taskChanged)
@@ -44,8 +45,8 @@ public:
     Q_INVOKABLE void check();
     // Installs the update for the next restart. Asks for the password.
     Q_INVOKABLE void install();
-    // Makes a version of the list start after the next restart. Asks for the
-    // password.
+    // Makes a version of the list start after the next restart, downloading it
+    // if needed. Asks for the password.
     Q_INVOKABLE void rollback(const QString &name);
     // Logs out and restarts the computer without asking again.
     Q_INVOKABLE void restartNow();

@@ -328,7 +328,7 @@ sudo bootc upgrade
 systemctl reboot
 ```
 
-La versión anterior se conserva. Si una actualización da problemas, abre Actualizaciones de MedleyOS, pulsa "Usar esta versión" junto a la anterior en "Versiones en este ordenador" y reinicia. Si el escritorio no arranca, elígela en el menú de GRUB al arrancar, donde lleva la etiqueta "(Versión anterior)". Desde una terminal:
+La versión anterior se conserva. Si una actualización da problemas, abre Actualizaciones de MedleyOS, pulsa "Usar esta versión" junto a la anterior en "Versiones instaladas" y reinicia. Si el escritorio no arranca, elígela en el menú de GRUB al arrancar, donde lleva la etiqueta "(Versión anterior)". Desde una terminal:
 
 ```bash
 medleyos-update versions
@@ -338,11 +338,13 @@ systemctl reboot
 
 Tus archivos y aplicaciones se conservan. Los ajustes del sistema que están en `/etc`, como las redes wifi, las impresoras y las cuentas de usuario, vuelven a estar como la última vez que usaste esa versión.
 
-Solo se conserva la versión anterior, porque cada una ocupa varios gigabytes. Para guardar más tiempo la que está en uso, aunque lleguen más actualizaciones, fíjala (el número es su posición en `sudo ostree admin status`, empezando por 0). Sigue en la lista hasta que la sueltes con `sudo ostree admin pin --unpin 0`, con la posición que tenga entonces:
+En el disco solo queda la versión anterior, porque cada una ocupa varios gigabytes. La lista muestra también las más antiguas que ha tenido este ordenador, y "Usar esta versión" las vuelve a descargar de GitHub y comprueba su firma. En ese caso los ajustes de `/etc` se quedan como están ahora. En una terminal, usa el nombre que muestra `medleyos-update versions`:
 
 ```bash
-sudo ostree admin pin 0
+sudo medleyos-update rollback sha256:...
 ```
+
+A una versión antigua le faltan las correcciones de seguridad posteriores. "Buscar actualizaciones" te devuelve a la más nueva.
 
 Para quedarte en una compilación concreta, cambia a su etiqueta. Las etiquetas disponibles están en la página del paquete en GitHub (Packages > medleyos):
 

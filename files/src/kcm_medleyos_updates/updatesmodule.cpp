@@ -58,6 +58,7 @@ QVariantMap parseVersion(const QString &text)
         {QStringLiteral("date"), date},
         {QStringLiteral("booted"), flags.contains(QLatin1String("booted"))},
         {QStringLiteral("next"), flags.contains(QLatin1String("next"))},
+        {QStringLiteral("download"), flags.contains(QLatin1String("download"))},
     };
 }
 }
