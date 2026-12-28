@@ -17,7 +17,8 @@ fi
 
 # The drop-ins in files/system/ do nothing if their service changes its name.
 for unit in system-flatpak-setup.service flatpak-system-update.{service,timer} \
-    fedora-atomic-desktop-{appstream-cache-refresh,mandb-update}.service; do
+    fedora-atomic-desktop-{appstream-cache-refresh,mandb-update}.service \
+    atomic-update-ca-trust.service; do
     test -e "/usr/lib/systemd/system/$unit"
 done
 test -e /usr/lib/systemd/user/flatpak-user-update.service
