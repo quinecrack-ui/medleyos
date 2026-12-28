@@ -213,7 +213,8 @@ def setup(google, machine):
         print("step=configure", flush=True)
     if set_properties(rendering()) and run_waydroid(["upgrade", "--offline"], progress) != 0:
         fail("Android was downloaded, but it could not be configured. Try again.")
-    service = subprocess.run(["systemctl", "enable", "--now", "waydroid-container.service"],
+    # Later boots do not need it: D-Bus starts it when an Android app opens.
+    service = subprocess.run(["systemctl", "start", "waydroid-container.service"],
                              check=False)
     if service.returncode != 0:
         fail("Android was downloaded, but its service did not start. Restart the computer.")

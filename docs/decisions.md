@@ -164,7 +164,7 @@ At login, an icon stretched over the whole screen could appear until the scene w
 The maintainer asked for a "Look for Updates" button in the settings that offers "Update" and "Later" when it finds one, and never installs an update directly. It is a first version; a more complete updater may replace it.
 
 - The base image did the opposite: Universal Blue enables `rpm-ostreed-automatic.timer` with the `stage` policy, which downloads the newest image every night and installs it for the next restart. `files/scripts/disable-automatic-updates.sh` disables the timer and sets the policy to `none` at build time. The cost is that a user who never opens the page gets no security fixes for the system, because nothing notified them; since phase 2 there is a notice (see "Update notice").
-- Flatpak apps keep updating by themselves (`flatpak-system-update.timer`, also from the base): they include the web browser, and an app update does not need a restart.
+- Flatpak apps keep updating by themselves (`flatpak-system-update.timer`, also from the base, see "Less work on every boot"): they include the web browser, and an app update does not need a restart.
 - `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both (and, since phase 2, the assistant).
 - Looking for updates compares the digest of the installed image with the one in the registry (`skopeo inspect`). It downloads no image and needs no password. The tag points to an index, so both the digest of the index and those of the images in it count as "newest".
 - Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
@@ -183,6 +183,24 @@ The maintainer asked for the updates page to offer going back to a version insta
 - Choosing a version on the disk deletes none, so the version left behind stays in the list and the choice can be undone.
 - `/etc` belongs to each version on the disk, so settings changed after the update are not in the previous one. A downloaded version starts with the current `/etc` instead. The dialog says which applies before asking for the password.
 - After going back, the newest image is often the one that failed. The page then says that it is already on the computer, and the update notice stays silent until there is a different one.
+
+## Boot and background services
+
+### Less work on every boot (2026-12-28)
+
+On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphical.target` and 3 min 54 s until the system had nothing left to start. Several services repeated work that was already done. `files/scripts/quiet-background-services.sh` and the drop-ins in `files/system/usr/lib/systemd/` change this:
+
+- `system-flatpak-setup.service` (BlueBuild's `default-flatpaks`) took 2 min 54 s. It asks Flathub about every app on every boot, although they are installed. Now `medleyos-flatpaks-missing` looks for the apps on the disk first, and the service runs only if one is missing. An app that the user removes is still installed again on the next boot, as before.
+- `fedora-atomic-desktop-appstream-cache-refresh.service` took 32 s, and `graphical.target` waits for it. It rebuilds a cache from files in `/usr`, which only change with the version of the system, and so does `fedora-atomic-desktop-mandb-update.service`. With `medleyos-once-per-version` they run on the first boot of each version.
+- `flatpak-system-update.service` (Universal Blue) ran shortly after every boot and ended with `flatpak repair`, which reads all the installed apps again to check them. Now it starts after 10 minutes, with the lowest priority and without the repair. If an app is damaged, run `sudo flatpak repair`. A computer that is never on for more than 10 to 20 minutes does not get app updates by itself; Discover still installs them.
+- `waydroid-container.service` ran all the time, even without Android set up. It is off, and D-Bus starts it when an Android app opens. `medleyos-android` no longer enables it.
+- `user-flatpak-setup.timer` is off, because MedleyOS installs no apps for a single user.
+
+`ldconfig.service` took 29 s in the same measurement. It is part of systemd, runs only on the first boot after changing version, and stays: skipping it could leave an old list of libraries.
+
+### No nouveau in the initramfs of the Nvidia edition (2026-12-28)
+
+The boot loader reads the whole initramfs before Linux starts, which took 15 s on the same computer. In the Nvidia edition it was 331 MB, and 103 MB of them were firmware of nouveau, a driver that this edition blocks. `files/scripts/omit-nouveau.sh` leaves it out: 225 MB. The Nvidia driver and its own firmware stay, because without them there would be no picture until the disk is mounted, not even to type the password of an encrypted disk. `check-nvidia-initramfs.sh` stops the build if they are missing.
 
 ## First-boot assistant
 

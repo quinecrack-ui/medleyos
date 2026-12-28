@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Limits a service to one run for each installed version of the system.
+#
+#   medleyos-once-per-version check NAME   exit code 1 if NAME already ran in
+#                                          this version, 0 if it has to run
+#   medleyos-once-per-version done NAME    notes that it ran
+#
+# For services that rebuild a cache from files in /usr, which only change with
+# the version. See the drop-ins of fedora-atomic-desktop-*.service.
+set -euo pipefail
+
+CMDLINE=${MEDLEYOS_CMDLINE:-/proc/cmdline}
+SYSROOT=${MEDLEYOS_SYSROOT:-/sysroot}
+STATE=${MEDLEYOS_STATE:-/var/lib/medleyos/once-per-version}
+
+# The folder of the running version, whose name has the checksum of the image.
+# The boot loader gives a link to it in "ostree=".
+version() {
+    local link
+    link=$(grep -oP '(^| )ostree=\K\S+' "$CMDLINE") || return 1
+    readlink -e "$SYSROOT/$link"
+}
+
+if [ $# -ne 2 ]; then
+    echo "Usage: medleyos-once-per-version check|done NAME" >&2
+    exit 2
+fi
+
+case $1 in
+    check)
+        # If the version is unknown, the service runs.
+        current=$(version) || exit 0
+        if [ "$(cat "$STATE/$2" 2>/dev/null)" = "$current" ]; then
+            exit 1
+        fi
+        ;;
+    done)
+        current=$(version) || exit 0
+        mkdir -p "$STATE"
+        echo "$current" >"$STATE/$2"
+        ;;
+    *)
+        echo "Unknown action: $1" >&2
+        exit 2
+        ;;
+esac

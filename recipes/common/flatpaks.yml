@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/module-v1.json
-# Flatpak apps installed on first boot (and reinstalled on every boot if
-# someone removes them). "system" scope: shared by all users instead of
+# Flatpak apps installed on first boot (and on later boots if one is missing,
+# see medleyos-flatpaks-missing). "system" scope: shared by all users instead of
 # being duplicated in every home folder.
 type: default-flatpaks
 configurations:

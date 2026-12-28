@@ -17,6 +17,7 @@ stages:
 modules:
   - from-file: common/system.yml
   - from-file: common/flatpaks.yml
+  - from-file: common/background.yml
 
   # The driver brings 32-bit Mesa packages that must match the 64-bit ones.
   - type: script
@@ -28,13 +29,20 @@ modules:
   - type: akmods
     nvidia-driver: nvidia-open
 
+  # Makes the initramfs smaller, so that the boot loader reads it sooner.
+  - type: script
+    scripts:
+      - omit-nouveau.sh
+
   # Regenerates the initramfs so that it includes the MedleyOS boot splash,
   # the Nvidia modules and the nouveau blacklist. Must come after akmods.
   - type: initramfs
 
-  # Stops the build if the boot splash is missing from the initramfs.
+  # Stops the build if the boot splash or the Nvidia driver is missing from the
+  # initramfs.
   - type: script
     scripts:
       - check-boot-splash.sh
+      - check-nvidia-initramfs.sh
 
   - type: signing

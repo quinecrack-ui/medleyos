@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Tells whether any of the apps that MedleyOS installs (recipes/common/flatpaks.yml)
+# is missing: exit code 0 if so, 1 if all of them are installed.
+#
+# system-flatpak-setup.service runs it first. Without it, BlueBuild's service
+# asks Flathub about every app on every boot, even with nothing to install.
+# Uses neither the network nor the flatpak command, so it takes no time.
+set -euo pipefail
+
+CONFIG=${1:-/usr/share/bluebuild/default-flatpaks/configuration.yaml}
+APPS=${2:-/var/lib/flatpak/app}
+
+# The items of every "install:" list. A list ends at the next line that is not
+# one of its items, or at the next configuration (a "- key: value" line).
+apps=$(awk '
+    /^[ -]*install:[ ]*$/ { listing = 1; next }
+    listing && /^ *- *[A-Za-z0-9._\/-]+ *$/ { print $NF; next }
+    { listing = 0 }
+' "$CONFIG") || exit 0
+
+# If the file cannot be understood, the service decides.
+[ -n "$apps" ] || exit 0
+
+for app in $apps; do
+    if [ ! -e "$APPS/$app/current/active" ]; then
+        echo "$app is not installed"
+        exit 0
+    fi
+done
+exit 1
