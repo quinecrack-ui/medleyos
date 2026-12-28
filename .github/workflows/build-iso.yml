@@ -150,12 +150,48 @@ jobs:
           rm -f ~/.ssh/sourceforge
           echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
+      # Lists the pull requests merged between the commit of the previous
+      # release and the commit of this one. It reads the merge commits, or the
+      # "(#N)" that GitHub adds to the title when it squashes. If it fails,
+      # the release is published without the list.
+      - name: List the changes since the previous release
+        continue-on-error: true
+        run: |
+          previous=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' |
+            awk -F- -v current="${TAG##*-}" '/^iso-[0-9]+-[0-9]+$/ && $3 + 0 < current + 0' |
+            sort -t- -k3,3n | tail -n 1)
+          if [ -z "$previous" ]; then
+            echo "There is no previous release to compare with."
+            exit 0
+          fi
+          gh api --paginate "repos/$GH_REPO/compare/$previous...$BUILD_SHA?per_page=100" --jq '
+            .commits[] | .parents as $parents | .commit.message |
+            if ($parents | length) > 1
+            then capture("^Merge pull request #(?<n>[0-9]+) from [^\n]*\n+(?<title>[^\n]+)")
+            else capture("^(?<title>[^\n]+) \\(#(?<n>[0-9]+)\\)(\n|$)")
+            end | "- \(.title) (#\(.n))"' > list.md
+          if [ -s list.md ]; then
+            {
+              echo "## Changes since [$previous](https://github.com/$GH_REPO/releases/tag/$previous)"
+              echo
+              cat list.md
+              echo
+              echo "Computers that already have MedleyOS do not need these ISOs: they get the changes from System Settings > MedleyOS Updates."
+              echo
+              echo "## Installation"
+              echo
+            } > changes.md
+          fi
+
       - name: Split ISOs and write the release notes
         env:
           SF_UPLOADED: ${{ steps.sourceforge.outputs.uploaded }}
         run: |
           readme="https://github.com/$GH_REPO/blob/main/README.md"
+          touch changes.md
           {
+            cat changes.md
             echo "Installation ISOs built from the \`latest\` images on GitHub Container Registry."
             echo
             echo "- \`medleyos.iso\`: standard edition (AMD or Intel graphics, virtual machines)."
