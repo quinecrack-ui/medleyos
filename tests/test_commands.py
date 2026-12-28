@@ -169,6 +169,9 @@ class UpdateNotifyTest(unittest.TestCase):
             self.assertFalse(notify.should_notify({"state": state}, 0, now))
         self.assertFalse(notify.should_notify({}, 0, now))
         self.assertTrue(notify.should_notify({"state": "available"}, 0, now))
+        self.assertTrue(notify.should_notify({"state": "available", "kept": "no"}, 0, now))
+        # The user went back from that version.
+        self.assertFalse(notify.should_notify({"state": "available", "kept": "yes"}, 0, now))
 
     def test_not_every_day(self):
         now, day = 1_800_000_000, 24 * 3600

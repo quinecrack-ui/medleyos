@@ -51,8 +51,8 @@ msgstr "Reiniciar ahora"
 msgid "Look for Updates"
 msgstr "Buscar actualizaciones"
 
-msgid "Updates include security fixes, so look for them often. The previous version is kept and can be chosen from the boot menu. Apps are updated separately."
-msgstr "Las actualizaciones incluyen correcciones de seguridad, así que búscalas a menudo. La versión anterior se conserva y se puede elegir en el menú de arranque. Las aplicaciones se actualizan aparte."
+msgid "Updates include security fixes, so look for them often. The previous version is kept: if the new one fails, go back to it here or from the boot menu. Apps are updated separately."
+msgstr "Las actualizaciones incluyen correcciones de seguridad, así que búscalas a menudo. La versión anterior se conserva: si la nueva falla, vuelve a ella desde aquí o desde el menú de arranque. Las aplicaciones se actualizan aparte."
 
 msgid "Update Available"
 msgstr "Actualización disponible"
@@ -74,6 +74,63 @@ msgstr "Para usar la versión nueva, tienes que reiniciar el ordenador."
 
 msgid "Restart Later"
 msgstr "Reiniciar más tarde"
+
+msgid "Changing the version…"
+msgstr "Cambiando la versión…"
+
+msgid "Another version was chosen. Restart the computer to use it."
+msgstr "Has elegido otra versión. Reinicia el ordenador para usarla."
+
+msgid "The newest version is already on this computer. If you went back because it failed, wait for the next one."
+msgstr "La versión más nueva ya está en este ordenador. Si volviste atrás porque fallaba, espera a la siguiente."
+
+msgid "Restart the computer to use the version you chose."
+msgstr "Reinicia el ordenador para usar la versión que has elegido."
+
+msgid "Versions on This Computer"
+msgstr "Versiones en este ordenador"
+
+msgid "Unknown date"
+msgstr "Fecha desconocida"
+
+msgid "In use"
+msgstr "En uso"
+
+msgid "In use until the restart"
+msgstr "En uso hasta que reinicies"
+
+msgid "Starts after the restart"
+msgstr "Se usará al reiniciar"
+
+msgid "Keep This Version"
+msgstr "Seguir con esta versión"
+
+msgid "Use This Version"
+msgstr "Usar esta versión"
+
+msgid "There is no previous version yet. After the next update, this one appears here so that you can go back to it."
+msgstr "Todavía no hay una versión anterior. Después de la próxima actualización, esta aparecerá aquí para que puedas volver a ella."
+
+msgid "Keep This Version?"
+msgstr "¿Seguir con esta versión?"
+
+msgid "Change the Version?"
+msgstr "¿Cambiar de versión?"
+
+msgid "The computer will keep starting the version in use. If an update is waiting for a restart, it is discarded."
+msgstr "El ordenador seguirá arrancando con la versión en uso. Si hay una actualización pendiente de reiniciar, se descarta."
+
+msgid "The computer will start the chosen version after a restart. Your files and apps are kept. System settings, such as Wi-Fi networks, printers and user accounts, return to how they were when you last used that version."
+msgstr "El ordenador arrancará con la versión elegida cuando reinicies. Tus archivos y aplicaciones se conservan. Los ajustes del sistema, como las redes wifi, las impresoras y las cuentas de usuario, vuelven a estar como la última vez que usaste esa versión."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Version Changed"
+msgstr "Versión cambiada"
+
+msgid "To use the version you chose, you need to restart the computer."
+msgstr "Para usar la versión que has elegido, tienes que reiniciar el ordenador."
 
 msgid "medleyos-update stopped without an explanation."
 msgstr "medleyos-update se detuvo sin dar una explicación."
@@ -101,6 +158,18 @@ msgstr "Ya se está instalando una actualización."
 #. Printed by /usr/bin/medleyos-update; keep in step with it.
 msgid "The update could not be installed. The system has not changed."
 msgstr "No se pudo instalar la actualización. El sistema no ha cambiado."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "No previous version is kept on this computer."
+msgstr "No hay ninguna versión anterior guardada en este ordenador."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "That version is no longer on this computer."
+msgstr "Esa versión ya no está en este ordenador."
+
+#. Printed by /usr/bin/medleyos-update; keep in step with it.
+msgid "The version could not be changed."
+msgstr "No se pudo cambiar la versión."
 
 #. Shown by /usr/bin/medleyos-update-notify; keep in step with it.
 msgid "Open MedleyOS Updates"

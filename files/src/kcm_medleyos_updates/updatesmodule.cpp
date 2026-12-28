@@ -10,6 +10,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDate>
+#include <QDateTime>
 #include <QLocale>
 #include <QProcess>
 
@@ -20,6 +21,7 @@ namespace
 const QString s_command = QStringLiteral("/usr/bin/medleyos-update");
 const QString s_checking = QStringLiteral("checking");
 const QString s_installing = QStringLiteral("installing");
+const QString s_switching = QStringLiteral("switching");
 
 // pkexec exit codes when the password prompt is dismissed or refused.
 constexpr int s_pkexecDismissed = 126;
@@ -35,6 +37,28 @@ QString explanation(const QByteArray &output)
         return i18n("medleyos-update stopped without an explanation.");
     }
     return i18n(lines.last().trimmed().toUtf8().constData());
+}
+
+// "NAME|TIME|FLAGS" from a version= line, as the page uses it. There can be
+// several versions built on the same day, so the date includes the time.
+QVariantMap parseVersion(const QString &text)
+{
+    const QStringList fields = text.trimmed().split(QLatin1Char('|'));
+    const QStringList flags = fields.value(2).split(QLatin1Char(','));
+    const qint64 seconds = fields.value(1).toLongLong();
+    QString date;
+    if (seconds > 0) {
+        const QDateTime built = QDateTime::fromSecsSinceEpoch(seconds);
+        const QLocale locale;
+        date = locale.toString(built.date(), QLocale::LongFormat) + QStringLiteral(", ")
+            + locale.toString(built.time(), QLocale::ShortFormat);
+    }
+    return {
+        {QStringLiteral("name"), fields.value(0)},
+        {QStringLiteral("date"), date},
+        {QStringLiteral("booted"), flags.contains(QLatin1String("booted"))},
+        {QStringLiteral("next"), flags.contains(QLatin1String("next"))},
+    };
 }
 }
 
@@ -63,6 +87,16 @@ QString UpdatesModule::date() const
     return m_date;
 }
 
+bool UpdatesModule::kept() const
+{
+    return m_kept;
+}
+
+QVariantList UpdatesModule::versions() const
+{
+    return m_versions;
+}
+
 QString UpdatesModule::task() const
 {
     return m_task;
@@ -89,21 +123,22 @@ void UpdatesModule::setErrorText(const QString &text)
     }
 }
 
-void UpdatesModule::setState(const QString &state, const QString &date)
+void UpdatesModule::setState(const QString &state, const QString &date, bool kept)
 {
-    if (m_state != state || m_date != date) {
+    if (m_state != state || m_date != date || m_kept != kept) {
         m_state = state;
         m_date = date;
+        m_kept = kept;
         Q_EMIT stateChanged();
     }
 }
 
-void UpdatesModule::readState(const QString &action)
+void UpdatesModule::readState(const QString &action, bool announce)
 {
     const bool checking = action == QLatin1String("check");
     auto *process = new QProcess(this);
     process->setProcessChannelMode(QProcess::MergedChannels);
-    connect(process, &QProcess::finished, this, [this, process, checking](int exitCode, QProcess::ExitStatus exitStatus) {
+    connect(process, &QProcess::finished, this, [this, process, checking, announce](int exitCode, QProcess::ExitStatus exitStatus) {
         process->deleteLater();
         const QByteArray output = process->readAll();
         const bool wasInstalling = m_state == s_installing;
@@ -114,6 +149,8 @@ void UpdatesModule::readState(const QString &action)
         }
         QString state;
         QString date;
+        bool kept = false;
+        QVariantList versions;
         const QStringList lines = QString::fromUtf8(output).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         for (const QString &line : lines) {
             if (line.startsWith(QLatin1String("state="))) {
@@ -121,15 +158,23 @@ void UpdatesModule::readState(const QString &action)
             } else if (line.startsWith(QLatin1String("date="))) {
                 const QDate parsed = QDate::fromString(line.mid(5).trimmed(), Qt::ISODate);
                 date = parsed.isValid() ? QLocale().toString(parsed, QLocale::LongFormat) : QString();
+            } else if (line.startsWith(QLatin1String("kept="))) {
+                kept = line.mid(5).trimmed() == QLatin1String("yes");
+            } else if (line.startsWith(QLatin1String("version="))) {
+                versions.append(parseVersion(line.mid(8)));
             }
         }
-        setState(state, date);
+        if (m_versions != versions) {
+            m_versions = versions;
+            Q_EMIT versionsChanged();
+        }
+        setState(state, date, kept);
         if (state == s_installing) {
             setTask(s_installing);
             m_pollTimer.start();
         } else if (state == QLatin1String("available") && checking) {
             Q_EMIT updateFound();
-        } else if (state == QLatin1String("ready") && (checking || wasInstalling)) {
+        } else if ((state == QLatin1String("ready") || state == QLatin1String("switched")) && (checking || wasInstalling || announce)) {
             Q_EMIT restartNeeded();
         }
     });
@@ -155,21 +200,33 @@ void UpdatesModule::check()
 
 void UpdatesModule::install()
 {
+    runAsRoot(s_installing, {QStringLiteral("install")});
+}
+
+void UpdatesModule::rollback(const QString &name)
+{
+    runAsRoot(s_switching, {QStringLiteral("rollback"), name});
+}
+
+void UpdatesModule::runAsRoot(const QString &task, const QStringList &arguments)
+{
     if (!m_task.isEmpty()) {
         return;
     }
     setErrorText(QString());
-    setTask(s_installing);
+    setTask(task);
     auto *process = new QProcess(this);
     process->setProcessChannelMode(QProcess::MergedChannels);
     connect(process, &QProcess::finished, this, [this, process](int exitCode, QProcess::ExitStatus exitStatus) {
         process->deleteLater();
         const QByteArray output = process->readAll();
-        setTask(QString());
         if (exitStatus == QProcess::NormalExit && exitCode == 0) {
-            setState(QStringLiteral("ready"), QString());
-            Q_EMIT restartNeeded();
-        } else if (exitStatus != QProcess::NormalExit || (exitCode != s_pkexecDismissed && exitCode != s_pkexecNotAuthorized)) {
+            // The task ends when the new state is known.
+            readState(QStringLiteral("status"), true);
+            return;
+        }
+        setTask(QString());
+        if (exitStatus != QProcess::NormalExit || (exitCode != s_pkexecDismissed && exitCode != s_pkexecNotAuthorized)) {
             setErrorText(explanation(output));
         }
     });
@@ -180,7 +237,7 @@ void UpdatesModule::install()
             setErrorText(i18n("Could not ask for the password: pkexec is missing."));
         }
     });
-    process->start(QStringLiteral("pkexec"), {s_command, QStringLiteral("install")});
+    process->start(QStringLiteral("pkexec"), QStringList{s_command} + arguments);
 }
 
 void UpdatesModule::restartNow()

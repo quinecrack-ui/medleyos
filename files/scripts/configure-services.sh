@@ -24,6 +24,9 @@ systemctl --global enable medleyos-update-notify.timer
 # the desktop the wallpaper chosen in it. Nothing changes without a yes.
 systemctl --global enable medleyos-wallpaper-engine-offer.path
 
+# medleyos-update rollback needs this subcommand of ostree.
+ostree admin set-default --help >/dev/null
+
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
 for program in busctl docker efibootmgr gpasswd kwriteconfig6 notify-send \

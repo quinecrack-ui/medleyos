@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // MedleyOS Updates page in System Settings > System. The button only looks
-// for updates; installing one always needs a second, explicit choice.
+// for updates; installing one always needs a second, explicit choice. The list
+// below it goes back to a version installed before.
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -21,9 +22,14 @@ KCM.SimpleKCM {
         if (kcm.task === "installing") {
             return i18n("Downloading and installing the update. This can take several minutes; you can keep using the computer.");
         }
+        if (kcm.task === "switching") {
+            return i18n("Changing the version…");
+        }
         switch (kcm.state) {
         case "ready":
             return i18n("An update is installed. Restart the computer to use it.");
+        case "switched":
+            return i18n("Another version was chosen. Restart the computer to use it.");
         case "available":
             return i18n("There is an update.");
         case "current":
@@ -50,7 +56,8 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Information
             visible: kcm.state === "available" && !root.busy
-            text: kcm.date !== "" ? i18n("There is an update, built on %1.", kcm.date) : i18n("There is an update.")
+            text: kcm.kept ? i18n("The newest version is already on this computer. If you went back because it failed, wait for the next one.")
+                : kcm.date !== "" ? i18n("There is an update, built on %1.", kcm.date) : i18n("There is an update.")
             actions: Kirigami.Action {
                 text: i18n("Update")
                 icon.name: "system-software-update"
@@ -63,6 +70,18 @@ KCM.SimpleKCM {
             type: Kirigami.MessageType.Information
             visible: kcm.state === "ready" && !root.busy
             text: i18n("Restart the computer to use the new version.")
+            actions: Kirigami.Action {
+                text: i18n("Restart Now")
+                icon.name: "system-reboot"
+                onTriggered: kcm.restartNow()
+            }
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            type: Kirigami.MessageType.Information
+            visible: kcm.state === "switched" && !root.busy
+            text: i18n("Restart the computer to use the version you chose.")
             actions: Kirigami.Action {
                 text: i18n("Restart Now")
                 icon.name: "system-reboot"
@@ -113,7 +132,74 @@ KCM.SimpleKCM {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             opacity: 0.75
-            text: i18n("Updates include security fixes, so look for them often. The previous version is kept and can be chosen from the boot menu. Apps are updated separately.")
+            text: i18n("Updates include security fixes, so look for them often. The previous version is kept: if the new one fails, go back to it here or from the boot menu. Apps are updated separately.")
+        }
+
+        ColumnLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.largeSpacing
+            visible: kcm.versions.length > 0
+
+            Kirigami.Heading {
+                level: 3
+                text: i18n("Versions on This Computer")
+            }
+
+            Repeater {
+                model: kcm.versions
+
+                RowLayout {
+                    id: version
+
+                    required property var modelData
+
+                    spacing: Kirigami.Units.largeSpacing
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: version.modelData.date !== "" ? version.modelData.date : i18n("Unknown date")
+                        }
+
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            opacity: 0.75
+                            font: Kirigami.Theme.smallFont
+                            visible: text !== ""
+                            text: version.modelData.booted && version.modelData.next ? i18n("In use")
+                                : version.modelData.booted ? i18n("In use until the restart")
+                                : version.modelData.next ? i18n("Starts after the restart") : ""
+                        }
+                    }
+
+                    QQC2.Button {
+                        // The one that already starts needs no button.
+                        visible: !version.modelData.next
+                        enabled: !root.busy
+                        text: version.modelData.booted ? i18n("Keep This Version") : i18n("Use This Version")
+                        icon.name: "edit-undo"
+                        onClicked: {
+                            versionDialog.version = version.modelData;
+                            versionDialog.open();
+                        }
+                    }
+                }
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                opacity: 0.75
+                visible: kcm.versions.length === 1
+                text: i18n("There is no previous version yet. After the next update, this one appears here so that you can go back to it.")
+            }
         }
     }
 
@@ -130,9 +216,37 @@ KCM.SimpleKCM {
     }
 
     Kirigami.PromptDialog {
+        id: versionDialog
+
+        property var version: ({ name: "", date: "", booted: false, next: false })
+
+        title: version.booted ? i18n("Keep This Version?") : i18n("Change the Version?")
+        subtitle: version.booted
+            ? i18n("The computer will keep starting the version in use. If an update is waiting for a restart, it is discarded.")
+            : i18n("The computer will start the chosen version after a restart. Your files and apps are kept. System settings, such as Wi-Fi networks, printers and user accounts, return to how they were when you last used that version.")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: versionDialog.version.booted ? i18n("Keep This Version") : i18n("Use This Version")
+                icon.name: "edit-undo"
+                onTriggered: {
+                    versionDialog.close();
+                    kcm.rollback(versionDialog.version.name);
+                }
+            },
+            Kirigami.Action {
+                text: i18n("Cancel")
+                icon.name: "dialog-cancel"
+                onTriggered: versionDialog.close()
+            }
+        ]
+    }
+
+    Kirigami.PromptDialog {
         id: updateDialog
         title: i18n("Update Available")
-        subtitle: kcm.date !== "" ? i18n("There is a new version of MedleyOS, built on %1. Do you want to install it?", kcm.date)
+        subtitle: kcm.kept ? i18n("The newest version is already on this computer. If you went back because it failed, wait for the next one.")
+                : kcm.date !== "" ? i18n("There is a new version of MedleyOS, built on %1. Do you want to install it?", kcm.date)
                                   : i18n("There is a new version of MedleyOS. Do you want to install it?")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
@@ -154,8 +268,9 @@ KCM.SimpleKCM {
 
     Kirigami.PromptDialog {
         id: restartDialog
-        title: i18n("Update Installed")
-        subtitle: i18n("To use the new version, you need to restart the computer.")
+        title: kcm.state === "switched" ? i18n("Version Changed") : i18n("Update Installed")
+        subtitle: kcm.state === "switched" ? i18n("To use the version you chose, you need to restart the computer.")
+                                           : i18n("To use the new version, you need to restart the computer.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {

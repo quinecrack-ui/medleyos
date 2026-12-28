@@ -28,6 +28,10 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] "Update" asks for the password and shows a progress bar. Closing System Settings does not stop it: opening the page again shows it is still running.
 - [ ] When it finishes, a dialog offers "Restart Now" and "Restart Later". After restarting, "Look for Updates" says the system is up to date.
 - [ ] Cancelling the password prompt installs nothing. Without a network connection, the page shows an error.
+- [ ] After an update, "Versions on This Computer" lists the version in use and the previous one, each with its build date. On a new installation there is only one, and a text says that there is no previous version yet.
+- [ ] "Use This Version" on the previous one explains what happens to the settings, asks for the password, and offers "Restart Now" and "Restart Later". After restarting, `sudo bootc status` shows the previous image as the booted one, and the page lists both versions.
+- [ ] Before restarting, "Keep This Version" on the one in use undoes the choice. It also discards an installed update that is waiting for a restart.
+- [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 
 ## Anti-cheat
@@ -147,7 +151,7 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 ### Update notice
 
 - [ ] `systemctl --user list-timers medleyos-update-notify.timer` shows the next run.
-- [ ] With an older image booted (for example, after `sudo bootc rollback` and a restart), `systemctl --user start medleyos-update-notify.service` shows a notification. Its button opens MedleyOS Updates, and nothing is downloaded: `rpm-ostree status` does not change.
+- [ ] With an older image booted that is not the previous version of the newest one (for example, from an older ISO), `systemctl --user start medleyos-update-notify.service` shows a notification. Its button opens MedleyOS Updates, and nothing is downloaded: `rpm-ostree status` does not change.
 - [ ] Starting the service again shows nothing: there is at most one notice every three days. Deleting `~/.local/state/medleyos/last-update-notice` allows another one.
 
 ### Wallpaper Engine plugin

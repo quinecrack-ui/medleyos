@@ -1,8 +1,10 @@
 #!/usr/bin/python3
-"""Looks for MedleyOS updates and installs them when the user asks.
+"""Looks for MedleyOS updates, installs them when the user asks, and goes back
+to a version installed before.
 
-Usage: medleyos-update status|check [--machine]
+Usage: medleyos-update status|check|versions [--machine]
        sudo medleyos-update install
+       sudo medleyos-update rollback [VERSION]
 
   status     Say whether an installed update is waiting for a restart. Does
              not use the network.
@@ -10,20 +12,33 @@ Usage: medleyos-update status|check [--machine]
              Nothing is downloaded or installed.
   install    Download and install the newest image. It is used after the next
              restart; the running system does not change.
+  versions   List the versions kept on this computer.
+  rollback   Start another version kept on this computer from the next restart
+             on: the one with that name in the list, or the previous one.
+             Nothing is downloaded and no version is deleted.
   --machine  Print key=value lines for programs (see below).
 
-Only install needs root. MedleyOS never installs system updates by itself
+Only install and rollback need root. MedleyOS never installs system updates by itself
 (see docs/decisions.md, "System updates only when the user asks").
 
 The Updates page in System Settings (files/src/kcm_medleyos_updates) reads
 `check --machine` and `status --machine`, and runs `pkexec medleyos-update
-install`. The output is:
+install` and `pkexec medleyos-update rollback VERSION`. The output is:
   state=STATE   ready       an update is installed and waits for a restart
+                switched    another version kept on this computer was chosen
+                            and waits for a restart
                 installing  an update is being installed now
                 available   there is a newer image (check only)
                 current     this is the newest image (check only)
                 unknown     nothing is pending; not checked (status only)
   date=DATE     build date of the newer image (YYYY-MM-DD), or empty
+  kept=yes|no   whether the newer image is already on this computer, which
+                means that the user went back from it (check only)
+  version=NAME|TIME|FLAGS
+                one line for each version on this computer. TIME is its build
+                time (seconds since 1970), or empty. FLAGS, separated by
+                commas: "booted" (in use) and "next" (starts after a restart).
+`versions --machine` prints only the version lines.
 On failure, the last line explains why and the exit code is not 0. Keep
 these names stable: the page depends on them.
 """
@@ -34,6 +49,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 # The installation runs in its own systemd unit, so that closing System
 # Settings does not interrupt it.
@@ -108,32 +124,65 @@ def build_date(image):
     return created[:10] if re.match(r"\d{4}-\d{2}-\d{2}", created) else ""
 
 
-def find_state(check):
-    """Returns (state, date)."""
-    if installing():
-        return "installing", ""
-    listed = deployments()
+def booted_deployment(listed):
     booted = next((d for d in listed if d.get("booted")), None)
     if booted is None:
         fail("This command only works in an installed MedleyOS system.")
+    return booted
+
+
+def kept_versions(listed):
+    """The versions on this computer, in the order of the boot menu.
+
+    Two deployments with the same image, for example after changing the kernel
+    arguments, are one version. Returns dictionaries with the keys name, time,
+    booted and next.
+    """
+    versions = {}
+    for index, deployment in enumerate(listed):
+        booted = bool(deployment.get("booted"))
+        version = versions.setdefault(digest(deployment) or deployment["id"],
+                                      {"name": deployment["id"], "booted": False, "next": False})
+        if booted or "time" not in version:
+            # With added packages, "timestamp" is when they were added.
+            version["name"] = deployment["id"]
+            version["time"] = deployment.get("base-timestamp") or deployment.get("timestamp") or 0
+        version["booted"] |= booted
+        version["next"] |= index == 0
+    return list(versions.values())
+
+
+def find_state(check, listed):
+    """Returns (state, date, kept)."""
+    if installing():
+        return "installing", "", False
+    booted = booted_deployment(listed)
     # The first deployment is the one that starts after a restart. A change of
     # kernel arguments also creates one, but with the same image.
     upcoming = listed[0]
-    ready = bool(upcoming.get("staged")) and digest(upcoming) != digest(booted)
+    changed = digest(upcoming) != digest(booted)
+    ready = changed and bool(upcoming.get("staged"))
+    if changed and not ready:
+        return "switched", "", False
     if not check:
-        return ("ready" if ready else "unknown"), ""
+        return ("ready" if ready else "unknown"), "", False
     image = registry_image(booted)
     newest = newest_digests(image)
     if ready and digest(upcoming) in newest:
-        return "ready", ""
+        return "ready", "", False
     if digest(booted) in newest:
-        return "current", ""
-    return "available", build_date(image)
+        return "current", "", False
+    kept = any(digest(d) in newest for d in listed if not d.get("staged"))
+    return "available", build_date(image), kept
+
+
+def become_root(arguments):
+    if os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), *arguments])
 
 
 def install():
-    if os.geteuid() != 0:
-        os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), "install"])
+    become_root(["install"])
     if installing():
         fail("An update is already being installed.")
     # rpm-ostree rather than bootc: it also works on systems where the user
@@ -145,6 +194,50 @@ def install():
     print("Done. Restart to use the new version.")
 
 
+def choose_version(listed, name):
+    """Position in the boot menu of the version to start, or stops.
+
+    Without a name, it is the first one after the version in use.
+    """
+    booted = booted_deployment(listed)
+    if not name:
+        after = listed[listed.index(booted) + 1:]
+        name = next((d["id"] for d in after if digest(d) != digest(booted)), "")
+        if not name:
+            fail("No previous version is kept on this computer.")
+    index = next((i for i, d in enumerate(listed) if d["id"] == name), None)
+    if index is None:
+        fail("That version is no longer on this computer.")
+    return index
+
+
+def rollback(name):
+    become_root(["rollback"] + ([name] if name else []))
+    if installing():
+        fail("An update is already being installed.")
+    index = choose_version(deployments(), name)
+    # `rpm-ostree rollback` and `bootc rollback` do the same, but they only
+    # know one version and refuse if an update is waiting for a restart.
+    # Position 0 already is the one that starts.
+    if index and subprocess.run(["ostree", "admin", "set-default", str(index)],
+                                check=False).returncode != 0:
+        fail("The version could not be changed.")
+    print("Done. Restart to use the version you chose.")
+
+
+def print_versions(versions, machine):
+    for version in versions:
+        flags = [flag for flag in ("booted", "next") if version[flag]]
+        if machine:
+            print(f"version={version['name']}|{version['time'] or ''}|{','.join(flags)}")
+            continue
+        built = (time.strftime("%Y-%m-%d %H:%M", time.localtime(version["time"]))
+                 if version["time"] else "unknown")
+        notes = {"booted": "in use", "next": "starts after a restart"}
+        print(f"{version['name']}\n  built: {built}"
+              + "".join(f"\n  {notes[flag]}" for flag in flags))
+
+
 def main():
     arguments = sys.argv[1:]
     machine = "--machine" in arguments
@@ -152,22 +245,34 @@ def main():
     if actions in (["-h"], ["--help"]):
         print(__doc__)
         return
-    if len(actions) != 1 or actions[0] not in ("status", "check", "install"):
-        print("Usage: medleyos-update status|check [--machine]")
+    if actions[:1] == ["rollback"] and len(actions) <= 2:
+        rollback(actions[1] if len(actions) == 2 else "")
+        return
+    if len(actions) != 1 or actions[0] not in ("status", "check", "versions", "install"):
+        print("Usage: medleyos-update status|check|versions [--machine]")
         print("       sudo medleyos-update install")
+        print("       sudo medleyos-update rollback [VERSION]")
         sys.exit(2)
     if actions[0] == "install":
         install()
         return
-    state, date = find_state(check=actions[0] == "check")
+    listed = deployments()
+    if actions[0] == "versions":
+        print_versions(kept_versions(listed), machine)
+        return
+    state, date, kept = find_state(actions[0] == "check", listed)
     if machine:
         print(f"state={state}")
         print(f"date={date}")
+        print(f"kept={'yes' if kept else 'no'}")
+        print_versions(kept_versions(listed), machine)
         return
     print({
         "ready": "An update is installed. Restart to use it.",
+        "switched": "Another version was chosen. Restart to use it.",
         "installing": "An update is being installed.",
         "available": "There is an update" + (f", built on {date}" if date else "")
+                     + (", which is already on this computer" if kept else "")
                      + ". Install it with: sudo medleyos-update install",
         "current": "MedleyOS is up to date.",
         "unknown": "No update is waiting for a restart. Look for one with: medleyos-update check",
