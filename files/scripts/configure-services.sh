@@ -26,6 +26,8 @@ systemctl --global enable medleyos-wallpaper-engine-offer.path
 
 # medleyos-update rollback needs this subcommand of ostree.
 ostree admin set-default --help >/dev/null
+# It reads the history of rpm-ostree with GLib.
+python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
