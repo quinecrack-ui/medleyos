@@ -43,6 +43,8 @@ class OldVersionsTest(unittest.TestCase):
             return numbers.built_at(datetime.datetime.fromisoformat(text).timestamp())
         self.assertEqual(at("2026-12-26T18:50:00+00:00"), "2.4")
         self.assertEqual(at("2026-12-26T19:30:00+00:00"), "")
+        # The first image with a number inside.
+        self.assertEqual(at("2026-12-29T16:22:30+00:00"), "")
         self.assertEqual(at("2030-01-01T00:00:00+00:00"), "")
 
 
@@ -56,6 +58,22 @@ class NumberOfDeploymentTest(unittest.TestCase):
             with mock.patch.object(update, "DEPLOYMENTS", Path(folder)):
                 self.assertEqual(update.version_number(deployment), "2.21")
                 self.assertEqual(update.version_number({**deployment, "serial": 0}), "")
+
+    def test_without_permission_to_read_the_other_versions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = Path(folder) / "usr/lib"
+            files.mkdir(parents=True)
+            (files / "os-release").write_text('MEDLEYOS_VERSION="3.0"\n', encoding="utf-8")
+            record = Path(folder) / "versions.json"
+            record.write_text(json.dumps({"versions": [
+                {"digest": "sha256:new", "time": 5, "number": "3.1"}]}), encoding="utf-8")
+            deployment = {"osname": "default", "checksum": "abc", "serial": 1, "timestamp": 5,
+                          "container-image-reference-digest": "sha256:new"}
+            with mock.patch.object(update, "DEPLOYMENTS", Path(folder) / "private"), \
+                    mock.patch.object(update, "RUNNING", Path(folder)), \
+                    mock.patch.object(update, "RECORD", record):
+                self.assertEqual(update.version_number({**deployment, "booted": True}), "3.0")
+                self.assertEqual(update.version_number(deployment), "3.1")
 
 
 if __name__ == "__main__":
