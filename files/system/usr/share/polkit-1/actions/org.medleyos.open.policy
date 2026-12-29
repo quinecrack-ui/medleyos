@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by medleyos-open when the user opens the first .apk file. It does not
+     ask for the password: the program takes no options, downloads Android from
+     the official server of Waydroid, and does nothing if it is already set up
+     (docs/decisions.md). -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.open.android">
+    <description>Set up Android the first time that an app is opened</description>
+    <description xml:lang="es">Preparar Android la primera vez que se abre una aplicación</description>
+    <message>Authentication is required to set up Android apps.</message>
+    <message xml:lang="es">Se necesita autenticación para configurar las aplicaciones de Android.</message>
+    <icon_name>waydroid</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/medleyos-android-first-setup</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# Downloads and sets up Android for the launcher (medleyos-open), the first time
+# that the user opens an .apk file. Runs as root through pkexec without asking
+# for the password (org.medleyos.open.policy), so it takes no options and does
+# nothing if Android is already set up: changing it is for medleyos-android,
+# which does ask.
+set -euo pipefail
+
+if [[ $# -ne 0 || $EUID -ne 0 ]]; then
+    echo "This program is only for medleyos-open."
+    exit 2
+fi
+exec 9> /run/medleyos-android-first-setup.lock
+flock 9
+status=$(/usr/bin/medleyos-android status --machine)
+[[ $'\n'$status$'\n' == *$'\n'android=no$'\n'* ]] || exit 0
+exec /usr/bin/medleyos-android setup --machine
