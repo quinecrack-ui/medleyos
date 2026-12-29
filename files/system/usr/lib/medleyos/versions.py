@@ -13,7 +13,9 @@ from pathlib import Path
 
 # This file is in usr/lib/medleyos, here and in the image.
 OLD_VERSIONS = Path(__file__).resolve().parents[2] / "share/medleyos/old-versions.json"
-NUMBER = re.compile(r"""^MEDLEYOS_VERSION=["']?([0-9A-Za-z.-]+)["']?$""", re.MULTILINE)
+# Not only at the start of a line: from v2.22 to v3.1 it follows the value of
+# OSTREE_VERSION, without a line break between them.
+NUMBER = re.compile(r"""MEDLEYOS_VERSION=["']?([0-9A-Za-z.-]+)["']?$""", re.MULTILINE)
 
 
 def built_at(seconds):

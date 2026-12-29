@@ -189,8 +189,8 @@ def version_number(deployment):
         number = version_numbers.installed_in(folder)
         if number:
             return number
-    # Only root can read the files of the other versions on systems installed
-    # with a recent ostree, where /ostree is private. Root saved their number.
+    # /ostree can be private to root (`ostree admin init-fs --epoch 2`), but
+    # root saved the numbers.
     for version in read_record():
         if version["digest"] == digest(deployment) and version.get("number"):
             return version["number"]
