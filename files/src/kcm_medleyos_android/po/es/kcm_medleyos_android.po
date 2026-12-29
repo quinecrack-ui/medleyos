@@ -63,8 +63,8 @@ msgstr "Google no certifica Waydroid. Para usar Play Store tienes que registrar 
 msgid "How to Register the Device"
 msgstr "Cómo registrar el dispositivo"
 
-msgid "It is experimental. Some of these apps do not work or are slow, and apps that are only for 32-bit ARM are not supported. If Android stops starting, turn it off."
-msgstr "Es experimental. Algunas de estas aplicaciones no funcionan o van lentas, y las que son solo para ARM de 32 bits no se pueden usar. Si Android deja de arrancar, desactívalo."
+msgid "It is experimental. Some of these apps do not work or are slow, and apps made only for 32-bit ARM processors still cannot be installed. If Android stops starting, turn it off."
+msgstr "Es experimental. Algunas de estas aplicaciones no funcionan o van lentas, y las hechas solo para procesadores ARM de 32 bits siguen sin poder instalarse. Si Android deja de abrirse, desactívalo."
 
 msgid "Many apps are made only for the processors of phones, and Android rejects them as not compatible. Turn this on to install them: it downloads Teto (8 MB), an open source translator."
 msgstr "Muchas aplicaciones están hechas solo para los procesadores de los móviles, y Android las rechaza como no compatibles. Activa esto para poder instalarlas: descarga Teto (8 MB), un traductor de código abierto."
@@ -152,3 +152,6 @@ msgstr "Waydroid no está instalado."
 #. Printed by a medleyos-* command; keep in step with it.
 msgid "Waydroid's overlays are off (mount_overlays), and the translator needs them."
 msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traductor las necesita."
+
+msgid "The apps that already worked, 32-bit ones included, keep working the same with it on or off."
+msgstr "Las aplicaciones que ya funcionaban, también las de 32 bits, siguen funcionando igual con él activado o desactivado."

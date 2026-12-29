@@ -211,7 +211,11 @@ KCM.SimpleKCM {
         }
 
         Paragraph {
-            text: i18n("It is experimental. Some of these apps do not work or are slow, and apps that are only for 32-bit ARM are not supported. If Android stops starting, turn it off.")
+            text: i18n("The apps that already worked, 32-bit ones included, keep working the same with it on or off.")
+        }
+
+        Paragraph {
+            text: i18n("It is experimental. Some of these apps do not work or are slow, and apps made only for 32-bit ARM processors still cannot be installed. If Android stops starting, turn it off.")
         }
 
         Paragraph {
