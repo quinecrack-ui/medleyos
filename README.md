@@ -54,6 +54,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Source of the Anti-Cheat and MedleyOS Updates pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with the changes of MedleyOS, and check that it can load |
+| `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Let the "Image" wallpaper type of Plasma show Wallpaper Engine wallpapers |
 | `files/scripts/configure-services.sh` | Build-time script that leaves Docker off, turns on the update notice and checks that the programs the commands need are there |
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
 | `files/scripts/disable-plasma-welcome.sh` | Build-time script that stops the Welcome Center of Plasma from opening by itself, because MedleyOS has its own assistant |
@@ -283,11 +284,11 @@ MedleyOS includes a Plasma plugin that plays wallpapers from [Wallpaper Engine](
 2. Subscribe to the wallpapers you like in its Workshop, on the Steam page of Wallpaper Engine, and wait for Steam to download them.
 3. Open Wallpaper Engine from Steam and choose a wallpaper. The desktop changes to it. A scene wallpaper takes longer the first time, because its shaders have to be compiled.
 
-There is nothing to set up. Without Wallpaper Engine, the desktop uses the normal wallpapers of Plasma and none of this runs. To go back to one of them, choose it as usual: right click on the desktop > Desktop and Wallpaper, and choose "Image" as the wallpaper type. The desktop shows the last wallpaper you chose, in Plasma or in Wallpaper Engine. To go back to the one that was already chosen in Wallpaper Engine, choose another one there first.
+There is nothing to set up. Without Wallpaper Engine, the desktop uses the normal wallpapers of Plasma and none of this runs. To go back to one of them, right click on the desktop > Desktop and Wallpaper, and choose the image. The wallpaper type is always "Image". The desktop shows the last wallpaper you chose, in Plasma or in Wallpaper Engine. The images of Plasma include one called "Wallpaper Engine", which goes back to the last wallpaper chosen in that program.
 
-Under Proton, Wallpaper Engine does not save the wallpaper you choose, so MedleyOS changes your copy of it: it adds a line to `ui/dist/index.html` and a small script that saves the choice. When Steam updates Wallpaper Engine, MedleyOS adds them again; if the program was open, close it and open it again. If you do not want this, run `medleyos-wallpaper-engine disable`: it removes the change and the desktop stops following Wallpaper Engine. `medleyos-wallpaper-engine enable` turns it on again, and `medleyos-wallpaper-engine status` shows how it is.
+Under Proton, Wallpaper Engine does not save the wallpaper you choose, so MedleyOS changes your copy of it: it adds a line to `ui/dist/index.html` and a small script that saves the choice. When Steam updates Wallpaper Engine, MedleyOS adds them again; if the program was open, close it and open it again. If you do not want this, run `medleyos-wallpaper-engine disable`: it removes the change and the desktop goes back to a normal image. `medleyos-wallpaper-engine enable` turns it on again, and `medleyos-wallpaper-engine status` shows how it is.
 
-You can also choose one of its wallpapers in Plasma, with "Wallpaper Engine for Kde" as the wallpaper type. If the list is empty, use the folder button to choose the Steam library, the folder that contains `steamapps`. With the Steam that MedleyOS installs, it is `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+The plugin also has a wallpaper type of its own in Plasma, "Wallpaper Engine for Kde". You do not need it, but it has options such as the sound or the frames per second, and the next wallpaper you choose in Wallpaper Engine uses them. If the list is empty, use the folder button to choose the Steam library, the folder that contains `steamapps`. With the Steam that MedleyOS installs, it is `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
 
 Video, web and 2D scene wallpapers work, with some exceptions. Scene wallpapers need Wallpaper Engine installed, because they use its files, and a graphics driver with Vulkan that can share memory with OpenGL: in a virtual machine they can stay black. The lock screen does not play them.
 
@@ -295,7 +296,7 @@ Some scene wallpapers can crash the Plasma desktop. If the panel and the wallpap
 
 ```bash
 systemctl --user stop plasma-plasmashell.service
-sed -i '/^\(WallpaperSource\|FollowSteamUser\)=/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
+sed -i '/^\(MedleyosLive\|WallpaperSource\|FollowSteamUser\)=/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
 systemctl --user start plasma-plasmashell.service
 ```
 
