@@ -1,6 +1,6 @@
 # test files made here: nothing third-party
 set -ex
-
+for f in usr/bin/medleyos-android usr/lib/medleyos/launcher/containers.py; do install -D -m "$(stat -c %a files/system/$f)" files/system/$f vm/overlay/$f; done
 O=$PWD/vm/t; mkdir -p $O /tmp/m; cd /tmp/m
 cat > w.c <<'C'
 #include <windows.h>
