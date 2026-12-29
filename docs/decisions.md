@@ -174,6 +174,7 @@ The maintainer asked for a "Look for Updates" button in the settings that offers
 - `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both (and, since phase 2, the assistant).
 - Looking for updates compares the digest of the installed image with the one in the registry (`skopeo inspect`). It downloads no image and needs no password. The tag points to an index, so both the digest of the index and those of the images in it count as "newest".
 - Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
+- For that to be true, two more things are needed (2026-12-29). Outside a terminal, the output of the unit goes to the system journal (`journalctl -u medleyos-update.service`) instead of to the page: rpm-ostree stops when nobody reads its output. And the page lets go of the command when it is closed, because `QProcess` otherwise waits up to 30 seconds for it with the window frozen. On opening, the page asks the unit and rpm-ostree whether something is in progress.
 - The page opens without using the network. It has its own name, "MedleyOS Updates", because Discover adds a page called "Software Update" to the same category.
 
 ### Going back to an earlier version from the page (2026-12-28)

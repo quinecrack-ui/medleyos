@@ -25,7 +25,7 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] System Settings > System shows "MedleyOS Updates", and opening it does not start any download.
 - [ ] With no update available, "Look for Updates" ends in "MedleyOS is up to date."
 - [ ] With an update available (for example, after `sudo bootc rollback` and a restart, or from an older ISO), a dialog offers "Update" and "Later". "Later" installs nothing, and the page keeps a message with an "Update" button.
-- [ ] "Update" asks for the password and shows a progress bar. Closing System Settings does not stop it: opening the page again shows it is still running.
+- [ ] "Update" asks for the password and shows a progress bar. During the update, changing to another page of System Settings is immediate. Coming back, or closing System Settings and opening the page again, shows it is still running, and at the end it offers to restart.
 - [ ] When it finishes, a dialog offers "Restart Now" and "Restart Later". After restarting, "Look for Updates" says the system is up to date.
 - [ ] Cancelling the password prompt installs nothing. Without a network connection, the page shows an error.
 - [ ] After an update, "Installed Versions" lists the version in use and the previous one, each with its build date. On a new installation there is only one, and a text says that there is no previous version yet.
