@@ -7,7 +7,7 @@ Yeah, I coded this with AI. I just wanted an OS that had everything I needed wit
 > [!WARNING]
 > MedleyOS is at an early stage, and an important part of what is planned is not implemented yet. Do not install it expecting the finished system.
 >
-> What exists today is Fedora Atomic with KDE Plasma, the MedleyOS theme, Steam and Bottles preinstalled, and an assistant that sets up Android apps, WinBoat and games with Easy Anti-Cheat. Still missing are opening `.exe`, `.msi` and `.apk` files with a double click, and support for Windows apps that draw on the desktop, such as Rainmeter. It has been used on very few real computers, so try it in a [virtual machine](#testing-in-a-virtual-machine) first. The [roadmap](docs/roadmap.md) lists what each phase will add.
+> What exists today is Fedora Atomic with KDE Plasma, the MedleyOS theme, Steam and Bottles preinstalled, Windows, Android and Linux files that open with a double click, and an assistant that sets up Android apps, WinBoat and games with Easy Anti-Cheat. Opening files is new and has been tried with few programs. Still missing are the final look of the desktop and support for Windows apps that draw on the desktop, such as Rainmeter. It has been used on very few real computers, so try it in a [virtual machine](#testing-in-a-virtual-machine) first. The [roadmap](docs/roadmap.md) lists what each phase will add.
 
 MedleyOS is a free and open source operating system based on Fedora Atomic, with KDE Plasma 6 on Wayland. The goal is a single desktop where Linux, Windows and Android apps open side by side, each in its own window:
 
@@ -15,6 +15,8 @@ MedleyOS is a free and open source operating system based on Fedora Atomic, with
 - Windows games: Steam with Proton.
 - Windows programs: Bottles (Wine), and WinBoat for programs that Wine cannot run.
 - Android apps: Waydroid.
+
+A double click opens a Windows, Android or Linux file with the right one (see [Opening Windows, Android and Linux files](#opening-windows-android-and-linux-files)).
 
 The system stays as customizable as any other KDE Plasma desktop. macOS apps are out of scope for the first version.
 
@@ -51,7 +53,9 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `recipes/common/` | Modules shared by both editions |
 | `files/system/` | Files copied as-is into the image root |
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
-| `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/`, `kcm_medleyos_android/` | Source of the Anti-Cheat, MedleyOS Updates and Android Apps pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
+| `files/system/usr/bin/medleyos-open`, `files/system/usr/lib/medleyos/launcher/` | The launcher that opens Windows, Android and Linux files, and its modules |
+| `files/scripts/set-file-associations.py` | Build-time script that makes the launcher the default application of those files |
+| `files/src/kcm_medleyos_*/`, `files/src/common/` | Source of the MedleyOS pages in System Settings (C++ and QML), and what they share, compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with the changes of MedleyOS, and check that it can load |
 | `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Let the "Image" wallpaper type of Plasma show Wallpaper Engine wallpapers |
@@ -59,7 +63,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
 | `files/scripts/disable-plasma-welcome.sh` | Build-time script that stops the Welcome Center of Plasma from opening by itself, because MedleyOS has its own assistant |
 | `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
-| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
+| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, the launcher, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
 | `tests/` | Tests of the logic of those commands and of the translations |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
@@ -248,6 +252,54 @@ sudo find /boot/efi -type f -exec sha256sum {} + | sort -k2 > ~/efi-after.txt
 diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 ```
 
+## Opening Windows, Android and Linux files
+
+A double click on one of these files opens it, without menus or questions:
+
+| File | What happens |
+| --- | --- |
+| `.exe`, `.msi` | It runs with Wine, in a bottle of Bottles called "MedleyOS" that all these programs share |
+| `.apk` | It is installed in Waydroid and opens in its own window |
+| `.deb` | It is installed in an Ubuntu 26.04 container and opens |
+| `.rpm` | It is installed in a Fedora container, with the same version as MedleyOS, and opens |
+| `.AppImage` | It runs directly |
+| `.flatpak`, `.flatpakref` | It is installed for your user and opens |
+
+The first file of each kind takes several minutes, because the bottle, Android or the container has to be downloaded and prepared. The notifications of Plasma show the progress. After that, the same one is used.
+
+If an `.exe` is an installer, use its window as in Windows. When it finishes, the program is in the application menu, and that entry opens the program and not the installer again. A portable program just runs and leaves nothing in the menu.
+
+If a file cannot work on this computer, a notification says why. When a Windows program fails with Wine and WinBoat is ready, the notification offers to open it there. There is only one question: when the name of a program pretends to be a document, such as `invoice.pdf.exe`.
+
+To uninstall, right click on the app in the application menu > Uninstall, or open System Settings > Installed Apps. That page also deletes the bottle or the containers when no app uses them. Flatpak apps have the button only in that page and in Discover.
+
+With a right click on the file:
+
+- Open With > WinBoat, for Windows programs that Wine cannot run, or Open With > Bottles, to choose another bottle.
+- Install on the System, only for `.rpm` files. The package becomes part of the system instead of a container. It needs a restart, makes updates slower, can block them if it conflicts with a newer version of MedleyOS, and if it has a kernel module Easy Anti-Cheat stops working. With a package added this way, update with System Settings or `medleyos-update`: `bootc upgrade` does not work.
+
+What to keep in mind:
+
+- Opening a file from the internet runs it, as on Windows. The programs can read and change your files: Windows programs, the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos; those from `.deb`, `.rpm` and AppImage files, your whole home folder. They cannot change the system. Open only files that you trust.
+- Programs from `.deb` and `.rpm` files do not update by themselves. To update one, open its newer file.
+- A few Windows programs need drivers or services of Windows, and do not work in Wine.
+
+Everything can also be done in a terminal, with `medleyos-open FILE`; `medleyos-open --help` explains the rest. What the programs print is in `~/.local/state/medleyos/open.log`.
+
+## MedleyOS in System Settings
+
+What MedleyOS adds has its own group in System Settings:
+
+| Page | What it does |
+| --- | --- |
+| MedleyOS Updates | Looks for system updates, installs them and goes back to earlier versions |
+| Installed Apps | Lists what you installed by opening a file, and uninstalls it |
+| Windows Programs | Opens Bottles, turns Docker on or off, and downloads or removes WinBoat |
+| Android Apps | Downloads Android, with or without Google Apps, and turns on the translator for ARM apps |
+| Games | Lists your Steam games that do not work on Linux, and restarts into Windows |
+| Anti-Cheat | Turns on the kernel settings of Easy Anti-Cheat |
+| Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
+
 ## First-boot assistant
 
 The first time each user logs in, MedleyOS Assistant opens. Every step is optional, nothing is installed or changed unless you choose it, and you can open it again from the application menu. It works without a connection, except for the downloads, which can be left for later.
@@ -264,9 +316,9 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 
 Waydroid cannot use Nvidia graphics cards, nor most of the virtual ones in virtual machines. If the computer has no other, the assistant configures it to draw with the processor: simple apps work, but games and video are slow. If there are AMD or Intel graphics as well, it uses those.
 
-Each Android app appears in the application menu and opens in its own window. To install an `.apk` file, open Waydroid first and then open the file: it is installed without showing anything, and the app appears in the menu. In a virtual machine, or without graphics acceleration, 3D games may not start.
+Each Android app appears in the application menu and opens in its own window. To install an `.apk` file, double click on it. In a virtual machine, or without graphics acceleration, 3D games may not start.
 
-Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. To install them, open System Settings > System > Android Apps and turn on "Apps for 64-bit ARM processors". It downloads [Teto](https://github.com/denialwm/teto), an open source translator. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, turn it off. Apps and data are kept. In a terminal, `sudo medleyos-android arm on` and `arm off` do the same.
+Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. To install them, open System Settings > Android Apps and turn on "Apps for 64-bit ARM processors". It downloads [Teto](https://github.com/denialwm/teto), an open source translator. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, turn it off. Apps and data are kept. In a terminal, `sudo medleyos-android arm on` and `arm off` do the same.
 
 With Google Apps, the Play Store asks you to register the device with your Google account the first time. The [Waydroid documentation](https://docs.waydro.id/faq/google-play-certification) explains how.
 
@@ -276,7 +328,7 @@ With Google Apps, the Play Store asks you to register the device with your Googl
 
 MedleyOS includes nothing from Windows. WinBoat downloads Windows from Microsoft, and you need your own license.
 
-WinBoat uses Docker, which MedleyOS ships turned off. Turning it on adds your user to the `docker` group, and any program you run could use that to become administrator without your password. If you stop using WinBoat, turn it off with `sudo medleyos-winboat disable-docker`.
+WinBoat uses Docker, which MedleyOS ships turned off. Turning it on adds your user to the `docker` group, and any program you run could use that to become administrator without your password. If you stop using WinBoat, turn it off in System Settings > Windows Programs, or with `sudo medleyos-winboat disable-docker`.
 
 ## Wallpaper Engine
 
@@ -288,7 +340,7 @@ MedleyOS includes a Plasma plugin that plays wallpapers from [Wallpaper Engine](
 
 There is nothing to set up. Without Wallpaper Engine, the desktop uses the normal wallpapers of Plasma and none of this runs. To go back to one of them, right click on the desktop > Desktop and Wallpaper, and choose the image. The wallpaper type is always "Image". The desktop shows the last wallpaper you chose, in Plasma or in Wallpaper Engine. The images of Plasma include one called "Wallpaper Engine", which goes back to the last wallpaper chosen in that program.
 
-Under Proton, Wallpaper Engine does not save the wallpaper you choose, so MedleyOS changes your copy of it: it adds a line to `ui/dist/index.html` and a small script that saves the choice. When Steam updates Wallpaper Engine, MedleyOS adds them again; if the program was open, close it and open it again. If you do not want this, run `medleyos-wallpaper-engine disable`: it removes the change and the desktop goes back to a normal image. `medleyos-wallpaper-engine enable` turns it on again, and `medleyos-wallpaper-engine status` shows how it is.
+Under Proton, Wallpaper Engine does not save the wallpaper you choose, so MedleyOS changes your copy of it: it adds a line to `ui/dist/index.html` and a small script that saves the choice. When Steam updates Wallpaper Engine, MedleyOS adds them again; if the program was open, close it and open it again. If you do not want this, turn it off in System Settings > Wallpaper Engine, or run `medleyos-wallpaper-engine disable`: it removes the change and the desktop goes back to a normal image. `medleyos-wallpaper-engine enable` turns it on again, and `medleyos-wallpaper-engine status` shows how it is.
 
 The plugin also has a wallpaper type of its own in Plasma, "Wallpaper Engine for Kde". You do not need it, but it has options such as the sound or the frames per second, and the next wallpaper you choose in Wallpaper Engine uses them. If the list is empty, use the folder button to choose the Steam library, the folder that contains `steamapps`. With the Steam that MedleyOS installs, it is `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
 
@@ -306,7 +358,7 @@ Go back to the desktop with Ctrl+Alt+F1 or Ctrl+Alt+F2.
 
 ## Updating and rolling back
 
-MedleyOS does not install system updates by itself. Open System Settings > MedleyOS Updates (under System) and select "Look for Updates". If there is one, choose "Update" to install it or "Later" to leave it for another time. The new version is used after the next restart. When there is an update, a notification tells you, at most once every three days. The notice only looks: it downloads and installs nothing. Do not leave updates for long, because they include security fixes. Flatpak apps, such as Firefox and Steam, do update by themselves.
+MedleyOS does not install system updates by itself. Open System Settings > MedleyOS Updates and select "Look for Updates". If there is one, choose "Update" to install it or "Later" to leave it for another time. The new version is used after the next restart. When there is an update, a notification tells you, at most once every three days. The notice only looks: it downloads and installs nothing. Do not leave updates for long, because they include security fixes. Flatpak apps, such as Firefox and Steam, do update by themselves.
 
 The same from a terminal:
 
@@ -387,7 +439,7 @@ Since 2 December 2026, Easy Anti-Cheat has a Linux version (EAC Linux v2), and F
 
 MedleyOS boots without the kernel arguments that EAC Linux v2 requires, because they have a cost that people who do not play these games should not pay: `lockdown=integrity` disables hibernation and blocks tools that write to `/dev/mem` or CPU registers, such as undervolting tools and some fan control tools. The arguments are the same ones Bazzite uses.
 
-To turn them on or off, open System Settings > Security & Privacy > Anti-Cheat (or search for "Anti-Cheat" in the app menu) and use the "Support for games with Easy Anti-Cheat" switch. It is gray when off and teal when on. It asks for your password, and then offers to restart the computer now or later: the change takes effect on the next boot. The page also has a button that runs the requirements check below.
+To turn them on or off, open System Settings > Anti-Cheat (or search for "Anti-Cheat" in the app menu) and use the "Support for games with Easy Anti-Cheat" switch. It is gray when off and teal when on. It asks for your password, and then offers to restart the computer now or later: the change takes effect on the next boot. The page also has a button that runs the requirements check below.
 
 From a terminal, or from the text console if the computer does not start the desktop, the same change is:
 

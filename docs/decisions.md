@@ -328,7 +328,7 @@ Systems installed before this change got the arguments from `kargs.d`. According
 
 The maintainer asked for a switch in the settings instead of a command: gray when off, in the color of the wallpaper hexagons when on, with no "On" or "Off" text, and a dialog after the change that says a restart is needed, with "Restart Now" and "Restart Later".
 
-- It is a System Settings module (KCM), `kcm_medleyos_anticheat`, under Security & Privacy. A KCM is the only way to put a control inside System Settings: an "external app" entry only opens a separate window. Plasma 6 KCMs need a small C++ plugin (`KQuickConfigModule`); the page itself is QML. Source in `files/src/kcm_medleyos_anticheat/`.
+- It is a System Settings module (KCM), `kcm_medleyos_anticheat`, under Security & Privacy (since 2026-12-29, in the MedleyOS group). A KCM is the only way to put a control inside System Settings: an "external app" entry only opens a separate window. Plasma 6 KCMs need a small C++ plugin (`KQuickConfigModule`); the page itself is QML. Source in `files/src/kcm_medleyos_anticheat/`.
 - The module holds no logic of its own. It reads `medleyos-anticheat status --machine` (no password needed: `rpm-ostree kargs` reads the next boot's arguments without root) and runs `pkexec medleyos-anticheat enable|disable --yes`. The command stays as the single implementation, for the terminal, for the text console when the desktop does not start, and for the phase 2 assistant. The polkit action `org.medleyos.anticheat` gives the password prompt a clear message.
 - Switch color: the Breeze switch uses the color scheme's highlight color, which in MedleyOSDark is the teal of the hexagons (#1fa89a). If a user picks another color scheme, the switch follows it, like every other control.
 - The restart dialog appears after turning it on and after turning it off, whenever the next boot differs from the current one. "Restart Now" makes the same D-Bus call as Plasma's own restart without confirmation (`org.kde.Shutdown.logoutAndReboot`); "Restart Later" closes the dialog, and the page keeps a reminder with its own restart button.
@@ -360,7 +360,78 @@ Rejected: a Python app with PySide6 (adds a large runtime to the image and opens
 
 ### Opening Windows and Android files without questions (2026-12-20)
 
-The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that. Only the requirement is recorded now. The open design questions are listed in [roadmap.md](roadmap.md), and nothing will be implemented before studying blendOS.
+The maintainer set this requirement for phase 3: double-clicking an `.exe`, `.msi` or `.apk` file opens the app with no menus or questions. A missing Wine bottle or Waydroid setup is created the first time with default values, and installers leave a shortcut in the app menu like any native app. The reason is that the goal of MedleyOS is a single desktop where Windows and Android apps behave like Linux apps; a dialog that asks which bottle or runner to use breaks that.
+
+### One command, `medleyos-open` (2026-12-29)
+
+All the logic is in `/usr/bin/medleyos-open` and its modules in `/usr/lib/medleyos/launcher`, in Python. The double click, the right click menu, the menu entries and the Installed Apps page only call it, so everything can be done and tested from a terminal. It runs while something is being installed or a program is open, and then ends: there is no service. It keeps one small file for each installed app in `~/.local/share/medleyos/apps`.
+
+### What was learned from blendOS (2026-12-29)
+
+blendOS (GPL-3.0-or-later) opens `.deb`, `.rpm`, `.pkg.tar.zst` and `.apk` files with a double click. A window asks for the container, which the user must have created before, and Android has to be turned on in its settings. It does not open `.exe` files. In each container, a process that never ends looks for new `.desktop` files and copies them to the user's menu, changing their `Exec` line.
+
+The idea of installing in a Podman container and changing the `Exec` line is the same here. No code was reused: its license is not compatible with putting it under Apache 2.0, the process that never ends goes against using no resources when nothing is open, and here nobody has to choose or create a container.
+
+### Own file types for `.exe` and AppImage (2026-12-29)
+
+In the freedesktop.org list, these types derive from `application/x-executable`. With those, Dolphin asks "launch or cancel" before it looks at the default application, and warns about an AppImage without permission to run. KDE has a setting to skip the question, but it would also run any script with a double click. Instead, `medleyos.xml` defines two types that do not derive from it. The cost is that Dolphin does not show the icon inside each `.exe` file, and that another app that opens `.exe` files has to be chosen by hand in "Open With".
+
+`set-file-associations.py` writes the defaults in `/etc/xdg/kde-mimeapps.list` and stops the image build if any type is opened by something else. What the user chooses in System Settings goes first.
+
+### Windows programs: Bottles, and one shared bottle (2026-12-29)
+
+Bottles instead of Wine directly. Bottles is already installed, downloads and updates its own Wine, DXVK and fonts, and shows the bottle to whoever wants to change something. A Wine package in the image would add hundreds of megabytes for everyone and tie its version to that of the system.
+
+One bottle for all programs, called "MedleyOS". Lutris makes one for each game, because each has its own installation script, and Bottles leaves the choice to the user. Here nobody chooses anything, and a portable `.exe` does not say which program it belongs to. A new bottle takes minutes and more than 1 GB, and some programs need to find others, such as a plugin its editor. The cost is that a program can break the bottle for the rest: then it can be deleted from the Installed Apps page, and difficult programs can go in another bottle with "Open With".
+
+Bottles runs in a Flatpak without access to the user's files. The launcher gives each run the folder of the file and the Documents, Downloads, Desktop, Pictures, Music and Videos folders, not the whole home folder. Flatpak closes everything when its first process ends, so the launcher keeps it open while there is a Wine process.
+
+### Telling an installer from a portable program (2026-12-29)
+
+By what it does. The launcher compares the shortcuts of the Start menu and the desktop of the bottle, and the list of installed programs in its registry, before and after running a file. New shortcuts mean that something was installed, and each one becomes a menu entry that opens the installed program. The format of the file (Inno Setup, NSIS, WiX and others are recognized) was not enough: many installers have no known mark, and some portable programs are packed with NSIS. So a mistake about the format cannot leave a program without its entry. An installer that leaves no shortcut leaves nothing in the menu either.
+
+The window of the installer is shown, because that is where the user accepts the license and chooses. An `.msi` is installed with only a progress window and then opens.
+
+To uninstall, the launcher runs the uninstaller that the program registered, without its window when the format allows it, and checks that the program is gone before removing the entry. If there is none, only the entries are removed, and the files go when the bottle is deleted.
+
+### `.deb` and `.rpm` in one container each (2026-12-29)
+
+One Ubuntu LTS container for all `.deb` files and one Fedora container, of the version of MedleyOS, for all `.rpm` files. One for each package would repeat hundreds of megabytes. When MedleyOS moves to another Fedora, the new packages go to a new container, and those installed before stay in the old one, which keeps working.
+
+The menu entries are written by the launcher. `distrobox-export` copies every icon with a similar name and, when it undoes an export, deletes entries that it did not create. A package without a window leaves its commands in `~/.local/bin`, never in front of one of the system. When the last program of a container closes, the container is stopped.
+
+### Android: without Google Apps and without a password the first time (2026-12-29)
+
+The first `.apk` file downloads Android without Google Apps, because with them Google asks to register each device, and most `.apk` files do not need them. The version can be changed later in System Settings, and apps are kept.
+
+`medleyos-android setup` needs root. Asking for a password in the middle of opening a file breaks "without questions", so there is a separate program, `medleyos-android-first-setup`, that the user in front of the computer can run without it. It accepts no options, downloads only from Waydroid's official server, and does nothing if Android is already set up. The most that another program could do with it is to download Android.
+
+### `.rpm` on the system only from the right click menu (2026-12-29)
+
+A package added with `rpm-ostree install` needs a restart, makes each update rebuild the system on this computer, blocks updates if it conflicts with the image, and with a kernel module makes Easy Anti-Cheat reject the computer. That is not something for a double click. The right click menu warns of the three things, more clearly if the package has a kernel module, and rpm-ostree asks for the password. `medleyos-update` keeps working with added packages because it uses `rpm-ostree upgrade`; `bootc upgrade` refuses.
+
+### Risks accepted when opening files from the internet (2026-12-29)
+
+A double click runs the file, also when it was just downloaded and also if it is an AppImage without permission to run, which the launcher adds. The usual warning would appear for every file, so people would accept it without reading it, and this was asked to work without questions. What limits the damage:
+
+- Nothing runs as root on the system. Package scripts run as root only inside the container, which is the user's own outside of it. They can read and change the files of the user, because the home folder is shared so that the programs can open documents.
+- Windows programs see some folders, not the whole home folder.
+- A program whose name pretends to be a document (`invoice.pdf.exe`, or with characters that reverse the text) is the only one that asks before running.
+- Packages are not checked against any signature: a `.deb` or `.rpm` downloaded from a web page seldom has a known one.
+
+This is the same risk as on Windows without SmartScreen, or as double clicking an installer on any system. A malicious program can take the user's files.
+
+### When a program does not work (2026-12-29)
+
+Wine does not say if a program worked. The launcher reads the file first and explains the cases that can never work: programs for ARM processors or for Windows 3, Android apps for other processors, packages for other architectures and damaged files. Otherwise, it takes as a failure that the program ends in less than 20 seconds, that Wine printed one of its known errors, and that nothing was installed. Then the notification offers WinBoat, if its Windows is installed. A program that opens a window with its own error is not detected.
+
+WinBoat has no command to open a file. The launcher starts its container and opens the program with FreeRDP, with the same options as WinBoat 0.9.0. If a newer WinBoat changes them, `windows.py` has to follow.
+
+### A MedleyOS group in System Settings (2026-12-29)
+
+The pages of MedleyOS were spread over the groups of Plasma, and Docker, Android or the Wallpaper Engine integration could only be changed in the assistant or in a terminal. Now they are together, first in the list, and each part has a page. The assistant stays, because it is what a new user sees.
+
+The pages have no logic. Five of them have no C++ of their own either: they share `files/src/common`, with the class that the assistant already used to run the `medleyos-*` commands.
 
 ## License
 

@@ -38,35 +38,27 @@ The reasons for each choice are in [decisions.md](decisions.md).
 
 ## Phase 3: universal launcher
 
-A program registered as a file type handler (`.desktop` entries with `MimeType=` and `xdg-mime`):
+Status: implemented, and not yet confirmed by the maintainer on a real computer. What to check is in [testing.md](testing.md), "Phase 3".
+
+- `medleyos-open` opens each file with a double click, without questions. What needs a bottle, Android or a container prepares it the first time and reuses it afterwards:
 
 | File | Opens with |
 | --- | --- |
-| `.exe`, `.msi` | Bottles (or Wine directly) |
-| `.apk` | Waydroid (`waydroid app install`) |
+| `.exe`, `.msi` | Wine, in one bottle of Bottles that all programs share |
+| `.apk` | Waydroid |
 | `.deb` | Ubuntu container with Distrobox |
-| `.rpm` | Fedora container with Distrobox |
-| AppImage | Directly, with the executable bit set |
+| `.rpm` | Fedora container with Distrobox, or, from the right click menu, the system itself |
+| AppImage | Directly |
 | `.flatpakref`, `.flatpak` | Flatpak |
 
-Requirements (added 2026-12-20):
+- Installers leave the installed app in the application menu. It can be uninstalled from there or from System Settings, without a terminal.
+- Windows programs can also be opened with WinBoat or with another bottle, from "Open With".
+- A MedleyOS group in System Settings with everything specific to MedleyOS: updates, installed apps, Windows programs, Android, games, anti-cheat and Wallpaper Engine. The first-boot assistant stays.
+- Tests of the launcher in GitHub Actions, with installers made by the tests.
 
-- Double-clicking an `.exe`, `.msi` or `.apk` file opens the app directly, with no menus or questions.
-- If a Wine bottle or Waydroid is needed and does not exist yet, the launcher creates or sets it up by itself the first time, with default values. Later files reuse it.
-- If the file is an installer, the launcher installs it and adds a shortcut to the app menu, like any native app. Opening that shortcut starts the installed app, not the installer again.
+The reasons for each choice, and what was learned from blendOS, are in [decisions.md](decisions.md), "Universal launcher".
 
-To decide when designing it:
-
-- How to tell an installer from a program that runs as it is. An `.msi` and an `.apk` are always installed; an `.exe` can be either. Possible signals are the file's version information, known installer formats (Inno Setup, NSIS, InstallShield) and whether the run creates new `.lnk` shortcuts in the bottle.
-- The default bottle: one shared bottle for all apps, or one per app. Bottles, Lutris and blendOS each do it differently.
-- Waydroid with default values: whether to download the image without Google Apps, how long the first download takes and how to show progress without asking anything. If the first-boot assistant already set Waydroid up, the launcher uses that setup; if not, it can call `medleyos-android setup`.
-- Errors: when an app cannot run (for example, it needs a Windows kernel driver), the launcher says so in one notification and may suggest WinBoat. This is the only case where it shows anything.
-
-Before designing it, study blendOS, which already installs APK, DEB and RPM files with a double click using containers, and reuse what fits: how it registers file types, how it creates and reuses containers, and how it exports the apps installed inside them to the menu. Check its license before reusing any code.
-
-Together with phase 3, requested by the maintainer on 2026-12-29:
-
-- Everything specific to MedleyOS can be turned on and off in System Settings, not only in the first-boot assistant. Today only anti-cheat support and updates have a page there. The pages need a common order.
+After this phase, and before phase 4: a new look for the desktop. The maintainer chooses it from sketches before anything is programmed.
 
 ## Phase 4: desktop bridge for Windows apps
 
