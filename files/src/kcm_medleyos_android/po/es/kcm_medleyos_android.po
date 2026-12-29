@@ -171,5 +171,5 @@ msgstr "Descargarlo otra vez lo repara. Tus aplicaciones y sus datos se conserva
 msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept. If you turn Google Apps off later, the apps that need them stop working."
 msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan. Si más adelante desactivas las aplicaciones de Google, las que las necesitan dejarán de funcionar."
 
-msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but the apps that need Google Apps stop working."
-msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan, pero las que necesitan las aplicaciones de Google dejarán de funcionar."
+msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but the apps that need Google Apps stop working, and the Play Store and its session are removed."
+msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan, pero las que necesitan las aplicaciones de Google dejarán de funcionar, y se quitan Play Store y su sesión."

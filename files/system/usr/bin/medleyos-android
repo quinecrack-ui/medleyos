@@ -39,6 +39,7 @@ import hashlib
 import io
 import os
 import pty
+import pwd
 import re
 import shutil
 import subprocess
@@ -244,6 +245,42 @@ def stop_android():
         subprocess.run(["umount", "-l", str(WORK / "rootfs")], check=False)
 
 
+# Google's part of the Android with Google Apps. The Play Store updates these
+# apps by itself, and the updates are saved with the apps of the user.
+GOOGLE_PARTS = (
+    "com.android.vending", "com.google.android.apps.messaging", "com.google.android.apps.restore",
+    "com.google.android.configupdater", "com.google.android.contacts",
+    "com.google.android.ext.shared", "com.google.android.feedback", "com.google.android.gms",
+    "com.google.android.gms.location.history", "com.google.android.gms.supervision",
+    "com.google.android.googlequicksearchbox", "com.google.android.gsf",
+    "com.google.android.ims", "com.google.android.onetimeinitializer",
+    "com.google.android.partnersetup", "com.google.android.printservice.recommendation",
+    "com.google.android.projection.gearhead", "com.google.android.setupwizard",
+    "com.google.android.syncadapters.calendar", "com.google.android.tts",
+    "com.google.android.webview",
+)
+
+
+def remove_google_parts(home):
+    """Removes what Google Apps left in the Android data of a user.
+
+    Without the rest of Google Apps, the updates of com.google.android.gms
+    make Android restart again and again while it starts.
+    """
+    home = home.resolve()
+    data = home / ".local/share/waydroid/data"
+    if data.resolve() != data:  # this runs as root, so it follows no links
+        return
+    # Each app is in app/<random>/<package>-<random>.
+    found = [folder for folder in data.glob("app/*/*-*")
+             if folder.name.split("-")[0] in GOOGLE_PARTS]
+    for package in GOOGLE_PARTS:
+        found += [data / "data" / package, data / "user_de/0" / package]
+    for folder in found:
+        if folder.is_dir() and folder.resolve() == folder:
+            shutil.rmtree(folder)
+
+
 def arm(on):
     config = read_config()
     if not is_set_up():
@@ -404,6 +441,10 @@ def setup(google, machine):
     if code != 0 or progress.error or not is_set_up():
         restore_version(before)
         fail_download(progress)
+    if not google:
+        for user in pwd.getpwall():
+            if user.pw_uid >= 1000:
+                remove_google_parts(Path(user.pw_dir))
     if machine:
         print("step=configure", flush=True)
     changed = set_properties(rendering())

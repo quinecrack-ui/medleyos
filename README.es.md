@@ -322,7 +322,7 @@ Cada app de Android aparece en el menú de aplicaciones y se abre en su propia v
 
 Android rechaza las apps hechas solo para procesadores ARM y dice que no son compatibles con el teléfono, porque un PC tiene otro tipo de procesador. Para instalarlas, abre Preferencias del sistema > Aplicaciones de Android y activa "Aplicaciones para procesadores ARM de 64 bits". Descarga [Teto](https://github.com/denialwm/teto), un traductor de código abierto. Es experimental: sirve para las apps ARM de 64 bits, no para las que son solo de 32, algunas no funcionan y van más lentas que las demás. Si Android deja de arrancar, desactívalo. Las apps y los datos se conservan. En una terminal, `sudo medleyos-android arm on` y `arm off` hacen lo mismo.
 
-Para tener Play Store, o para quitarla, usa el interruptor "Aplicaciones de Google" de Preferencias del sistema > Aplicaciones de Android. Android se descarga de nuevo (más de 1 GB) y se cierran las aplicaciones de Android que estén abiertas. Tus aplicaciones y sus datos se conservan, pero las que necesitan las aplicaciones de Google dejan de funcionar si las desactivas.
+Para tener Play Store, o para quitarla, usa el interruptor "Aplicaciones de Google" de Preferencias del sistema > Aplicaciones de Android. Android se descarga de nuevo (más de 1 GB) y se cierran las aplicaciones de Android que estén abiertas. Tus aplicaciones y sus datos se conservan, pero, si las desactivas, las que necesitan las aplicaciones de Google dejan de funcionar y se quitan Play Store y su sesión.
 
 Con las apps de Google, Play Store te pide la primera vez que registres el dispositivo con tu cuenta de Google. La [documentación de Waydroid](https://docs.waydro.id/faq/google-play-certification), en inglés, explica cómo.
 
