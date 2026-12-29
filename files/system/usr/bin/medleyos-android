@@ -43,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -219,11 +220,22 @@ def remove_arm_files():
     shutil.rmtree(notes)
 
 
+# The command line of the process that holds the user's Android session.
+SESSION = (r"^\S*python\S* (-\S+ )*\S*/waydroid(\.py)? "
+           r"(session start|app launch|app intent|show-full-ui|first-launch)")
+
+
 def stop_android():
     """Android must not be running while the files below it change."""
     if subprocess.run(["systemctl", "stop", "waydroid-container.service"],
                       check=False).returncode != 0:
         fail("Could not stop Android. Nothing was changed.")
+    # Waydroid can leave the user's session behind when its service stops, and
+    # then no app opens until the next login, because it "is already running".
+    for _ in range(20):
+        if subprocess.run(["pkill", "-USR1", "-f", SESSION], check=False).returncode != 0:
+            return
+        time.sleep(0.5)
 
 
 def arm(on):

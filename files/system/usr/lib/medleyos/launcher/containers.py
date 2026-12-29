@@ -412,6 +412,16 @@ def warning(path):
     return text
 
 
+def change_system(action, target):
+    """Runs rpm-ostree. Returns its exit code, or None if the user gave up, and its output.
+
+    With pkexec, because rpm-ostree itself closes after a minute of waiting
+    for the password.
+    """
+    code, output = desktop.run(["pkexec", "rpm-ostree", action, str(target)])
+    return (None if code == 126 else code), output
+
+
 def install_on_system(path):
     name = _rpm(path, "--qf", "%{NAME}")
     if not name:
@@ -420,7 +430,9 @@ def install_on_system(path):
         return
     with desktop.Progress(_("Installing %s") % path.name) as progress:
         progress.update(_("It can take several minutes."))
-        code, output = desktop.run(["rpm-ostree", "install", str(path)])
+        code, output = change_system("install", path)
+    if code is None:
+        return
     if code != 0:
         reasons = [line for line in output.splitlines() if line.startswith("error:")]
         raise Failure(_("%s was not installed. Nothing has changed.") % path.name
@@ -447,7 +459,9 @@ def system_packages(text=None):
 
 def remove_from_system(app):
     with desktop.Progress(_("Uninstalling %s") % app["name"]):
-        code, output = desktop.run(["rpm-ostree", "uninstall", app["package"]])
+        code, output = change_system("uninstall", app["package"])
+    if code is None:
+        return
     if code != 0:
         reasons = [line for line in output.splitlines() if line.startswith("error:")]
         raise Failure(_("%s could not be uninstalled.") % app["name"]
