@@ -59,6 +59,15 @@ class NumberOfDeploymentTest(unittest.TestCase):
                 self.assertEqual(update.version_number(deployment), "2.21")
                 self.assertEqual(update.version_number({**deployment, "serial": 0}), "")
 
+    def test_versions_without_the_line_break(self):
+        with tempfile.TemporaryDirectory() as folder:
+            files = Path(folder) / "usr/lib"
+            files.mkdir(parents=True)
+            (files / "os-release").write_text(
+                'PRETTY_NAME="MedleyOS v3.0"\nOSTREE_VERSION="45.20261222.0"MEDLEYOS_VERSION="3.0"\n',
+                encoding="utf-8")
+            self.assertEqual(numbers.installed_in(Path(folder)), "3.0")
+
     def test_without_permission_to_read_the_other_versions(self):
         with tempfile.TemporaryDirectory() as folder:
             files = Path(folder) / "usr/lib"
