@@ -9,7 +9,7 @@ Traducción al español de [README.md](README.md). Si las dos versiones no coinc
 > [!WARNING]
 > MedleyOS está en una fase temprana y una parte importante de lo previsto todavía no está implementada. No lo instales esperando el sistema terminado.
 >
-> Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Todavía faltan abrir archivos `.exe`, `.msi` y `.apk` con doble clic, y el soporte para apps de Windows que dibujan en el escritorio, como Rainmeter. El asistente es nuevo y aún no se ha probado en ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
+> Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Todavía faltan abrir archivos `.exe`, `.msi` y `.apk` con doble clic, y el soporte para apps de Windows que dibujan en el escritorio, como Rainmeter. Se ha usado en muy pocos ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
 
 MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
 

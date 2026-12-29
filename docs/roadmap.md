@@ -19,16 +19,19 @@ Everything in this list is implemented. What is missing are the checks: phase 1 
 
 ## Phase 2: first-boot assistant
 
-Status: implemented, not yet tested in a virtual machine or on real hardware. It is done when the "Phase 2" checks in [testing.md](testing.md) pass.
+Status: done (2026-12-29). The maintainer closed it after using it in a virtual machine and on a computer with an Nvidia graphics card. Not every check in [testing.md](testing.md) has been done: the ones that need other hardware, such as an AMD or Intel graphics card, are still open.
 
 - An assistant (`medleyos-welcome`) that opens the first time each user logs in, in English and Spanish. Every step is optional, and it can be opened again from the application menu:
   - Look: dark or light colors, panel at the bottom or top.
-  - Android: downloads and sets up Waydroid, with or without Google Apps, and uses software rendering when the only graphics card is Nvidia or a virtual one.
+  - Android: downloads and sets up Waydroid, with or without Google Apps, and uses software rendering when the only graphics card is Nvidia or a virtual one. Outside the assistant, `medleyos-android arm on` adds support for 64-bit ARM apps.
   - Windows programs that Wine cannot run: turns on Docker and downloads WinBoat.
   - Games with Easy Anti-Cheat: turns on the kernel settings and, after the restart, explains what else is missing.
   - Games whose anti-cheat does not work on Linux: a warning for each installed Steam game, based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a restart into Windows when the firmware has an entry for it.
 - A notification when there is a system update. It never downloads or installs anything.
-- Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin. They can be chosen in the window of Wallpaper Engine.
+- Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin. A wallpaper chosen in the window of Wallpaper Engine appears on the desktop, without any setting.
+- Going back to any version installed before, from MedleyOS Updates, and a label for the older versions in the boot menu.
+- Fewer services at startup, and none running for features that are not used.
+- The screen stays on while playing with a game controller.
 - Automatic checks in GitHub Actions for the scripts and the logic of the commands.
 
 The reasons for each choice are in [decisions.md](decisions.md).
@@ -60,6 +63,10 @@ To decide when designing it:
 - Errors: when an app cannot run (for example, it needs a Windows kernel driver), the launcher says so in one notification and may suggest WinBoat. This is the only case where it shows anything.
 
 Before designing it, study blendOS, which already installs APK, DEB and RPM files with a double click using containers, and reuse what fits: how it registers file types, how it creates and reuses containers, and how it exports the apps installed inside them to the menu. Check its license before reusing any code.
+
+Together with phase 3, requested by the maintainer on 2026-12-29:
+
+- Everything specific to MedleyOS can be turned on and off in System Settings, not only in the first-boot assistant. Today only anti-cheat support and updates have a page there. The pages need a common order.
 
 ## Phase 4: desktop bridge for Windows apps
 
