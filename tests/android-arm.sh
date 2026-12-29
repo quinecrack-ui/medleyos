@@ -20,6 +20,7 @@ start_android() {
             echo "== Android started ($1): $(android getprop ro.product.cpu.abilist)"
             return
         fi
+        kill -0 $! 2>/dev/null || break
         sleep 5
     done
     echo "::error::Android did not start ($1)"

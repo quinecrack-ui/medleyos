@@ -42,6 +42,9 @@ jobs:
           export XDG_RUNTIME_DIR=/run/user/$UID
           systemd-run --user --unit=weston weston --backend=headless --renderer=pixman \
             --width=1280 --height=720 --socket=wayland-medleyos --idle-time=0
+          # Waydroid does not start without a sound server.
+          systemctl --user daemon-reload
+          systemctl --user start pipewire.socket pipewire-pulse.socket
           sleep 5
           systemctl --user --no-pager status weston
           ls -l "$XDG_RUNTIME_DIR"
