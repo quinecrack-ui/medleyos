@@ -29,13 +29,20 @@ KCM.SimpleKCM {
         status.run(["status", "--machine"]);
     }
 
+    function download(google) {
+        setup.run(["setup", "--machine"].concat(google ? ["--google"] : []));
+    }
+
     Command {
         id: status
         program: "medleyos-android"
         Component.onCompleted: root.refresh()
         // After a cancelled password prompt or an error, put the switch back
         // to the real state.
-        onFinished: armSwitch.checked = Qt.binding(() => root.armOn)
+        onFinished: {
+            armSwitch.checked = Qt.binding(() => root.armOn);
+            googleSwitch.checked = Qt.binding(() => root.google);
+        }
     }
 
     Command {
@@ -87,44 +94,17 @@ KCM.SimpleKCM {
             visible: root.loaded
         }
 
-        QQC2.RadioButton {
-            id: plain
-            checked: !root.google
-            enabled: !root.busy
-            text: i18n("Without Google Apps")
-        }
-
-        QQC2.RadioButton {
-            id: withGoogle
-            checked: root.google
-            enabled: !root.busy
-            text: i18n("With Google Apps (Play Store)")
-        }
-
         Paragraph {
-            visible: withGoogle.checked
-            text: i18n("Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how.")
-        }
-
-        QQC2.Button {
-            visible: withGoogle.checked
-            text: i18n("How to Register the Device")
-            icon.name: "internet-services"
-            onClicked: Qt.openUrlExternally("https://docs.waydro.id/faq/google-play-certification")
-        }
-
-        Paragraph {
-            text: root.ready ? i18n("Downloading it again changes to the chosen version, or repairs it. Your apps and their data are kept. The download is more than 1 GB.")
+            text: root.ready ? i18n("Downloading it again repairs it. Your apps and their data are kept. The download is more than 1 GB.")
                              : i18n("The download is more than 1 GB and needs an internet connection.")
         }
 
         QQC2.Button {
             visible: !setup.running
             enabled: root.loaded && !root.busy
-            text: !root.ready ? i18n("Download and Set Up")
-                              : withGoogle.checked !== root.google ? i18n("Change Version") : i18n("Download Again")
+            text: root.ready ? i18n("Download Again") : i18n("Download and Set Up")
             icon.name: "download"
-            onClicked: setup.run(["setup", "--machine"].concat(withGoogle.checked ? ["--google"] : []))
+            onClicked: root.download(googleSwitch.checked)
         }
 
         Paragraph {
@@ -164,6 +144,48 @@ KCM.SimpleKCM {
         Kirigami.Heading {
             Layout.topMargin: Kirigami.Units.gridUnit
             level: 3
+            text: i18n("Google Apps")
+        }
+
+        RowLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Switch {
+                id: googleSwitch
+                // No "On" or "Off" text: the color says it.
+                checked: root.google
+                enabled: root.loaded && !root.busy && !status.running
+                Accessible.name: i18n("Google Apps")
+                // Before Android is set up there is nothing to change: the
+                // switch only chooses what the button downloads.
+                onToggled: {
+                    if (root.ready) {
+                        googleDialog.turnOn = checked;
+                        googleDialog.open();
+                    }
+                }
+            }
+
+            Paragraph {
+                text: i18n("Play Store and Google services, for the apps that need them")
+            }
+        }
+
+        Paragraph {
+            visible: googleSwitch.checked
+            text: i18n("Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how.")
+        }
+
+        QQC2.Button {
+            visible: googleSwitch.checked
+            text: i18n("How to Register the Device")
+            icon.name: "internet-services"
+            onClicked: Qt.openUrlExternally("https://docs.waydro.id/faq/google-play-certification")
+        }
+
+        Kirigami.Heading {
+            Layout.topMargin: Kirigami.Units.gridUnit
+            level: 3
             text: i18n("Apps for 64-bit ARM processors")
         }
 
@@ -194,6 +216,40 @@ KCM.SimpleKCM {
 
         Paragraph {
             text: i18n("Changing it closes the Android apps that are open. Your apps and their data are kept.")
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: googleDialog
+
+        property bool turnOn: false
+        property bool accepted: false
+
+        title: turnOn ? i18n("Turn On Google Apps?") : i18n("Turn Off Google Apps?")
+        subtitle: turnOn ? i18n("TURN_ON_TEXT") : i18n("TURN_OFF_TEXT")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: googleDialog.turnOn ? i18n("Turn On Anyway") : i18n("Turn Off Anyway")
+                icon.name: "download"
+                onTriggered: {
+                    googleDialog.accepted = true;
+                    googleDialog.close();
+                    root.download(googleDialog.turnOn);
+                }
+            },
+            Kirigami.Action {
+                text: i18n("Cancel")
+                icon.name: "dialog-cancel"
+                onTriggered: googleDialog.close()
+            }
+        ]
+        onOpened: accepted = false
+        // Closed in any other way, the switch goes back to the real state.
+        onClosed: {
+            if (!accepted) {
+                googleSwitch.checked = Qt.binding(() => root.google);
+            }
         }
     }
 }
