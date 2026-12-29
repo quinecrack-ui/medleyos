@@ -170,14 +170,21 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 - [ ] With an older image booted that is not the previous version of the newest one (for example, from an older ISO), `systemctl --user start medleyos-update-notify.service` shows a notification. Its button opens MedleyOS Updates, and nothing is downloaded: `rpm-ostree status` does not change.
 - [ ] Starting the service again shows nothing: there is at most one notice every three days. Deleting `~/.local/state/medleyos/last-update-notice` allows another one.
 
+### Text to speech
+
+- [ ] After logging in, `systemctl --user is-active speech-dispatcher.socket speech-dispatcher.service` prints `active` and `inactive`.
+- [ ] Firefox does not say that Speech Dispatcher cannot be opened. In a long article, its reader view (F9) reads aloud with the headphones button. A few seconds after closing Firefox, the service is `inactive` again.
+
 ### Wallpaper Engine plugin
 
 - [ ] Right click on the desktop > Desktop and Wallpaper > Wallpaper type lists "Wallpaper Engine for Kde". Choosing it does not close the panel or the desktop. Without Wallpaper Engine there is nothing to play; go back to "Image".
-- [ ] Without Steam, `systemctl --user status medleyos-wallpaper-engine` says that the condition was not met.
+- [ ] Without Steam, `systemctl --user status medleyos-wallpaper-engine-sync` says that the condition was not met.
 - [ ] With the normal wallpaper of MedleyOS, install Wallpaper Engine (paid, on Steam) and open it, without changing any setting. Choose a video wallpaper, a scene wallpaper and another video, one after the other. The desktop changes each time.
-- [ ] Choose a normal image in the settings of Plasma: the desktop shows it, also after a restart. Choose a different wallpaper in Wallpaper Engine: the desktop changes to it.
+- [ ] Choose a normal image in the settings of Plasma: the desktop shows it, also after a restart. Choose a different wallpaper in Wallpaper Engine: the desktop changes to it. The wallpaper type is "Image" all the time.
+- [ ] Choose the image "Wallpaper Engine" in the settings of Plasma: the last wallpaper of that program comes back. Choosing an image and then Cancel leaves the desktop as it was.
+- [ ] `journalctl --user -b | grep 'ordering cycle'` prints nothing.
 - [ ] In Steam, Properties > Installed Files > Verify restores the page. A few seconds later, `medleyos-wallpaper-engine status` says that the window saves the wallpaper.
-- [ ] Do the same with another wallpaper of Wallpaper Engine chosen in the settings of Plasma. Scene wallpapers can stay black in a virtual machine.
+- [ ] Choose a wallpaper with the type "Wallpaper Engine for Kde" too, and then another one in Wallpaper Engine: the type goes back to "Image". Scene wallpapers can stay black in a virtual machine.
 - [ ] `medleyos-wallpaper-engine disable` leaves `ui/dist/index.html` without the `medleyos-selection.js` line, and the desktop no longer changes.
 
 ## Phase 2 on a real computer

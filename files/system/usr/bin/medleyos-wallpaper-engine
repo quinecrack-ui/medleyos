@@ -14,28 +14,30 @@ settings. "sync" does nothing without Wallpaper Engine. With it:
     Proton there is no Windows desktop, and the program does not save it. Only
     the user's own copy is changed: one line in ui/dist/index.html, and one
     new file. Nothing of Wallpaper Engine is in MedleyOS.
-  - When there is a new choice, it selects the Wallpaper Engine plugin in
-    Plasma, set to follow that program. The plugin shows the wallpaper.
+  - It adds an image called "Wallpaper Engine" to the user's wallpapers. The
+    "Image" type of Plasma shows the last choice in its place, drawn by
+    wallpaper-engine-kde-plugin (see MedleyosLiveWallpaper.qml).
+  - When there is a new choice, it selects that image in every desktop.
 
-A wallpaper chosen later in the settings of Plasma, of any type, stays until
-there is a new choice in Wallpaper Engine.
+An image chosen later in the settings of Plasma stays until there is a new
+choice in Wallpaper Engine. Nobody has to change the type of wallpaper.
 
-"disable" takes out the script, tells the plugin to stop following, and keeps
-it off. "enable" turns it on again and shows the last choice. Close and reopen
-Wallpaper Engine after them. Run it as your user, without sudo.
+"disable" takes out the script and the image, and keeps it off. "enable" turns
+it on again and shows the last choice. Close and reopen Wallpaper Engine after
+them. Run it as your user, without sudo.
 
   --machine  Print key=value lines. Keep these names stable:
                enabled=yes|no      "disable" has not been used
                installed=yes|no    Wallpaper Engine is installed in Steam
                saves=yes|no        its window has the script
-               profile=NAME        its settings profile, empty before its
-                                   first run
                file=PATH           last choice saved by the script, or empty
+               shown=PATH          last choice shown on the desktop, or empty
 """
 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,7 +55,7 @@ STEAM_FOLDERS = (
 
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "medleyos"
 OFF = STATE / "wallpaper-engine-off"          # exists after "disable"
-APPLIED = STATE / "wallpaper-engine-applied"  # last choice shown on the desktop
+SHOWN = STATE / "wallpaper-engine-shown"  # last choice shown on the desktop
 # Left by the version that asked with a notification.
 OFFERED = STATE / "wallpaper-engine-offered"
 
@@ -63,6 +65,12 @@ PATH_UNIT = "medleyos-wallpaper-engine.path"
 LIBRARY = CONFIG / f"{PATH_UNIT}.d/library.conf"
 
 PLUGIN = "com.github.catsout.wallpaperEngineKde"
+# The image that stands for Wallpaper Engine in the settings of Plasma, and the
+# one that replaces it if the program is gone.
+PACKAGE_SOURCE = Path("/usr/share/medleyos/wallpaper-engine-image")
+PACKAGE = (Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+           / "wallpapers/medleyos-wallpaper-engine")
+DEFAULT_IMAGE = "file:///usr/share/wallpapers/MedleyOS/"
 
 SCRIPT_NAME = "medleyos-selection.js"
 ANCHOR = '<script src="scripts/scripts.js"></script>'
@@ -71,11 +79,12 @@ TAG = f'<script src="scripts/{SCRIPT_NAME}"></script>'
 # The names it reads belong to the window of Wallpaper Engine and can change
 # in an update. In that case nothing is saved and its window still works. The
 # program itself writes browserSettings to config.json, under general.browser.
-# files/scripts/wallpaper-engine-follow.patch makes the plugin read it.
+# read_choice() reads it, and files/scripts/wallpaper-engine-follow.patch lets
+# the plugin do it too, when it is used as a wallpaper type of its own.
 SCRIPT = """\
 // Added by medleyos-wallpaper-engine. "medleyos-wallpaper-engine disable"
 // removes it. It saves the chosen wallpaper in the settings of Wallpaper
-// Engine, so that the Plasma plugin can follow it.
+// Engine, so that the desktop can show it.
 (function () {
     "use strict";
     if (!window.angular) return;
@@ -167,59 +176,142 @@ def has_script(install):
 
 
 def read_choice(install):
-    """The profile in config.json and the choice that the script saved in it."""
+    """The choice that the script saved in config.json, or an empty text."""
     try:
         config = json.loads((install / "config.json").read_text("utf-8-sig"))
     except (OSError, ValueError):
-        return "", ""
+        return ""
     if not isinstance(config, dict):
-        return "", ""
+        return ""
     for name, value in config.items():
         general = value.get("general") if isinstance(value, dict) else None
         if name.lower().startswith("steamuser") and isinstance(general, dict):
             browser = general.get("browser")
             choice = browser.get("medleyosSelection") if isinstance(browser, dict) else None
             file = choice.get("file") if isinstance(choice, dict) else None
-            return name, file if isinstance(file, str) else ""
-    return "", ""
+            return file if isinstance(file, str) else ""
+    return ""
 
 
-def plasma_script(profile):
-    """Script for Plasma. An empty profile makes the plugin stop following."""
-    follow = json.dumps(profile)
-    plugin = json.dumps(PLUGIN)
-    # FollowedSource is the last choice that the plugin applied (see
-    # wallpaper-engine-follow.patch). Without it, the plugin applies the
-    # current one when it replaces another type of wallpaper.
-    ready = f'd.readConfig("FollowSteamUser") == {follow}'
-    select = ""
-    if profile:
-        ready += f" && d.wallpaperPlugin === {plugin}"
-        select = (
-            f"if (d.wallpaperPlugin !== {plugin}) {{ "
-            f'd.writeConfig("FollowedSource", ""); d.wallpaperPlugin = {plugin}; }} '
-        )
-    # Reloading a desktop that already follows would load its wallpaper twice.
-    return (
-        "desktops().forEach(function (d) { "
-        f'd.currentConfigGroup = ["Wallpaper", {plugin}, "General"]; '
-        f"if ({ready}) {{ return; }} "
-        f'd.writeConfig("FollowSteamUser", {follow}); '
-        f"{select}"
-        "d.reloadConfig(); });"
-    )
+def resolve(folder, path):
+    """A path inside the folder, ignoring case as Windows does, or None."""
+    for part in path.replace("\\", "/").split("/"):
+        if part in ("", ".", ".."):
+            return None
+        if not (folder / part).exists():
+            try:
+                names = [name for name in os.listdir(folder) if name.lower() == part.lower()]
+            except OSError:
+                return None
+            if not names:
+                return None
+            part = names[0]
+        folder = folder / part
+    return folder
 
 
-def set_plasma(profile):
+def find_wallpaper(install, file):
+    """The settings of the plugin for a choice such as
+    S:/steamapps/workshop/content/431960/123/scene.pkg, or None."""
+    path = file.replace("\\", "/")
+    for marker, folder in (
+        ("/workshop/content/431960/", install.parents[1] / "workshop/content/431960"),
+        ("/projects/myprojects/", install / "projects/myprojects"),
+        ("/projects/defaultprojects/", install / "projects/defaultprojects"),
+    ):
+        start = path.lower().find(marker)
+        if start < 0:
+            continue
+        project = resolve(folder, path[start + len(marker):].split("/")[0])
+        if project is None:
+            return None
+        try:
+            details = json.loads((project / "project.json").read_text("utf-8-sig"))
+            kind, name = details["type"].lower(), details["file"]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+        media = resolve(project, name)
+        if media is None and kind == "scene":
+            # Scenes from the Workshop come packed in one file.
+            media = resolve(project, str(Path(name).with_suffix(".pkg")))
+        if media is None or kind not in ("scene", "video", "web"):
+            return None
+        return {"WallpaperSource": f"{media.as_uri()}+{kind}", "WallpaperWorkShopId": project.name}
+    return None
+
+
+# desktops() only gives those of the current activity.
+ALL_DESKTOPS = """\
+var all = [];
+activities().forEach(function (id) {
+    var some = desktopsForActivity(id);
+    for (var i = 0; i < some.length; i++) { all.push(some[i]); }
+});"""
+
+REPORT_SCRIPT = ALL_DESKTOPS + """
+print(all.length + " desktops");
+all.forEach(function (d) {
+    d.currentConfigGroup = ["Wallpaper", d.wallpaperPlugin, "General"];
+    print("; " + d.wallpaperPlugin + " " + d.readConfig("Image"));
+});"""
+
+
+def show_script(wallpaper):
+    """Plasma script that shows a wallpaper in every desktop. It also passes
+    the settings that the user changed in the plugin's own wallpaper type."""
+    return ALL_DESKTOPS + """
+all.forEach(function (d) {
+    var settings = {};
+    d.currentConfigGroup = ["Wallpaper", %s, "General"];
+    d.configKeys.forEach(function (key) { settings[key] = d.readConfig(key); });
+    ["FollowSteamUser", "FollowedSource", "RandomizeWallpaper"].forEach(
+        function (key) { delete settings[key]; });
+    var wallpaper = %s;
+    for (var key in wallpaper) { settings[key] = wallpaper[key]; }
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    d.writeConfig("MedleyosLive", JSON.stringify(settings));
+    d.writeConfig("Image", %s);
+    d.wallpaperPlugin = "org.kde.image";
+    d.reloadConfig();
+});""" % (json.dumps(PLUGIN), json.dumps(wallpaper), json.dumps(PACKAGE.as_uri() + "/"))
+
+
+def hide_script():
+    """Plasma script that goes back to the image of MedleyOS in the desktops
+    that show Wallpaper Engine."""
+    return ALL_DESKTOPS + """
+all.forEach(function (d) {
+    d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    d.writeConfig("MedleyosLive", "");
+    if (String(d.readConfig("Image")).indexOf("/medleyos-wallpaper-engine") >= 0) {
+        d.writeConfig("Image", %s);
+    }
+    d.reloadConfig();
+});""" % json.dumps(DEFAULT_IMAGE)
+
+
+def run_in_plasma(script):
+    """Runs a script in Plasma and returns what it prints."""
     command = [
-        "busctl", "--user", "call", "org.kde.plasmashell", "/PlasmaShell",
-        "org.kde.PlasmaShell", "evaluateScript", "s", plasma_script(profile),
+        "busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell",
+        "org.kde.PlasmaShell", "evaluateScript", "s", script,
     ]
     try:
         done = subprocess.run(command, capture_output=True, text=True, check=False)
     except OSError as error:
-        return str(error)
-    return "" if done.returncode == 0 else done.stderr.strip() or "unknown error"
+        sys.exit(f"Plasma did not accept the change: {error}")
+    if done.returncode != 0:
+        sys.exit(f"Plasma did not accept the change: {done.stderr.strip()}")
+    try:
+        return "".join(json.loads(done.stdout)["data"])
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
+def set_plasma(script):
+    run_in_plasma(script)
+    # For the journal: Plasma changes the wallpaper after the script ends.
+    print("Plasma now has", run_in_plasma(REPORT_SCRIPT))
 
 
 def systemctl(*arguments):
@@ -233,8 +325,8 @@ def watch(install, home):
     else:
         folder = str(install).replace("%", "%%")
         text = ("[Path]\n"
-                f"PathChanged={folder}/ui/dist/index.html\n"
-                f"PathChanged={folder}/config.json\n")
+                f"PathModified={folder}/ui/dist/index.html\n"
+                f"PathModified={folder}/config.json\n")
     current = LIBRARY.read_text("utf-8") if LIBRARY.exists() else ""
     if text == current:
         return
@@ -249,21 +341,33 @@ def watch(install, home):
 
 def apply_choice(install):
     """Shows the choice of Wallpaper Engine, if it is a new one."""
-    profile, file = read_choice(install)
-    if not APPLIED.exists():
-        # The first time, what was already chosen is not a new choice.
-        remember(file)
-    if not file or file == APPLIED.read_text("utf-8"):
+    file = read_choice(install)
+    if not file:
+        print("Nothing chosen in Wallpaper Engine yet.")
         return
-    error = set_plasma(profile)
-    if error:
-        sys.exit(f"Plasma did not accept the change: {error}")
-    remember(file)
-
-
-def remember(file):
+    if SHOWN.exists() and file == SHOWN.read_text("utf-8"):
+        print(f"Nothing new: {file} has been shown already.")
+        return
+    wallpaper = find_wallpaper(install, file)
+    if wallpaper is None:
+        print(f"This wallpaper cannot be shown: {file}", file=sys.stderr)
+        return
+    if not PACKAGE.exists():
+        shutil.copytree(PACKAGE_SOURCE, PACKAGE)
+    print(f"New choice in Wallpaper Engine: {file}")
+    set_plasma(show_script(wallpaper))
     STATE.mkdir(parents=True, exist_ok=True)
-    APPLIED.write_text(file, "utf-8")
+    SHOWN.write_text(file, "utf-8")
+
+
+def hide():
+    """Forgets the choice, after "disable" or without Wallpaper Engine."""
+    if not PACKAGE.exists():
+        return
+    print("Wallpaper Engine is off or not installed: back to a normal image.")
+    set_plasma(hide_script())
+    shutil.rmtree(PACKAGE)
+    SHOWN.unlink(missing_ok=True)
 
 
 def stamp(install):
@@ -278,17 +382,20 @@ def stamp(install):
 
 
 def sync(home):
+    old_service = CONFIG / "default.target.wants/medleyos-wallpaper-engine.service"
     if OFFERED.exists():
         # "No" to the old notification still means no. "Yes" enabled a service.
-        if not (CONFIG / "default.target.wants/medleyos-wallpaper-engine.service").is_symlink():
+        if not old_service.is_symlink():
             OFF.touch()
         OFFERED.unlink()
+    old_service.unlink(missing_ok=True)
     if OFF.exists():
         return
     while True:
         install = find_install(home)
         watch(install, home)
         if install is None:
+            hide()
             return
         before = stamp(install)
         if not has_script(install):
@@ -329,7 +436,7 @@ def main(arguments):
             except OSError as error:
                 sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
             watch(install, Path.home())
-            remember("")
+            SHOWN.unlink(missing_ok=True)
             apply_choice(install)
     elif arguments[0] == "disable":
         STATE.mkdir(parents=True, exist_ok=True)
@@ -340,21 +447,20 @@ def main(arguments):
             except OSError as error:
                 sys.exit(f"The files of Wallpaper Engine could not be changed: {error}")
         watch(None, Path.home())
-        error = set_plasma("")
-        if error:
-            sys.exit(f"Plasma did not accept the change: {error}")
+        hide()
     if arguments[0] != "status" and not machine:
         print("Done. If Wallpaper Engine is open, close it, also from its tray icon, and open it again.")
         return 0
 
-    profile, file = read_choice(install) if install else ("", "")
+    file = read_choice(install) if install else ""
+    shown = SHOWN.read_text("utf-8") if SHOWN.exists() else ""
     saves = bool(install) and has_script(install)
     if machine:
         print(f"enabled={'no' if OFF.exists() else 'yes'}")
         print(f"installed={'yes' if install else 'no'}")
         print(f"saves={'yes' if saves else 'no'}")
-        print(f"profile={profile}")
         print(f"file={file}")
+        print(f"shown={shown}")
     elif install is None:
         print("Wallpaper Engine is not installed in Steam.")
     else:
@@ -362,6 +468,7 @@ def main(arguments):
         print(f"The desktop follows it: {'no' if OFF.exists() else 'yes'}")
         print(f"Its window saves the chosen wallpaper: {'yes' if saves else 'no'}")
         print(f"Last wallpaper saved: {file or 'none'}")
+        print(f"Last wallpaper shown: {shown or 'none'}")
     return 0
 
 

@@ -56,6 +56,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Código de las páginas Antitrampas y Actualizaciones de MedleyOS de Preferencias del sistema (C++ y QML), que se compilan en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Código del asistente de primer arranque (C++ y QML), que se compila en la misma etapa |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Compilan en su propia etapa el complemento de Wallpaper Engine para Plasma, con los cambios de MedleyOS, y comprueban que se puede cargar |
+| `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Hacen que el tipo de fondo "Imagen" de Plasma muestre los fondos de Wallpaper Engine |
 | `files/scripts/configure-services.sh` | Script de compilación que deja Docker apagado, activa el aviso de actualizaciones y comprueba que están los programas que necesitan las órdenes |
 | `files/scripts/update-anticheat-list.py` | Actualiza la lista de juegos con antitrampas, en cada compilación o a mano |
 | `files/scripts/disable-plasma-welcome.sh` | Script de compilación que impide que el Centro de bienvenida de Plasma se abra solo, porque MedleyOS tiene su propio asistente |
@@ -285,11 +286,11 @@ MedleyOS incluye un complemento de Plasma que reproduce fondos de [Wallpaper Eng
 2. Suscríbete a los fondos que te gusten en su Workshop, en la página de Wallpaper Engine en Steam, y espera a que Steam los descargue.
 3. Abre Wallpaper Engine desde Steam y elige un fondo. El escritorio cambia a ese fondo. Uno de escena tarda más la primera vez, porque hay que compilar sus shaders.
 
-No hay que configurar nada. Sin Wallpaper Engine, el escritorio usa los fondos normales de Plasma y nada de esto se ejecuta. Para volver a uno de ellos, elígelo como siempre: clic derecho en el escritorio > Escritorio y fondo de pantalla, con "Imagen" como tipo de fondo. El escritorio muestra el último fondo que hayas elegido, en Plasma o en Wallpaper Engine. Para volver al que ya estaba elegido en Wallpaper Engine, elige antes otro allí.
+No hay que configurar nada. Sin Wallpaper Engine, el escritorio usa los fondos normales de Plasma y nada de esto se ejecuta. Para volver a uno de ellos, haz clic derecho en el escritorio > Escritorio y fondo de pantalla y elige la imagen. El tipo de fondo es siempre "Imagen". El escritorio muestra el último fondo que hayas elegido, en Plasma o en Wallpaper Engine. Entre las imágenes de Plasma hay una llamada "Wallpaper Engine", que vuelve al último fondo elegido en ese programa.
 
-Con Proton, Wallpaper Engine no guarda el fondo que eliges, así que MedleyOS modifica tu copia: añade una línea a `ui/dist/index.html` y un pequeño script que guarda la elección. Cuando Steam actualiza Wallpaper Engine, MedleyOS los vuelve a añadir; si el programa estaba abierto, ciérralo y ábrelo otra vez. Si no lo quieres, ejecuta `medleyos-wallpaper-engine disable`: quita el cambio y el escritorio deja de seguir a Wallpaper Engine. `medleyos-wallpaper-engine enable` lo vuelve a activar, y `medleyos-wallpaper-engine status` muestra cómo está.
+Con Proton, Wallpaper Engine no guarda el fondo que eliges, así que MedleyOS modifica tu copia: añade una línea a `ui/dist/index.html` y un pequeño script que guarda la elección. Cuando Steam actualiza Wallpaper Engine, MedleyOS los vuelve a añadir; si el programa estaba abierto, ciérralo y ábrelo otra vez. Si no lo quieres, ejecuta `medleyos-wallpaper-engine disable`: quita el cambio y el escritorio vuelve a una imagen normal. `medleyos-wallpaper-engine enable` lo vuelve a activar, y `medleyos-wallpaper-engine status` muestra cómo está.
 
-También puedes elegir uno de sus fondos en Plasma, con "Wallpaper Engine for Kde" como tipo de fondo. Si la lista está vacía, usa el botón de carpeta para elegir la biblioteca de Steam, que es la carpeta que contiene `steamapps`. Con el Steam que instala MedleyOS es `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+El complemento tiene además su propio tipo de fondo en Plasma, "Wallpaper Engine for Kde". No lo necesitas, pero tiene opciones como el sonido o los fotogramas por segundo, y el siguiente fondo que elijas en Wallpaper Engine las usa. Si la lista está vacía, usa el botón de carpeta para elegir la biblioteca de Steam, que es la carpeta que contiene `steamapps`. Con el Steam que instala MedleyOS es `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
 
 Funcionan los fondos de vídeo, web y escena 2D, con algunas excepciones. Los de escena necesitan que Wallpaper Engine esté instalado, porque usan sus archivos, y un controlador gráfico con Vulkan que pueda compartir memoria con OpenGL: en una máquina virtual pueden quedarse en negro. La pantalla de bloqueo no los reproduce.
 
@@ -297,7 +298,7 @@ Algunos fondos de escena pueden cerrar el escritorio de Plasma. Si el panel y el
 
 ```bash
 systemctl --user stop plasma-plasmashell.service
-sed -i '/^\(WallpaperSource\|FollowSteamUser\)=/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
+sed -i '/^\(MedleyosLive\|WallpaperSource\|FollowSteamUser\)=/d' ~/.config/plasma-org.kde.plasma.desktop-appletsrc
 systemctl --user start plasma-plasmashell.service
 ```
 

@@ -48,6 +48,8 @@ modules:
         - fuse-libs
         # Used by medleyos-windows to restart into Windows.
         - efibootmgr
+        # Text to speech for apps such as Firefox (configure-services.sh).
+        - speech-dispatcher
         # What wallpaper-engine-kde-plugin needs at run time.
         - mpv-libs
         - qt6-qt5compat
@@ -89,11 +91,13 @@ modules:
     scripts:
       - update-anticheat-list.py
 
-  # Docker off, daily update notice on, and a check that the programs the
+  # Docker off, daily update notice on, Wallpaper Engine in the "Image" type of
+  # Plasma wallpapers, and a check that the programs the
   # medleyos-* commands need are in the image.
   - type: script
     scripts:
       - configure-services.sh
+      - add-live-wallpapers.py
       - check-wallpaper-engine.sh
 
   # Makes the MedleyOS boot splash the default. It only shows if the recipe
