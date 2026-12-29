@@ -173,3 +173,6 @@ msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicacione
 
 msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but the apps that need Google Apps stop working, and the Play Store and its session are removed."
 msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan, pero las que necesitan las aplicaciones de Google dejarán de funcionar, y se quitan Play Store y su sesión."
+
+msgid "An app that is maximized hides the other Android apps, and stays maximized the next time. To see several at once, press F11 or its maximize button again, and drag its edges to make it larger."
+msgstr "Una aplicación maximizada oculta las demás aplicaciones de Android, y sigue maximizada la próxima vez. Para ver varias a la vez, pulsa F11 o vuelve a pulsar su botón de maximizar, y arrastra sus bordes para agrandarla."

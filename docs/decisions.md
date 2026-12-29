@@ -477,6 +477,10 @@ Wine does not say if a program worked. The launcher reads the file first and exp
 
 WinBoat has no command to open a file. The launcher starts its container and opens the program with FreeRDP, with the same options as WinBoat 0.9.0. If a newer WinBoat changes them, `windows.py` has to follow.
 
+### A maximized Android app hides the others (2026-12-29)
+
+The maximize button that Android draws, and F11, change the app to full screen inside Android. Android then stops drawing the rest, and their windows disappear until that app is closed or made smaller. It happens in the framework of Waydroid, which has no setting for it, so the Android Apps page and the README explain it. Removing the button was the alternative, and it also removes a useful function.
+
 ### Android takes its notifications with it when it closes (2026-12-29)
 
 Waydroid copies the notifications of Android to the desktop, but it does not remove them when Android closes. Some apps also show theirs again every time Android starts: the download manager of Android does it with every finished download, so opening Android filled a corner of the screen.

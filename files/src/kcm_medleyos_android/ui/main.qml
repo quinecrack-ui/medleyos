@@ -141,6 +141,11 @@ KCM.SimpleKCM {
             text: i18n("Do not close this page until it finishes.")
         }
 
+        Paragraph {
+            visible: root.ready
+            text: i18n("An app that is maximized hides the other Android apps, and stays maximized the next time. To see several at once, press F11 or its maximize button again, and drag its edges to make it larger.")
+        }
+
         Kirigami.Heading {
             Layout.topMargin: Kirigami.Units.gridUnit
             level: 3

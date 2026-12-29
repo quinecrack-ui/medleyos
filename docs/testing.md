@@ -145,6 +145,7 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 - [ ] Without a network connection, the error talks about the connection. Disconnecting the network halfway ends in an error. "Try Again" with the network back finishes the setup.
 - [ ] When it finishes, Waydroid opens from the application menu (slow in a virtual machine), shows the Android home screen without crash notifications, and Android has an internet connection. If it does not, note whether Docker was on, and attach `sudo firewall-cmd --get-zone-of-interface=waydroid0`.
 - [ ] An Android app opened from the application menu has its own window, which can be moved and resized, and its own icon in the panel.
+- [ ] Two Android apps that are not maximized are on the screen at the same time.
 - [ ] With notifications of Android on the desktop, `waydroid session stop` removes them. When an Android app is opened again, also after a restart, the old ones do not come back, and new ones are shown.
 - [ ] `sudo medleyos-android setup --google` changes to the version with Google Apps.
 - [ ] An app that is only for 64-bit ARM (for example VLC's `arm64-v8a` APK) is rejected. After turning on the switch in System Settings > Android Apps, with an Android app open, Android starts, the app installs and opens, and the apps installed before still work.
