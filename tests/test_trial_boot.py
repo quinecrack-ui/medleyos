@@ -87,6 +87,28 @@ class TrialTest(unittest.TestCase):
         self.assertEqual(self.env["trial"], "")
         self.assertNotIn(["systemctl", "reboot"], self.commands)
 
+    def test_answering_from_a_terminal_closes_the_question(self):
+        trial.RUN.mkdir()
+        window = mock.Mock()
+
+        def wait(_seconds):
+            trial.RUN.rmdir()
+            raise subprocess.TimeoutExpired("kdialog", 2)
+
+        window.wait.side_effect = wait
+        with mock.patch.object(trial.subprocess, "Popen", return_value=window):
+            trial.ask()
+        window.terminate.assert_called_once()
+
+    def test_the_buttons_answer(self):
+        for code, name in ((0, "keep"), (1, "back")):
+            trial.RUN.mkdir()
+            with mock.patch.object(trial.subprocess, "Popen") as window:
+                window.return_value.wait.return_value = code
+                trial.ask()
+            self.assertEqual([p.name for p in trial.RUN.iterdir()], [name])
+            shutil.rmtree(trial.RUN)
+
     def test_positions_come_from_the_title(self):
         entries = [f"title MedleyOS v2.1 (Versión anterior) (ostree:1)\noptions ostree={OLD}\n",
                    f"title MedleyOS (ostree:0)\noptions ostree={NEW}\n", "title Other\n"]

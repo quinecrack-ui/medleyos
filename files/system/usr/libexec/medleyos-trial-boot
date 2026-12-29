@@ -218,8 +218,18 @@ def ask():
         return
     language = os.environ.get("LANG", "")[:2]
     question, yes, no = TEXTS.get(language, TEXTS["en"])
-    answer = subprocess.run(["kdialog", "--title", "MedleyOS", "--yes-label", yes, "--no-label", no,
-                             "--yesno", question], check=False).returncode
+    window = subprocess.Popen(["kdialog", "--title", "MedleyOS", "--yes-label", yes,
+                               "--no-label", no, "--yesno", question])
+    # The answer can also come from "medleyos-remote keep". Then the question goes.
+    while RUN.exists():
+        try:
+            answer = window.wait(2)
+            break
+        except subprocess.TimeoutExpired:
+            pass
+    else:
+        window.terminate()
+        return
     # Closing the window is not an answer: 0 is yes, 1 is no.
     if answer in (0, 1) and RUN.exists():
         (RUN / ("keep" if answer == 0 else "back")).touch()
