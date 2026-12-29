@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Show on the desktop the wallpapers chosen in Wallpaper Engine",
+        "Description[es]": "Mostrar en el escritorio los fondos elegidos en Wallpaper Engine",
+        "Icon": "preferences-desktop-wallpaper",
+        "Name": "Wallpaper Engine",
+        "Name[es]": "Wallpaper Engine"
+    },
+    "X-KDE-Keywords": "wallpaper,wallpaper engine,steam,live wallpaper,background,MedleyOS",
+    "X-KDE-Keywords[es]": "fondo,fondos,wallpaper engine,steam,fondo animado,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 70
+}

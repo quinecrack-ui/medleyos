@@ -1,0 +1,398 @@
+# Spanish translation of the "Installed Apps" page of System Settings and of medleyos-open.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_apps\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Android"
+msgstr "Android"
+
+msgid "Apps that you installed by opening a file. Those from Discover are in Discover."
+msgstr "Aplicaciones que has instalado abriendo un archivo. Las de Discover están en Discover."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Fedora package (.rpm)"
+msgstr "Paquete de Fedora (.rpm)"
+
+msgid "Flatpak"
+msgstr "Flatpak"
+
+msgid "Free the Space"
+msgstr "Liberar el espacio"
+
+msgid "Free the Space…"
+msgstr "Liberar el espacio…"
+
+msgid "It is part of the system, so the computer has to be restarted to finish."
+msgstr "Forma parte del sistema, así que hay que reiniciar el ordenador para terminar."
+
+msgid "It takes %1."
+msgstr "Ocupa %1."
+
+msgid "Its menu entry is removed too."
+msgstr "También se quita del menú de aplicaciones."
+
+msgid "No app uses the Fedora container."
+msgstr "Ninguna aplicación usa el contenedor de Fedora."
+
+msgid "No app uses the Ubuntu container."
+msgstr "Ninguna aplicación usa el contenedor de Ubuntu."
+
+msgid "No app uses the space of Windows programs."
+msgstr "Ninguna aplicación usa el espacio de los programas de Windows."
+
+msgid "Nothing installed yet"
+msgstr "Todavía no hay nada instalado"
+
+msgid "Open a Windows, Android or Linux file with a double click, and what it installs will be here."
+msgstr "Abre con doble clic un archivo de Windows, de Android o de Linux, y lo que instale aparecerá aquí."
+
+msgid "Package added to the system"
+msgstr "Paquete añadido al sistema"
+
+msgid "The bottle of Windows programs and the files that they saved in it are deleted. It is created again the next time that you open a Windows program."
+msgstr "Se borran la botella de los programas de Windows y los archivos que hayan guardado en ella. Se crea de nuevo la próxima vez que abras un programa de Windows."
+
+msgid "The container is deleted. It is created again the next time that you open one of these packages."
+msgstr "Se borra el contenedor. Se crea de nuevo la próxima vez que abras uno de estos paquetes."
+
+msgid "Ubuntu package (.deb)"
+msgstr "Paquete de Ubuntu (.deb)"
+
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+msgid "Uninstall %1"
+msgstr "Desinstalar %1"
+
+msgid "Uninstall %1?"
+msgstr "¿Desinstalar %1?"
+
+msgid "Windows"
+msgstr "Windows"
+
+msgid "Working…"
+msgstr "Trabajando…"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s cannot run from this folder. Copy it to your home folder."
+msgstr "%s no se puede ejecutar desde esta carpeta. Cópialo a tu carpeta personal."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s could not be installed."
+msgstr "%s no se ha podido instalar."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s could not be installed. It may need something that this version of Fedora does not have, or the internet connection failed."
+msgstr "%s no se ha podido instalar. Puede que necesite algo que esta versión de Fedora no tiene, o que haya fallado la conexión a internet."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s could not be installed. It may need something that this version of Ubuntu does not have, or the internet connection failed."
+msgstr "%s no se ha podido instalar. Puede que necesite algo que esta versión de Ubuntu no tiene, o que haya fallado la conexión a internet."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s could not be uninstalled."
+msgstr "%s no se ha podido desinstalar."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s does not exist."
+msgstr "%s no existe."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s does not work"
+msgstr "%s no funciona"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s has the name of a document, but it is a program. This is a common trick to make people run viruses."
+msgstr "%s tiene nombre de documento, pero es un programa. Es un truco habitual para que la gente ejecute virus."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is a program for MS-DOS or for Windows 3, which this computer cannot run."
+msgstr "%s es un programa de MS-DOS o de Windows 3, y este ordenador no puede ejecutarlo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is damaged or is not an Android app. Download it again."
+msgstr "%s está dañado o no es una aplicación de Android. Descárgalo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is damaged or was not downloaded completely."
+msgstr "%s está dañado o no se ha descargado entero."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is damaged. Download it again."
+msgstr "%s está dañado. Descárgalo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is for another type of processor. Download the version for x86-64 (also called amd64)."
+msgstr "%s es para otro tipo de procesador. Descarga la versión para x86-64 (también llamada amd64)."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is installed"
+msgstr "%s está instalado"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is no longer installed."
+msgstr "%s ya no está instalado."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is only for 32-bit ARM processors, and it cannot work on this computer."
+msgstr "%s es solo para procesadores ARM de 32 bits y no puede funcionar en este ordenador."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is only for ARM processors. Turn on the translator of ARM apps in System Settings and open it again."
+msgstr "%s es solo para procesadores ARM. Activa el traductor de aplicaciones ARM en Preferencias del sistema y ábrelo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is only for Windows on ARM processors. Download the version for x64."
+msgstr "%s es solo para Windows en procesadores ARM. Descarga la versión para x64."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s is uninstalled"
+msgstr "%s se ha desinstalado"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s was not installed. Nothing has changed."
+msgstr "%s no se ha instalado. No ha cambiado nada."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "%s will be part of the system, not of a container. Before continuing:"
+msgstr "%s formará parte del sistema, no de un contenedor. Antes de seguir:"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Android did not accept %s. It may need a newer version of Android."
+msgstr "Android no ha aceptado %s. Puede que necesite una versión de Android más nueva."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Android did not remove %s."
+msgstr "Android no ha quitado %s."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Android did not start. Restart the computer and open the file again."
+msgstr "Android no ha arrancado. Reinicia el ordenador y abre el archivo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Bottles is not installed yet. MedleyOS installs it by itself a few minutes after starting, with an internet connection."
+msgstr "Bottles todavía no está instalado. MedleyOS lo instala solo unos minutos después de arrancar, con conexión a internet."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not open it"
+msgstr "No se ha podido abrir"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not prepare Android."
+msgstr "No se ha podido preparar Android."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not prepare Windows programs. Check the internet connection and open the file again."
+msgstr "No se han podido preparar los programas de Windows. Comprueba la conexión a internet y abre el archivo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not prepare the container. Check the internet connection and open the file again."
+msgstr "No se ha podido preparar el contenedor. Comprueba la conexión a internet y abre el archivo otra vez."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Each system update will take longer. If the package conflicts with a newer version of MedleyOS, updates stop until you uninstall it."
+msgstr "Cada actualización del sistema tardará más. Si el paquete choca con una versión nueva de MedleyOS, las actualizaciones se detienen hasta que lo desinstales."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Install"
+msgstr "Instalar"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Install on the system"
+msgstr "Instalar en el sistema"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Installing %s"
+msgstr "Instalando %s"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "It can take a few minutes."
+msgstr "Puede tardar unos minutos."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "It can take several minutes."
+msgstr "Puede tardar varios minutos."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "It did not work"
+msgstr "No ha funcionado"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "It has no program to open."
+msgstr "No tiene ningún programa que abrir."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "It has no window. In a terminal, use: %s"
+msgstr "No tiene ventana. En una terminal, usa: %s"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "It is in the application menu."
+msgstr "Está en el menú de aplicaciones."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "MedleyOS does not know how to open %s."
+msgstr "MedleyOS no sabe abrir %s."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Only the first time. It can take several minutes."
+msgstr "Solo la primera vez. Puede tardar varios minutos."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Only the first time. It downloads more than 1 GB."
+msgstr "Solo la primera vez. Descarga más de 1 GB."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Open the Settings"
+msgstr "Abrir los ajustes"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Open with WinBoat"
+msgstr "Abrir con WinBoat"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Packages with kernel modules make Easy Anti-Cheat reject this computer, and games such as Fortnite stop working."
+msgstr "Los paquetes con módulos del kernel hacen que Easy Anti-Cheat rechace este ordenador, y juegos como Fortnite dejan de funcionar."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Preparing Android"
+msgstr "Preparando Android"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Preparing Windows programs"
+msgstr "Preparando los programas de Windows"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Preparing apps for Fedora"
+msgstr "Preparando las aplicaciones de Fedora"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Preparing apps for Ubuntu"
+msgstr "Preparando las aplicaciones de Ubuntu"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Restart the computer to finish."
+msgstr "Reinicia el ordenador para terminar."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Restart the computer to use it."
+msgstr "Reinicia el ordenador para usarlo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Run it anyway"
+msgstr "Ejecutarlo de todos modos"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Starting Android"
+msgstr "Arrancando Android"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Starting the Windows of WinBoat"
+msgstr "Arrancando el Windows de WinBoat"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "That app is not in the list."
+msgstr "Esa aplicación no está en la lista."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The Windows of WinBoat did not start. Open WinBoat to see why."
+msgstr "El Windows de WinBoat no ha arrancado. Abre WinBoat para ver por qué."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The computer has to be restarted before it can be used."
+msgstr "Hay que reiniciar el ordenador antes de poder usarlo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "The uninstaller of %s did not remove it."
+msgstr "El desinstalador de %s no lo ha quitado."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "There are apps that still use it. Uninstall them first."
+msgstr "Hay aplicaciones que todavía lo usan. Desinstálalas antes."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "This is a program, not a document"
+msgstr "Esto es un programa, no un documento"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "This package HAS a kernel module."
+msgstr "Este paquete SÍ tiene un módulo del kernel."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Uninstall %s?"
+msgstr "¿Desinstalar %s?"
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Uninstalling %s"
+msgstr "Desinstalando %s"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Waydroid, which runs Android apps, is not working."
+msgstr "Waydroid, que abre las aplicaciones de Android, no funciona."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "WinBoat can only open files of your home folder. Copy the file there."
+msgstr "WinBoat solo puede abrir archivos de tu carpeta personal. Copia ahí el archivo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "WinBoat could not open %s."
+msgstr "WinBoat no ha podido abrir %s."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "WinBoat is not ready. Set it up in System Settings > Windows Programs, and open it once to install Windows."
+msgstr "WinBoat no está preparado. Prepáralo en Preferencias del sistema > Programas de Windows y ábrelo una vez para instalar Windows."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Wine, which runs Windows programs, could not open it."
+msgstr "Wine, que ejecuta los programas de Windows, no ha podido abrirlo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "You do not have permission to read %s."
+msgstr "No tienes permiso para leer %s."

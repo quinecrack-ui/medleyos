@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "See which of your games do not work, and restart into Windows",
+        "Description[es]": "Ver qué juegos tuyos no funcionan y reiniciar en Windows",
+        "Icon": "applications-games",
+        "Name": "Games",
+        "Name[es]": "Juegos"
+    },
+    "X-KDE-Keywords": "games,steam,anti-cheat,windows,restart,dual boot,valorant,MedleyOS",
+    "X-KDE-Keywords[es]": "juegos,steam,antitrampas,windows,reiniciar,arranque dual,valorant,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 50
+}

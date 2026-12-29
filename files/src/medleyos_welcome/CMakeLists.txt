@@ -20,7 +20,10 @@ find_package(KF6 6.8 REQUIRED COMPONENTS CoreAddons DBusAddons I18n IconThemes)
 
 qt_policy(SET QTP0001 NEW)
 
-add_executable(medleyos-welcome main.cpp assistant.cpp assistant.h command.cpp command.h)
+add_executable(medleyos-welcome main.cpp assistant.cpp assistant.h
+    ../common/command.cpp ../common/command.h)
+# The generated registration of the QML types includes command.h by its name.
+target_include_directories(medleyos-welcome PRIVATE ../common)
 
 qt_add_qml_module(medleyos-welcome
     URI org.medleyos.welcome

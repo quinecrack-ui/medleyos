@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Runs one of the medleyos-* commands from QML and keeps what it prints.
+// Runs one of the medleyos-* commands from QML and keeps what it prints. The
+// first-boot assistant and the pages of System Settings share it. Its texts
+// are in the catalog of each program.
 
 #pragma once
 
@@ -30,6 +32,10 @@ public:
     explicit Command(QObject *parent = nullptr);
     ~Command() override;
 
+    // Called with 1 when any command starts and with -1 when it ends. The
+    // assistant uses it to know if closing would interrupt something.
+    static inline void (*onBusy)(int change) = nullptr;
+
     bool running() const;
     QVariantMap values() const;
     QString errorText() const;
@@ -50,6 +56,7 @@ Q_SIGNALS:
     void finished();
 
 private:
+    static void addBusy(int change);
     void readLines(bool atEnd);
     void setErrorText(const QString &text);
     void stop(const QString &error);

@@ -1,0 +1,120 @@
+# Spanish translation of the "Windows Programs" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_windows\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "1. Docker"
+msgstr "1. Docker"
+
+msgid "2. WinBoat"
+msgstr "2. WinBoat"
+
+msgid "At least 32 GB of free disk space"
+msgstr "Al menos 32 GB libres en el disco"
+
+msgid "At least 4 GB of memory"
+msgstr "Al menos 4 GB de memoria"
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Docker is on"
+msgstr "Docker está activado"
+
+msgid "Download WinBoat"
+msgstr "Descargar WinBoat"
+
+msgid "Open Bottles"
+msgstr "Abrir Bottles"
+
+msgid "Open an .exe or .msi file with a double click, and it runs with Wine. All these programs share a bottle called MedleyOS, which is created the first time. Its settings are in Bottles."
+msgstr "Abre un archivo .exe o .msi con doble clic y se ejecuta con Wine. Todos estos programas comparten una botella llamada MedleyOS, que se crea la primera vez. Sus ajustes están en Bottles."
+
+msgid "Open it from the application menu to install Windows. Then, right click on a Windows program and choose WinBoat in \"Open With\"."
+msgstr "Ábrelo desde el menú de aplicaciones para instalar Windows. Después, haz clic derecho en un programa de Windows y elige WinBoat en «Abrir con»."
+
+msgid "Processor virtualization"
+msgstr "Virtualización del procesador"
+
+msgid "Programs that Wine cannot run"
+msgstr "Programas que Wine no abre"
+
+msgid "Remove WinBoat"
+msgstr "Quitar WinBoat"
+
+msgid "Removing it here does not delete its Windows. To recover that space, delete it first in the settings of WinBoat."
+msgstr "Al quitarlo aquí no se borra su Windows. Para recuperar ese espacio, bórralo antes en los ajustes de WinBoat."
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Restart the computer before opening WinBoat."
+msgstr "Reinicia el ordenador antes de abrir WinBoat."
+
+msgid "Restart the computer to finish the change."
+msgstr "Reinicia el ordenador para completar el cambio."
+
+msgid "The download is about 150 MB and needs an internet connection. Windows itself, about 6 GB more, is downloaded when you open WinBoat for the first time."
+msgstr "La descarga ocupa unos 150 MB y necesita conexión a internet. Windows, unos 6 GB más, se descarga cuando abres WinBoat por primera vez."
+
+msgid "Turn Off Docker"
+msgstr "Desactivar Docker"
+
+msgid "Turn On Docker"
+msgstr "Activar Docker"
+
+msgid "Turn it on in the firmware setup: it is called SVM Mode on AMD and Intel Virtualization Technology on Intel. Without it, WinBoat does not work."
+msgstr "Actívala en la configuración del firmware: se llama SVM Mode en AMD e Intel Virtualization Technology en Intel. Sin ella, WinBoat no funciona."
+
+msgid "WinBoat is installed"
+msgstr "WinBoat está instalado"
+
+msgid "WinBoat keeps Windows in a Docker container. Docker is in MedleyOS, turned off. Turning it on gives your user permission to use it, and any program you run could use that permission to get administrator access without your password. Leave it off if you are not going to use WinBoat."
+msgstr "WinBoat guarda Windows en un contenedor de Docker. Docker viene en MedleyOS, desactivado. Al activarlo, tu usuario recibe permiso para usarlo, y cualquier programa que ejecutes podría aprovechar ese permiso para conseguir acceso de administrador sin tu contraseña. Déjalo desactivado si no vas a usar WinBoat."
+
+msgid "WinBoat runs a real Windows in a virtual machine and shows its programs as windows of this desktop. MedleyOS does not include Windows: WinBoat downloads it from Microsoft, and the Windows license is up to you."
+msgstr "WinBoat ejecuta un Windows de verdad en una máquina virtual y muestra sus programas como ventanas de este escritorio. MedleyOS no incluye Windows: WinBoat lo descarga de Microsoft, y la licencia de Windows la pones tú."
+
+msgid "Windows uses 4 GB while it is open, so 8 GB or more is better."
+msgstr "Windows usa 4 GB mientras está abierto, así que es mejor tener 8 GB o más."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not add your user to the docker group. Docker is still off."
+msgstr "No se pudo añadir tu usuario al grupo docker. Docker sigue desactivado."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not download WinBoat. Check the internet connection and try again."
+msgstr "No se pudo descargar WinBoat. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not turn off Docker."
+msgstr "No se pudo desactivar Docker."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Could not turn on Docker."
+msgstr "No se pudo activar Docker."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Run this command as your own user, with sudo."
+msgstr "Ejecuta esta orden con tu usuario, con sudo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Run this command as your own user, without sudo."
+msgstr "Ejecuta esta orden con tu usuario, sin sudo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The WinBoat download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga de WinBoat está dañada o no es la esperada. No se ha instalado nada."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "There is not enough free space to download WinBoat."
+msgstr "No hay espacio libre suficiente para descargar WinBoat."

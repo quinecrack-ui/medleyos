@@ -1,0 +1,83 @@
+# Spanish translation of the "Games" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_games\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "It does not work yet, but its developer has said it will (%1)."
+msgstr "Todavía no funciona, pero su desarrollador ha dicho que funcionará (%1)."
+
+msgid "It works only once. When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes."
+msgstr "Solo vale para esa vez. Cuando termines de jugar, reinicia desde Windows como siempre y se abrirá el sistema que arranca normalmente en este ordenador. No cambia nada en tus discos."
+
+msgid "It works, but its developer does not support Linux officially."
+msgstr "Funciona, pero su desarrollador no da soporte oficial a Linux."
+
+msgid "Its anti-cheat does not work on Linux (%1)."
+msgstr "Su antitrampas no funciona en Linux (%1)."
+
+msgid "Its developer blocks Linux (%1)."
+msgstr "Su desarrollador bloquea Linux (%1)."
+
+msgid "List of %1."
+msgstr "Lista del %1."
+
+msgid "Look Again"
+msgstr "Buscar otra vez"
+
+msgid "None of your installed Steam games is known to fail because of its anti-cheat."
+msgstr "No consta que ninguno de tus juegos de Steam instalados falle por su antitrampas."
+
+msgid "One of your games will not work, or not online:"
+msgid_plural "%1 of your games will not work, or not online:"
+msgstr[0] "Uno de tus juegos no funcionará, o no en línea:"
+msgstr[1] "%1 de tus juegos no funcionarán, o no en línea:"
+
+msgid "Restart into Windows"
+msgstr "Reiniciar en Windows"
+
+msgid "Restart into Windows…"
+msgstr "Reiniciar en Windows…"
+
+msgid "See the Full List"
+msgstr "Ver la lista completa"
+
+msgid "Some online games have an anti-cheat that only works on Windows, such as Vanguard (Valorant), Ricochet (Call of Duty), FACEIT or EA Javelin (Battlefield). MedleyOS does not try to bypass them."
+msgstr "Algunos juegos en línea tienen un antitrampas que solo funciona en Windows, como Vanguard (Valorant), Ricochet (Call of Duty), FACEIT o EA Javelin (Battlefield). MedleyOS no intenta esquivarlos."
+
+msgid "The computer will restart now. Save your work first."
+msgstr "El ordenador se reiniciará ahora. Guarda antes tu trabajo."
+
+msgid "There are no Steam games installed yet."
+msgstr "Todavía no hay juegos de Steam instalados."
+
+msgid "This computer has no Windows to restart into."
+msgstr "Este ordenador no tiene ningún Windows en el que reiniciar."
+
+msgid "Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS."
+msgstr "Sirve para jugar a los juegos que solo funcionan en Windows, como Valorant. El ordenador se reinicia y entra directamente en el Windows que ya tienes, sin que tengas que elegirlo en el menú de arranque ni en la BIOS."
+
+msgid "its anti-cheat"
+msgstr "su antitrampas"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The firmware did not accept the change. Nothing was changed."
+msgstr "El firmware no aceptó el cambio. No se ha cambiado nada."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The firmware has no Windows Boot Manager entry."
+msgstr "El firmware no tiene una entrada Windows Boot Manager."
