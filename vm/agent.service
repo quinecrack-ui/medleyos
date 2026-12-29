@@ -1,5 +1,0 @@
-[Service]
-ExecStart=/usr/bin/python3 -u /usr/libexec/agent.py
-Restart=always
-[Install]
-WantedBy=multi-user.target
