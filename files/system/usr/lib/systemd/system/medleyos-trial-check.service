@@ -1,0 +1,13 @@
+# With remote access on, waits for the answer during the trial of a version and
+# restarts without it. At any other time it ends at once.
+[Unit]
+Description=Wait for the answer about the new version of MedleyOS
+ConditionPathExists=/boot/grub2/medleyos.env
+RequiresMountsFor=/sysroot /boot
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/medleyos-trial-boot check
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+# With remote access on, prepares the trial of a new version during shutdown.
+# See /usr/libexec/medleyos-trial-boot. Same order as medleyos-boot-labels.
+[Unit]
+Description=Try a new version of MedleyOS once
+ConditionPathExists=/run/ostree-booted
+DefaultDependencies=no
+RequiresMountsFor=/sysroot /boot /etc
+After=local-fs.target systemd-journal-flush.service
+Before=ostree-finalize-staged.service basic.target final.target
+Conflicts=final.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/medleyos-trial-boot start
+ExecStop=/usr/libexec/medleyos-trial-boot arm
+TimeoutStopSec=60s
+
+[Install]
+WantedBy=multi-user.target

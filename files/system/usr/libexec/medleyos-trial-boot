@@ -1,0 +1,238 @@
+#!/usr/bin/python3
+"""Starts each new version of MedleyOS once, and goes back by itself if nobody
+says that it works. Only for computers with remote access (medleyos-remote).
+
+Usage: medleyos-trial-boot setup|start|arm|check|ask|remove
+
+  setup   Add the step below to GRUB. Fails if GRUB cannot write to /boot.
+  start   At boot: remember which version is in use, and let the user answer if
+          it is being tried (medleyos-trial-arm).
+  arm     During shutdown, once OSTree has written the boot menu: if the next
+          version is another one, prepare the trial (medleyos-trial-arm).
+  check   At boot: during a trial, wait for the answer (medleyos-trial-check).
+  ask     In the user's session: ask whether the version works.
+  remove  Undo setup and cancel a trial.
+
+GRUB reads /boot/grub2/medleyos.env, which has two values:
+  trial=new      start the new version, and change this to "started" first
+  trial=started  the new version has had its chance: start the other one
+  fallback=N     position in the menu of the version that worked
+
+So any restart before the answer, also after a power cut or a frozen start,
+goes back to the version that worked. "check" then makes it the default one.
+A computer that freezes does not restart alone: somebody has to turn it off
+and on, or a smart plug.
+"""
+
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+import time
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+WAIT = 20 * 60  # seconds
+GRUB = Path("/boot/grub2")
+ENV = GRUB / "medleyos.env"
+CUSTOM = GRUB / "custom.cfg"
+RUN = Path("/run/medleyos-trial")
+BOOTED = Path("/run/medleyos-trial-booted")
+# File systems that GRUB can write to. It cannot on Btrfs, and then the trial
+# would never end.
+WRITABLE = {"ext2", "ext3", "ext4", "vfat"}
+BEGIN, END = "### BEGIN medleyos-trial-boot ###", "### END medleyos-trial-boot ###"
+STEP = f"""{BEGIN}
+if [ -s $prefix/medleyos.env ]; then
+  load_env --file $prefix/medleyos.env trial fallback
+  if [ "${{trial}}" = "new" ]; then
+    set trial=started
+    save_env --file $prefix/medleyos.env trial
+    set default=0
+  elif [ "${{trial}}" = "started" ]; then
+    set default="${{fallback}}"
+  fi
+fi
+{END}
+"""
+TEXTS = {
+    "en": ("MedleyOS has a new version. Does everything work?\n\nIf you do not answer in 20 minutes, "
+           "the computer restarts into the version it had before.", "Keep This Version", "Go Back"),
+    "es": ("MedleyOS tiene una versión nueva. ¿Funciona todo?\n\nSi no respondes en 20 minutos, "
+           "el ordenador se reinicia con la versión anterior.", "Quedarse con esta", "Volver atrás"),
+}
+
+
+def boot_labels():
+    """medleyos-boot-labels has the functions to write to a read-only /boot."""
+    loader = SourceFileLoader("boot_labels", "/usr/bin/medleyos-boot-labels")
+    module = module_from_spec(spec_from_loader("boot_labels", loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(module)
+    return module
+
+
+def output(*command):
+    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+
+
+def without_step(text):
+    return re.sub(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", "", text, flags=re.DOTALL)
+
+
+def read_env():
+    if not ENV.exists():
+        return {}
+    lines = output("grub2-editenv", str(ENV), "list").splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def write_env(**values):
+    output("grub2-editenv", str(ENV), "set", *(f"{k}={v}" for k, v in values.items()))
+    os.sync()
+
+
+def clear():
+    write_env(trial="", fallback="")
+
+
+def deployment(entry):
+    """The version that a boot entry starts, such as "0123abcd.0"."""
+    match = re.search(r"^options\s.*?\bostree=/(\S+)", entry, re.MULTILINE)
+    return (Path("/") / match.group(1)).resolve(strict=True).name if match else ""
+
+
+def positions(entries):
+    """Position in the menu -> version. OSTree writes the position in the title."""
+    found = {}
+    for entry in entries:
+        match = re.search(r"^title .*\(ostree:(\d+)\)", entry, re.MULTILINE)
+        if match:
+            found[int(match.group(1))] = deployment(entry)
+    return found
+
+
+def menu():
+    folder = Path("/boot/loader/entries").resolve()
+    return positions(p.read_text(encoding="utf-8") for p in sorted(folder.glob("ostree-*.conf")))
+
+
+def setup():
+    kind = output("findmnt", "-n", "-o", "FSTYPE", "--target", str(GRUB)).strip()
+    if kind not in WRITABLE:
+        print(f"GRUB cannot write to /boot ({kind}).")
+        sys.exit(1)
+    if not re.search(r"custom\.cfg", (GRUB / "grub.cfg").read_text(encoding="utf-8")):
+        print("The configuration of GRUB does not read custom.cfg.")
+        sys.exit(1)
+    boot_labels().make_writable(Path("/boot"))
+    old = CUSTOM.read_text(encoding="utf-8") if CUSTOM.exists() else ""
+    if not ENV.exists():
+        output("grub2-editenv", str(ENV), "create")
+    text = without_step(old)
+    CUSTOM.write_text(text + ("\n" if text and not text.endswith("\n") else "") + STEP,
+                      encoding="utf-8")
+    os.sync()
+
+
+def remove():
+    if not ENV.exists():
+        return
+    boot_labels().make_writable(Path("/boot"))
+    text = without_step(CUSTOM.read_text(encoding="utf-8")) if CUSTOM.exists() else ""
+    if text.strip():
+        CUSTOM.write_text(text, encoding="utf-8")
+    else:
+        CUSTOM.unlink(missing_ok=True)
+    ENV.unlink()
+    os.sync()
+
+
+def booted_version():
+    return deployment("options " + Path("/proc/cmdline").read_text(encoding="utf-8"))
+
+
+def start():
+    booted = booted_version()
+    BOOTED.write_text(booted, encoding="utf-8")
+    if read_env().get("trial") == "started" and menu().get(0) == booted:
+        # The user of the session answers by creating a file here.
+        RUN.mkdir(mode=0o755, exist_ok=True)
+        os.chown(RUN, pwd.getpwnam(remote_user()).pw_uid, -1)
+
+
+def arm():
+    # A trial without an answer has to go back, so it stays as it is.
+    if not ENV.exists() or read_env().get("trial"):
+        return
+    versions, booted = menu(), BOOTED.read_text(encoding="utf-8")
+    if not booted or versions.get(0, booted) == booted:
+        return
+    for position, version in versions.items():
+        if version == booted:
+            boot_labels().make_writable(Path("/boot"))
+            write_env(trial="new", fallback=position)
+            print(f"The next start tries {versions[0]}. If it fails: {booted}")
+            return
+
+
+def check():
+    env = read_env()
+    if not env.get("trial"):
+        return
+    boot_labels().make_writable(Path("/boot"))
+    if env["trial"] == "new":
+        print("GRUB did not start the trial. The new version stays.")
+        clear()
+        return
+    versions = menu()
+    booted = booted_version()
+    if versions.get(0) != booted:
+        position = next(p for p, version in versions.items() if version == booted)
+        subprocess.run(["ostree", "admin", "set-default", str(position)], check=True)
+        clear()
+        print("The new version did not work. The computer has gone back to this one.")
+        return
+    end = time.monotonic() + WAIT
+    print("Trying a new version. Waiting for the answer.", flush=True)
+    while time.monotonic() < end and not (RUN / "back").exists():
+        if (RUN / "keep").exists():
+            clear()
+            subprocess.run(["rm", "-rf", str(RUN)], check=False)
+            print("The new version stays.")
+            return
+        time.sleep(2)
+    print("Going back to the version that worked.", flush=True)
+    subprocess.run(["systemctl", "reboot"], check=True)
+
+
+def remote_user():
+    return json.loads(Path("/var/lib/medleyos/remote.json").read_text(encoding="utf-8"))["user"]
+
+
+def ask():
+    if not RUN.exists():
+        return
+    language = os.environ.get("LANG", "")[:2]
+    question, yes, no = TEXTS.get(language, TEXTS["en"])
+    answer = subprocess.run(["kdialog", "--title", "MedleyOS", "--yes-label", yes, "--no-label", no,
+                             "--yesno", question], check=False).returncode
+    # Closing the window is not an answer: 0 is yes, 1 is no.
+    if answer in (0, 1) and RUN.exists():
+        (RUN / ("keep" if answer == 0 else "back")).touch()
+
+
+def main():
+    commands = {"setup": setup, "start": start, "arm": arm, "check": check, "ask": ask,
+                "remove": remove}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        print(__doc__)
+        sys.exit(2)
+    commands[sys.argv[1]]()
+
+
+if __name__ == "__main__":
+    main()
