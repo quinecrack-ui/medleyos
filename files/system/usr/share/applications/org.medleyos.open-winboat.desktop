@@ -1,0 +1,11 @@
+# In "Open With" for Windows programs: for those that Wine cannot run.
+[Desktop Entry]
+Type=Application
+Name=WinBoat (real Windows)
+Name[es]=WinBoat (Windows de verdad)
+Exec=/usr/bin/medleyos-open with winboat %f
+Icon=preferences-desktop-virtualization
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+MimeType=application/x-medleyos-windows-program;application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;

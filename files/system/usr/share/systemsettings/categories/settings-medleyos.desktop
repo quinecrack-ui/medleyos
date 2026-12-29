@@ -1,0 +1,8 @@
+# The MedleyOS group in System Settings. Its pages are files/src/kcm_medleyos_*.
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=medleyos
+X-KDE-System-Settings-Parent-Category=
+X-KDE-Weight=5
+Icon=medleyos-logo
+Name=MedleyOS

@@ -10,13 +10,19 @@ from helpers import BIN, ROOT
 
 SRC = ROOT / "files/src"
 # Texts that are the same in both languages.
-SAME = {"1. Docker", "2. WinBoat", "Panel"}
+SAME = {"1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows"}
+# Files that several programs compile. Their texts are in each catalog.
+COMMON = SRC / "common"
+LAUNCHER = ROOT / "files/system/usr/lib/medleyos/launcher"
 
 # Commands whose messages each program shows (their fail() calls).
 MESSAGES = {
     "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-winboat",
                          "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
+    "kcm_medleyos_games": ["medleyos-windows"],
+    "kcm_medleyos_wallpaper": ["medleyos-wallpaper-engine"],
+    "kcm_medleyos_windows": ["medleyos-winboat"],
     "kcm_medleyos_updates": ["medleyos-update"],
 }
 
@@ -63,12 +69,30 @@ def command_messages(name):
             and node.args and isinstance(node.args[0], ast.Constant)}
 
 
+def launcher_texts():
+    """Texts that medleyos-open translates with _()."""
+    texts = set()
+    for path in [BIN / "medleyos-open", *LAUNCHER.glob("*.py")]:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_"
+                    and node.args and isinstance(node.args[0], ast.Constant)):
+                texts.add(node.args[0].value)
+    return texts
+
+
 class TranslationsTest(unittest.TestCase):
     def test_spanish(self):
         for folder in sorted(p for p in SRC.iterdir() if p.is_dir()):
+            if folder == COMMON:
+                continue
             [path] = folder.glob("po/es/*.po")
             translated = catalog(path)
             texts = source_texts(folder)
+            build = (folder / "CMakeLists.txt").read_text(encoding="utf-8")
+            if "../common/" in build:
+                texts |= source_texts(COMMON)
+            if folder.name == "kcm_medleyos_apps":
+                texts |= launcher_texts()
             for command in MESSAGES.get(folder.name, []):
                 texts |= command_messages(command)
             for text in sorted(texts):
@@ -76,7 +100,7 @@ class TranslationsTest(unittest.TestCase):
                     self.assertTrue(all(translated.get(text, [""])), "not translated")
                     if text not in SAME:
                         self.assertNotIn(text, translated[text])
-                    for argument in re.findall(r"%\d", text):
+                    for argument in re.findall(r"%[\ds]", text):
                         self.assertIn(argument, translated[text][-1])
 
     def test_name_of_the_widget_catalog(self):

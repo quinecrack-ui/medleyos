@@ -39,6 +39,20 @@ AntiCheatModule::AntiCheatModule(QObject *parent, const KPluginMetaData &data)
     refresh();
 }
 
+AntiCheatModule::~AntiCheatModule()
+{
+    // Changing page destroys this object. A command started with pkexec runs
+    // as root and cannot be stopped from here, and QProcess would wait for it
+    // up to 30 seconds with the window frozen. Let go of it: the change goes
+    // on, and the page reads the state again when it is opened.
+    const auto processes = findChildren<QProcess *>(Qt::FindDirectChildrenOnly);
+    for (QProcess *process : processes) {
+        process->disconnect(this);
+        process->setParent(nullptr);
+        connect(process, &QProcess::finished, process, &QObject::deleteLater);
+    }
+}
+
 QString AntiCheatModule::nowState() const
 {
     return m_nowState;

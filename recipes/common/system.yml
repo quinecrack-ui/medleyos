@@ -11,7 +11,7 @@ modules:
       - source: system
         destination: /
 
-  # The MedleyOS pages for System Settings (Anti-Cheat, Updates and Android Apps) and the
+  # The MedleyOS pages for System Settings (kcm_medleyos_*) and the
   # first-boot assistant, compiled in the kcms stage (common/stages.yml). /out
   # holds only the installed files.
   - type: copy
@@ -33,8 +33,11 @@ modules:
         # Android in an LXC container. The user sets it up with the first-boot
         # assistant or medleyos-android.
         - waydroid
-        # Containers of other distributions (phase 3: .deb and .rpm files).
+        # Containers of other distributions, for .deb and .rpm files
+        # (medleyos-open).
         - distrobox
+        # The questions and warnings of medleyos-open.
+        - kdialog
         # Used by medleyos-check-anticheat to read the TPM event log
         # (tpm2_eventlog) and the kernel signature (sbverify).
         - tpm2-tools
@@ -109,6 +112,11 @@ modules:
       - configure-services.sh
       - add-live-wallpapers.py
       - check-wallpaper-engine.sh
+
+  # A double click on a Windows, Android or Linux file opens medleyos-open.
+  - type: script
+    scripts:
+      - set-file-associations.py
 
   # Makes the MedleyOS boot splash the default. It only shows if the recipe
   # regenerates the initramfs afterwards (`initramfs` module).

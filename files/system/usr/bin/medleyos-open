@@ -1,0 +1,237 @@
+#!/usr/bin/python3
+"""Opens Windows, Android and Linux files with a double click, without questions.
+
+Usage: medleyos-open FILE
+       medleyos-open with bottles|winboat FILE
+       medleyos-open system FILE.rpm
+       medleyos-open list [--machine]
+       medleyos-open run APP [NUMBER [FILE...]]
+       medleyos-open remove [--ask] APP
+       medleyos-open clean windows|ubuntu|fedora
+
+  FILE     .exe and .msi (Wine, in a bottle of Bottles), .apk (Waydroid), .deb
+           (Ubuntu container), .rpm (Fedora container), .AppImage, .flatpak
+           and .flatpakref. The first time, it prepares what the file needs.
+           What gets installed is added to the application menu.
+  with     Open a Windows program with the window of Bottles, to choose another
+           bottle, or in the Windows of WinBoat.
+  system   Add a package to the system with rpm-ostree, after a warning.
+  list     The installed apps, with the APP that the other commands use.
+  run      Open an installed app. The menu entries use it.
+  remove   Uninstall an app. --ask shows a window to confirm it.
+  clean    Delete the bottle or the containers, if no app uses them.
+  --machine  Print key=value lines for programs (see below).
+
+Do not use sudo. Dolphin runs this command for each of those files
+(org.medleyos.open.desktop), and the Installed Apps page in System Settings
+(files/src/kcm_medleyos_apps) uses `list --machine`. Keep these names stable:
+  app=ID|KIND|NAME|ICON   one line for each app. KIND: windows, android, deb,
+                          rpm, flatpak or system. ICON can be empty.
+  place=NAME|SIZE|USED    windows, ubuntu or fedora, if it exists. SIZE in
+                          bytes, or empty. USED: yes|no, an app needs it.
+
+The code is in /usr/lib/medleyos/launcher. What the programs print goes to
+~/.local/state/medleyos/open.log. On failure, a notification and the last line
+explain why, and the exit code is not 0.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# In the image, /usr/lib/medleyos.
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+sys.dont_write_bytecode = True
+
+from launcher import android, containers, desktop, formats, others, windows  # noqa: E402
+from launcher.desktop import Failure, _  # noqa: E402
+
+PLACES = {"windows": "windows", "ubuntu": "deb", "fedora": "rpm"}
+
+
+def real_file(name):
+    """The file to open. Raises Failure if it cannot be read."""
+    if name.startswith("file://"):
+        from urllib.parse import unquote
+        name = unquote(name[7:])
+    path = Path(os.path.abspath(name))
+    try:
+        # Apps in Flatpak, such as browsers, hand over a file under a path of
+        # their own, and programs could not see the files next to it.
+        portal = os.getxattr(path, "user.document-portal.host-path").rstrip(b"\0")
+        if Path(os.fsdecode(portal)).is_file():
+            path = Path(os.fsdecode(portal))
+    except OSError:
+        pass
+    if not path.is_file():
+        raise Failure(_("%s does not exist.") % path.name)
+    if not os.access(path, os.R_OK):
+        raise Failure(_("You do not have permission to read %s.") % path.name)
+    if str(path).startswith("/run/user/"):
+        # Not a real folder: containers and Wine cannot see it.
+        copy = desktop.STATE / "opened" / path.name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, copy)
+        path = copy
+    return path
+
+
+def open_file(path):
+    kind = formats.detect(path)
+    if not kind:
+        if path.suffix.lower() in formats.EXTENSIONS:
+            raise Failure(_("%s is damaged or was not downloaded completely.") % path.name)
+        raise Failure(_("MedleyOS does not know how to open %s.") % path.name)
+    if formats.looks_like_document(path) and not desktop.ask(
+            _("This is a program, not a document"),
+            _("%s has the name of a document, but it is a program. This is a common trick to make "
+              "people run viruses.") % clear_name(path.name), _("Run it anyway")):
+        return
+    if kind == "appimage":
+        others.open_appimage(path)
+        return
+    checksum = desktop.digest(path)
+    if kind in ("exe", "msi"):
+        windows.open_file(path, checksum)
+    elif kind == "apk":
+        android.open_file(path, checksum)
+    elif kind in ("deb", "rpm"):
+        containers.open_file(path, checksum, kind)
+    else:
+        others.open_flatpak(path, checksum, kind)
+
+
+def clear_name(name):
+    """A name without the characters that change how it is shown."""
+    return "".join(letter for letter in name if letter not in formats.DIRECTION)
+
+
+def all_apps():
+    return desktop.apps() + containers.system_packages()
+
+
+def find(app_id):
+    app = next((app for app in all_apps() if app["id"] == app_id), None)
+    if not app:
+        raise Failure(_("That app is not in the list."))
+    return app
+
+
+def run_app(app, number, files):
+    if app["kind"] == "windows":
+        windows.run_app(app, number)
+    elif app["kind"] == "android":
+        android.run_app(app)
+    elif app["kind"] in ("deb", "rpm"):
+        containers.run_app(app, number, files)
+    elif app["kind"] == "flatpak":
+        others.run_flatpak(app)
+
+
+def remove(app, ask):
+    if ask and not desktop.ask(_("Uninstall"), _("Uninstall %s?") % app["name"], _("Uninstall")):
+        return
+    kind = app["kind"]
+    if kind == "system":
+        containers.remove_from_system(app)
+        return
+    with desktop.Progress(_("Uninstalling %s") % app["name"]):
+        if kind == "windows":
+            windows.remove(app)
+        elif kind == "android":
+            android.remove(app)
+        elif kind == "flatpak":
+            others.remove_flatpak(app)
+        else:
+            containers.remove(app)
+    desktop.notify(_("%s is uninstalled") % app["name"])
+
+
+def places():
+    """[(name, size, used)] of what the launcher prepared."""
+    found = []
+    if windows.PREFIX.is_dir():
+        found.append(("windows", size(windows.PREFIX), bool(desktop.apps("windows"))))
+    if shutil.which("podman"):
+        for name, kind in list(PLACES.items())[1:]:
+            if containers.names(kind):
+                found.append((name, "", bool(desktop.apps(kind))))
+    return found
+
+
+def size(folder):
+    output = subprocess.run(["du", "-sb", str(folder)], capture_output=True, text=True,
+                            check=False).stdout
+    return output.split("\t")[0]
+
+
+def show_list(machine):
+    if machine:
+        for app in all_apps():
+            icon = app.get("icon") or (
+                str(desktop.ICONS / app["icons"][0]) if app.get("icons") else "")
+            name = app["name"].replace("|", " ")
+            print(f"app={app['id']}|{app['kind']}|{name}|{icon}")
+        for name, bytes_, used in places():
+            print(f"place={name}|{bytes_}|{'yes' if used else 'no'}")
+        return
+    for app in all_apps():
+        print(f"{app['name']} ({app['kind']}): {app['id']}")
+    for name, _bytes, used in places():
+        if not used:
+            print(f"No app uses \"{name}\". To delete it: medleyos-open clean {name}")
+
+
+def clean(place):
+    if place == "windows":
+        windows.clean()
+    else:
+        containers.clean(PLACES[place])
+
+
+def main(arguments):
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
+    if os.geteuid() == 0:
+        print("Run this command as your own user, without sudo.")
+        return 1
+    try:
+        match arguments:
+            case ["list"] | ["list", "--machine"]:
+                show_list(len(arguments) == 2)
+            case ["with", "winboat", file]:
+                windows.open_with_winboat(real_file(file))
+            case ["with", "bottles", file]:
+                windows.open_with_bottles(real_file(file))
+            case ["system", file]:
+                containers.install_on_system(real_file(file))
+            case ["run", app]:
+                run_app(find(app), 0, [])
+            case ["run", app, number, *files] if number.isdecimal():
+                run_app(find(app), int(number), files)
+            case ["remove", app]:
+                remove(find(app), False)
+            case ["remove", "--ask", app]:
+                remove(find(app), True)
+            case ["clean", ("windows" | "ubuntu" | "fedora") as place]:
+                clean(place)
+            case [file] if not file.startswith("--"):
+                open_file(real_file(file))
+            case _:
+                print(__doc__.split("\n\n")[1])
+                return 2
+    except Failure as failure:
+        desktop.notify(_("Could not open it") if len(arguments) == 1 else _("It did not work"),
+                       str(failure), "dialog-error", failure.button)
+        print(failure)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "assistant.h"
+#include "command.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -38,6 +39,7 @@ Assistant::Assistant(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
+    Command::onBusy = &Assistant::addBusy;
 }
 
 Assistant::~Assistant()

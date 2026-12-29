@@ -101,6 +101,7 @@ class AndroidTest(unittest.TestCase):
         output, code = io.StringIO(), 0
         with mock.patch.multiple(android, WORK=work, CONFIG=work / "waydroid.cfg", FREE_SPACE=0,
                                  rendering=lambda: "hardware"), \
+                mock.patch.object(android.pwd, "getpwall", return_value=[]), \
                 mock.patch.dict(os.environ, PATH=f"{programs}:{os.environ['PATH']}",
                                 WORK=str(work)), \
                 contextlib.redirect_stdout(output):
@@ -120,6 +121,52 @@ case "$*" in
 *) echo "[12:00:00] ERROR: You must provide 'System OTA' and 'Vendor OTA' URLs." ;;
 esac""")
         self.assertEqual((code, lines), (0, ["step=configure"]))
+
+    def test_removes_what_google_apps_leave(self):
+        # Updates of Google Apps make Android without them restart forever.
+        home = self.folder.resolve() / "home"
+        data = home / ".local/share/waydroid/data"
+        gone = ["app/~~a==/com.google.android.gms-x==", "app/~~b==/com.android.vending-x==",
+                "data/com.google.android.gms", "user_de/0/com.android.vending"]
+        kept = ["app/~~c==/org.example.game-x==", "data/org.example.game",
+                "app/~~d==/com.google.android.youtube-x==", "data/com.android.providers.contacts"]
+        for name in gone + kept:
+            (data / name).mkdir(parents=True)
+        android.remove_google_parts(home)
+        self.assertEqual([name for name in gone + kept if (data / name).exists()], kept)
+
+    def test_removes_google_parts_only_inside_the_home_folder(self):
+        home = self.folder.resolve() / "home"
+        (home / ".local/share/waydroid").mkdir(parents=True)
+        other = self.folder / "other"
+        (other / "data/com.google.android.gms").mkdir(parents=True)
+        (home / ".local/share/waydroid/data").symlink_to(other)
+        android.remove_google_parts(home)
+        self.assertTrue((other / "data/com.google.android.gms").exists())
+
+    def test_setup_that_fails_keeps_the_version(self):
+        # Waydroid writes the address of the new version before it downloads.
+        work = self.folder / "work"
+        (work / "rootfs").mkdir(parents=True)
+        old = "system_ota = https://x/GAPPS.json\nsystem_datetime = 5\nvendor_datetime = 7\n"
+        (work / "waydroid.cfg").write_text("[waydroid]\n" + old)
+        code, _lines = self.run_setup("""
+printf '[waydroid]\\nsystem_ota = https://x/VANILLA.json\\nsystem_datetime = 0\\n' > "$WORK/waydroid.cfg"
+echo "[12:00:00] ERROR: Command failed"; exit 1""")
+        self.assertEqual(code, 1)
+        config = android.read_config(work / "waydroid.cfg")
+        self.assertTrue(android.has_google(config))
+        self.assertEqual(config["waydroid"]["system_datetime"], "5")
+
+    def test_setup_downloads_the_same_version_again(self):
+        work = self.folder / "work"
+        (work / "rootfs").mkdir(parents=True)
+        (work / "waydroid.cfg").write_text(
+            "[waydroid]\nsystem_ota = https://x/VANILLA.json\nsystem_datetime = 5\n")
+        code, _lines = self.run_setup(
+            'case "$1" in init) cp "$WORK/waydroid.cfg" "$WORK/seen" ;; esac')
+        self.assertEqual(code, 0)
+        self.assertIn("system_datetime = 0", (work / "seen").read_text())
 
     def test_setup_without_a_connection(self):
         code, lines = self.run_setup(

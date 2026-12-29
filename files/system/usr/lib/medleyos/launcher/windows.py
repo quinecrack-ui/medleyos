@@ -1,0 +1,538 @@
+"""Windows programs: in a bottle of Bottles, or in the Windows of WinBoat.
+
+All programs share one bottle, called MedleyOS, which is created the first
+time. Bottles shows it too, so its settings can be changed there.
+
+How an installer is recognized: by what it does. The launcher looks at the
+Start menu and the desktop of the bottle before and after running a file. If
+there are new shortcuts, a program was installed, and each one becomes an
+entry of the application menu.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from . import desktop, formats
+from .desktop import Failure, _
+
+BOTTLES = "com.usebottles.bottles"
+BOTTLE = "MedleyOS"
+PREFIX = Path.home() / ".var/app" / BOTTLES / "data/bottles/bottles" / BOTTLE
+
+# The folders of the user that Windows programs can use, besides the folder of
+# the file that was opened. Not the whole home folder: see docs/decisions.md.
+FOLDERS = ("xdg-documents", "xdg-download", "xdg-desktop", "xdg-pictures", "xdg-music",
+           "xdg-videos")
+
+# Runs a command of Bottles and stays until every Windows program is closed.
+# Flatpak ends everything when the first process ends, and many programs start
+# another one and end: launchers, uninstallers, "Open it now" in an installer.
+KEEP_OPEN = """"$@"
+echo medleyos-launcher: started
+running() {
+    for link in /proc/[0-9]*/exe; do
+        case $(readlink "$link") in */wine*) return 0 ;; esac
+    done
+    return 1
+}
+while running; do sleep 2; done"""
+MARK = "medleyos-launcher: started"
+
+MSIEXEC = r"C:\windows\system32\msiexec.exe"
+
+# Shortcuts that are not programs to have in the menu.
+IGNORED_FILES = (".txt", ".pdf", ".html", ".htm", ".chm", ".hlp", ".url", ".rtf", ".md", ".doc")
+IGNORED_NAMES = re.compile(
+    r"\b(uninstall|uninst|unins\d*|desinstalar|deinstall\w*|désinstaller|disinstalla|readme|"
+    r"license|website|web site|homepage|release notes|changelog)\b", re.IGNORECASE)
+
+# What Wine prints when a program cannot work.
+FAILURES = re.compile(r"Unhandled exception|Unhandled page fault|err:module:import_dll|"
+                      r"err:module:LdrInitializeThunk|Bad EXE format|ShellExecuteEx|"
+                      r"could not load .*status c0")
+QUICK = 20  # seconds: a program that ends later than this did open
+
+
+# --- The bottle ---
+
+def bottle_ready():
+    return (PREFIX / "bottle.yml").is_file() and (PREFIX / "system.reg").is_file()
+
+
+def ensure_bottle():
+    if subprocess.run(["flatpak", "info", BOTTLES], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL, check=False).returncode != 0:
+        raise Failure(_("Bottles is not installed yet. MedleyOS installs it by itself a few "
+                        "minutes after starting, with an internet connection."))
+    if bottle_ready():
+        return
+    with desktop.lock("windows"):
+        if bottle_ready():
+            return
+        if PREFIX.is_dir():  # left by an attempt that failed
+            shutil.rmtree(PREFIX)
+        with desktop.Progress(_("Preparing Windows programs")) as progress:
+            progress.update(_("Only the first time. It can take several minutes."))
+            desktop.run(["flatpak", "run", "--command=bottles-cli", BOTTLES, "new",
+                         "--bottle-name", BOTTLE, "--environment", "application"])
+        if not bottle_ready():
+            raise Failure(_("Could not prepare Windows programs. Check the internet connection "
+                            "and open the file again."))
+
+
+def to_unix(path):
+    """File of the bottle for a Windows path, or None. Windows ignores case."""
+    match = re.match(r"([A-Za-z]):[\\/]*(.*)$", path)
+    if not match or match[1].lower() not in "cz":
+        return None
+    found = PREFIX / "drive_c" if match[1].lower() == "c" else Path("/")
+    for part in re.split(r"[\\/]+", match[2]):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            return None
+        if not (found / part).exists():
+            try:
+                part = next(name for name in os.listdir(found) if name.lower() == part.lower())
+            except (OSError, StopIteration):
+                return None
+        found = found / part
+    return found
+
+
+def expand(path):
+    """Replaces the usual variables of a Windows path."""
+    values = {"programfiles": r"C:\Program Files", "programfiles(x86)": r"C:\Program Files (x86)",
+              "programw6432": r"C:\Program Files", "windir": r"C:\windows",
+              "systemroot": r"C:\windows", "systemdrive": "C:", "programdata": r"C:\ProgramData"}
+    return re.sub(r"%([^%]+)%", lambda m: values.get(m[1].lower(), m[0]), path)
+
+
+# --- What an installer leaves ---
+
+def shortcuts():
+    """{path inside the bottle: (modification time, size)} of the shortcuts."""
+    drive = PREFIX / "drive_c"
+    found = {}
+    # The Start menu first: a program that is also on the desktop is the same.
+    for pattern in ("ProgramData/Microsoft/Windows/Start Menu/**/*.lnk",
+                    "users/*/AppData/Roaming/Microsoft/Windows/Start Menu/**/*.lnk",
+                    "users/*/Start Menu/**/*.lnk", "users/*/Desktop/*.lnk"):
+        for path in sorted(drive.glob(pattern)):
+            try:
+                status = path.stat()
+            except OSError:
+                continue
+            found[str(path.relative_to(drive))] = (status.st_mtime_ns, status.st_size)
+    return found
+
+
+def read_shortcuts(names):
+    """The programs that some shortcuts open, without repeating any."""
+    programs = []
+    for name in names:
+        path = PREFIX / "drive_c" / name
+        try:
+            link = formats.read_link(path.read_bytes())
+        except OSError:
+            continue
+        if not link:
+            continue
+        target = expand(link["target"])
+        executable = target.replace("\\", "/").rsplit("/", 1)[-1]
+        if (target.lower().endswith(IGNORED_FILES) or IGNORED_NAMES.search(path.stem)
+                or re.match(r"unins\w*\d*\.exe$", executable, re.IGNORECASE)):
+            continue
+        program = {"name": path.stem, "target": target, "arguments": link["arguments"],
+                   "folder": expand(link["folder"]), "icon": expand(link["icon"]),
+                   "shortcuts": [name]}
+        same = [p for p in programs if (p["target"].lower(), p["arguments"])
+                == (target.lower(), program["arguments"])]
+        if same:
+            same[0]["shortcuts"].append(name)
+        else:
+            programs.append(program)
+    return programs
+
+
+def read_registry(text):
+    """{key: values} of the installed programs in a registry file of Wine."""
+    found, values = {}, None
+    for line in text.splitlines():
+        if line.startswith("["):
+            key = line[1:line.rfind("]")].replace("\\\\", "\\")
+            match = re.search(r"\\CurrentVersion\\Uninstall\\([^\\]+)$", key, re.IGNORECASE)
+            values = found.setdefault(match[1], {}) if match else None
+        elif values is not None:
+            match = re.match(r'"((?:[^"\\]|\\.)*)"=(?:str\(\d\):)?"((?:[^"\\]|\\.)*)"$', line)
+            if match:
+                values[match[1]] = _unescape(match[2])
+    return {key: values for key, values in found.items() if values.get("DisplayName")}
+
+
+def _unescape(text):
+    """Undoes the escapes of Wine: \\\\, \\", \\0 and \\x followed by hexadecimal."""
+    def replace(match):
+        if match[1]:
+            return chr(int(match[1], 16))
+        return {"0": "", "n": "\n", "r": "\r", "t": "\t"}.get(match[2], match[2])
+    return re.sub(r"\\(?:x([0-9a-fA-F]{1,4})|(.))", replace, text)
+
+
+def installed_programs():
+    found = {}
+    for name in ("system.reg", "user.reg"):
+        try:
+            found.update(read_registry((PREFIX / name).read_text("utf-8", errors="replace")))
+        except OSError:
+            pass
+    return found
+
+
+def uninstaller(values):
+    """(program, arguments) that remove a program without asking, or None."""
+    msi = re.search(r"msiexec(?:\.exe)?\"?\s+/[xi]\s*(\{[0-9a-f-]+\})",
+                    values.get("UninstallString", ""), re.IGNORECASE)
+    if msi:
+        return MSIEXEC, f"/x {msi[1]} /qn"
+    quiet = values.get("QuietUninstallString")
+    command = expand(quiet or values.get("UninstallString") or "")
+    # The path can have spaces and no quotes, so try each ".exe".
+    quoted = re.match(r'"([^"]+)"\s*(.*)$', command)
+    choices = [quoted.groups()] if quoted else [
+        (command[:match.end()], command[match.end():].strip())
+        for match in re.finditer(r"\.exe\b", command, re.IGNORECASE)]
+    for program, arguments in choices:
+        path = to_unix(program)
+        if path and path.is_file():
+            if not quiet and formats.Program(path).installer() == "NSIS":
+                arguments = f"{arguments} /S".strip()
+            return program, arguments
+    return None
+
+
+def save_icon(app_id, number, program):
+    """Copies the icon of a program for the menu. Returns its file name."""
+    icon, _comma, _index = program["icon"].partition(",")
+    for name in (icon, program["target"]):
+        path = to_unix(name) if name else None
+        if not path or not path.is_file():
+            continue
+        if path.suffix.lower() == ".ico":
+            found = (".ico", path.read_bytes())
+        else:
+            found = formats.Program(path).icon()
+        if found:
+            file = f"{app_id}-{number}{found[0]}"
+            desktop.ICONS.mkdir(parents=True, exist_ok=True)
+            (desktop.ICONS / file).write_bytes(found[1])
+            return file
+    return None
+
+
+def register(before, registry, source, checksum):
+    """Adds to the menu what a program installed. Returns the new apps.
+
+    It can be called twice: when the installer ends, and when Wine closes and
+    has written its registry.
+    """
+    after = shortcuts()
+    changed = [name for name, state in after.items() if before.get(name) != state]
+    programs = read_shortcuts(changed)
+    if not programs:
+        return []
+    now = installed_programs()
+    news = [key for key, values in now.items() if registry.get(key) != values]
+    known = desktop.apps("windows")
+    owners = [app for app in known if any(
+        name in changed for program in app["programs"] for name in program["shortcuts"])]
+    app = owners[0] if owners else None
+    entry = pick_registry(now, news, programs)
+    if app is None:
+        name = now[entry]["DisplayName"] if entry else programs[0]["name"]
+        # "7-Zip 26.01 (x64)" is the name of a version, not of the program.
+        if len(programs) == 1:
+            name = programs[0]["name"]
+        app = {"id": desktop.new_id("windows", name), "kind": "windows", "name": name}
+    fresh = app.get("programs") is None
+    for old in app.get("menu", []):
+        (desktop.MENU / old).unlink(missing_ok=True)
+    if not fresh:
+        # An update can leave part of the shortcuts as they were.
+        kept = [p for p in app["programs"]
+                if any(name in after and name not in changed for name in p["shortcuts"])
+                and p["target"].lower() not in {q["target"].lower() for q in programs}]
+        programs += kept
+    app.update(programs=programs, source=source, menu=[], icons=[])
+    if checksum:
+        app["checksum"] = checksum
+    if entry:
+        app["registry"] = entry
+    for number, program in enumerate(programs):
+        icon = save_icon(app["id"], number, program)
+        if icon:
+            app["icons"].append(icon)
+        file = f"medleyos-{app['id']}-{number}.desktop"
+        executable = program["target"].replace("\\", "/").rsplit("/", 1)[-1]
+        desktop.write(desktop.MENU / file, desktop.entry(
+            app["id"], program["name"], f"{desktop.COMMAND} run {app['id']} {number}",
+            str(desktop.ICONS / icon) if icon else "application-x-ms-dos-executable",
+            executable.lower()))
+        app["menu"].append(file)
+    desktop.save(app)
+    desktop.refresh_menu()
+    return [app] if fresh else []
+
+
+def pick_registry(now, news, programs):
+    """Key of the registry that describes some programs, or None."""
+    def score(key):
+        folder = now[key].get("InstallLocation", "").strip('"').rstrip("\\").lower()
+        icon = now[key].get("DisplayIcon", "").strip('"').split(",")[0].lower()
+        name = now[key]["DisplayName"].lower()
+        targets = [program["target"].lower() for program in programs]
+        return (sum(bool(folder) and target.startswith(folder + "\\") for target in targets) * 4
+                + (icon in targets) * 2
+                + any(program["name"].lower() in name for program in programs))
+    best = max(news, key=score, default=None)
+    return best if best and (score(best) or len(news) == 1) else None
+
+
+# --- Running ---
+
+def start(target, arguments="", folder=None, on_start=None):
+    """Runs a program in the bottle and waits until it is closed.
+
+    target: a Windows path, or a file of this computer, whose folder the
+    program will be able to use. Returns the output.
+    """
+    command = ["flatpak", "run", "--command=sh"]
+    command += [f"--filesystem={name}" for name in FOLDERS]
+    if folder:
+        command.append(f"--filesystem={folder}")
+    command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b", BOTTLE,
+                "-e", str(target)]
+    if arguments:
+        # bottles-cli quotes each argument for the shell, and Wine joins them
+        # again with the quotes that Windows needs.
+        command += ["--", *split(arguments)]
+
+    def on_line(line):
+        if line == MARK and on_start:
+            on_start()
+
+    return desktop.run(command, on_line)[1]
+
+
+def split(arguments):
+    """Splits arguments as Windows programs do. Only double quotes count."""
+    return [part.replace('"', "") for part in re.findall(r'(?:[^\s"]|"[^"]*"?)+', arguments)]
+
+
+def open_file(path, checksum):
+    kind = formats.detect(path)
+    machine = formats.Program(path).machine if kind == "exe" else None
+    if machine == "16-bit":
+        raise Failure(_("%s is a program for MS-DOS or for Windows 3, which this computer cannot run.")
+                      % path.name)
+    if machine in ("arm", "arm64"):
+        raise Failure(_("%s is only for Windows on ARM processors. Download the version for x64.")
+                      % path.name)
+    if kind == "msi":
+        # An .msi that is already installed would only offer to repair it.
+        for app in desktop.apps("windows"):
+            if app.get("checksum") == checksum and is_installed(app):
+                return run_app(app)
+    ensure_bottle()
+    target, arguments = path, ""
+    if kind == "msi":
+        # Run by the installer of Windows. Drive Z: is the root folder.
+        target = MSIEXEC
+        arguments = '/i "Z:' + str(path).replace("/", "\\") + '"'
+    execute(target, arguments, path.parent, path.name, checksum, open_after=kind == "msi")
+
+
+def execute(target, arguments, folder, name, checksum=None, open_after=False):
+    """Runs something, adds to the menu what it installs and explains failures."""
+    before, registry = shortcuts(), installed_programs()
+    installed = []
+
+    def look():
+        with desktop.lock("windows-menu"):
+            for app in register(before, registry, name, checksum):
+                installed.append(app)
+                if not open_after:
+                    desktop.notify(_("%s is installed") % app["name"],
+                                   _("It is in the application menu."))
+
+    started = time.monotonic()
+    output = start(target, arguments, folder, look)
+    elapsed = time.monotonic() - started
+    look()
+    if installed:
+        if open_after:
+            run_app(installed[0])
+    elif elapsed < QUICK and FAILURES.search(output):
+        fail_program(name, target)
+
+
+def fail_program(name, target):
+    """Says that a program does not work, and offers WinBoat if it is ready."""
+    text = _("Wine, which runs Windows programs, could not open it.")
+    if winboat_ready() and isinstance(target, Path) and shared_path(target):
+        raise Failure(_("%s does not work") % name + ". " + text,
+                      (_("Open with WinBoat"),
+                       [desktop.COMMAND, "with", "winboat", str(target)]))
+    raise Failure(_("%s does not work") % name + ". " + text)
+
+
+def is_installed(app):
+    path = to_unix(app["programs"][0]["target"])
+    return bool(path and path.exists())
+
+
+def run_app(app, number=0):
+    if not bottle_ready() or number >= len(app["programs"]):
+        raise Failure(_("%s is no longer installed.") % app["name"])
+    program = app["programs"][number]
+    path = to_unix(program["target"])
+    if not path:
+        raise Failure(_("%s is no longer installed.") % app["name"])
+    execute(program["target"], program["arguments"], None, program["name"])
+
+
+def remove(app):
+    """Runs the uninstaller of a program, without questions if it can."""
+    if bottle_ready() and is_installed(app):
+        values = installed_programs().get(app.get("registry", ""), {})
+        command = uninstaller(values)
+        if command:
+            start(*command)
+            # Some uninstallers go on for a moment after everything closes.
+            for _attempt in range(10):
+                if not is_installed(app):
+                    break
+                time.sleep(1)
+            if is_installed(app):
+                raise Failure(_("The uninstaller of %s did not remove it.") % app["name"])
+        # Without an uninstaller, only the shortcuts are removed. The files
+        # disappear when the bottle is deleted.
+    for program in app["programs"]:
+        for name in program["shortcuts"]:
+            (PREFIX / "drive_c" / name).unlink(missing_ok=True)
+    desktop.forget(app)
+
+
+def in_use():
+    """Bottles or a program of a bottle is open."""
+    result = subprocess.run(["flatpak", "ps", "--columns=application"], capture_output=True,
+                            text=True, check=False)
+    return BOTTLES in result.stdout.split()
+
+
+def clean():
+    """Deletes the bottle, with every program and file in it."""
+    if desktop.apps("windows"):
+        raise Failure(_("There are apps that still use it. Uninstall them first."))
+    if in_use():
+        raise Failure(_("Close Bottles and the Windows programs that are open first."))
+    with desktop.lock("windows"):
+        if PREFIX.is_dir():
+            shutil.rmtree(PREFIX)
+
+
+def open_with_bottles(path):
+    """The window of Bottles, which asks for the bottle."""
+    os.execvp("flatpak", ["flatpak", "run", "--file-forwarding", BOTTLES, "@@", str(path), "@@"])
+
+
+# --- WinBoat ---
+
+# WinBoat 0.9 (src/renderer/lib/constants.ts and data/docker.ts).
+WINBOAT = Path.home() / ".winboat"
+CONTAINER = "WinBoat"
+RDP_PORT, API_PORT = 3389, 7148
+
+
+def winboat_ready():
+    """WinBoat has a Windows installed, and Docker is on."""
+    return (WINBOAT / "docker-compose.yml").is_file() and subprocess.run(
+        ["docker", "container", "inspect", CONTAINER], stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, check=False).returncode == 0 if shutil.which("docker") else False
+
+
+def shared_path(path):
+    """Path of a file as that Windows sees it, or None.
+
+    WinBoat shares the home folder, which appears as \\\\host.lan\\Data.
+    """
+    try:
+        inside = Path(path).resolve().relative_to(Path.home().resolve())
+    except ValueError:
+        return None
+    return "\\\\host.lan\\Data\\" + "\\".join(inside.parts)
+
+
+def docker(*arguments):
+    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def host_port(port):
+    """Port of this computer for a port of the container, or None."""
+    match = re.search(r"127\.0\.0\.1:(\d+)", docker("port", CONTAINER, f"{port}/tcp"))
+    return int(match[1]) if match else None
+
+
+def is_online():
+    port = host_port(API_PORT)
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=3) as response:
+            return port is not None and response.status == 200
+    except (OSError, urllib.error.URLError, ValueError):
+        return False
+
+
+def open_with_winboat(path):
+    if not winboat_ready():
+        raise Failure(_("WinBoat is not ready. Set it up in System Settings > Windows Programs, "
+                        "and open it once to install Windows."),
+                      (_("Open the Settings"), ["systemsettings", "kcm_medleyos_windows"]))
+    program = shared_path(path)
+    if not program:
+        raise Failure(_("WinBoat can only open files of your home folder. Copy the file there."))
+    if not is_online():
+        with desktop.Progress(_("Starting the Windows of WinBoat")) as progress:
+            progress.update(_("It can take a few minutes."))
+            docker("start", CONTAINER)
+            for _attempt in range(100):
+                if is_online():
+                    break
+                time.sleep(3)
+            else:
+                raise Failure(_("The Windows of WinBoat did not start. Open WinBoat to see why."))
+    settings = json.loads(docker("container", "inspect", "--format", "{{json .Config.Env}}",
+                                 CONTAINER) or "[]")
+    values = dict(line.split("=", 1) for line in settings if "=" in line)
+    name = re.sub(r"[^\w .-]", "", path.stem) or "Windows"
+    if path.suffix.lower() == ".msi":
+        app = f'/app:program:C:\\Windows\\System32\\msiexec.exe,name:{name},cmd:/i "{program}"'
+    else:
+        app = f"/app:program:{program},name:{name}"
+    # The same arguments as WinBoat. They go through the standard input, so
+    # that the password is not in the list of processes.
+    arguments = [f"/u:{values.get('USERNAME', '')}", f"/p:{values.get('PASSWORD', '')}",
+                 "/v:127.0.0.1", f"/port:{host_port(RDP_PORT)}", "/cert:ignore", "+clipboard",
+                 "/sound:sys:pulse", "/microphone:sys:pulse", "/floatbar", "/compression",
+                 "/sec:tls", "-wallpaper", f"/wm-class:winboat-{name}", app]
+    started = time.monotonic()
+    code, _output = desktop.run(["xfreerdp", "/args-from:stdin"], stdin="\n".join(arguments) + "\n")
+    if code and time.monotonic() - started < QUICK:
+        raise Failure(_("WinBoat could not open %s.") % path.name)

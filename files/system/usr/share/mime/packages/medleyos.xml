@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Own types for Windows programs and AppImages, so that Dolphin opens them
+     with medleyos-open. The usual types derive from application/x-executable,
+     and with those Dolphin asks whether to run the file, or warns that it is
+     not executable, before any application can open it. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-medleyos-windows-program">
+    <comment>Windows program</comment>
+    <comment xml:lang="es">Programa de Windows</comment>
+    <icon name="application-x-ms-dos-executable"/>
+    <glob pattern="*.exe" weight="100"/>
+  </mime-type>
+  <mime-type type="application/x-medleyos-appimage">
+    <comment>AppImage application</comment>
+    <comment xml:lang="es">Aplicación AppImage</comment>
+    <icon name="application-vnd.appimage"/>
+    <magic priority="90">
+      <match type="string" value="\x7fELF" offset="0">
+        <match type="string" value="AI" offset="8"/>
+      </match>
+    </magic>
+    <glob pattern="*.appimage" weight="100"/>
+  </mime-type>
+</mime-info>

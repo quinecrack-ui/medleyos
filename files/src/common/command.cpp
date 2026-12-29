@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "command.h"
-#include "assistant.h"
 
 #include <KLocalizedString>
 
@@ -27,7 +26,14 @@ Command::~Command()
         // itself when it finds nobody reading its output.
         m_process->disconnect(this);
         m_process->setParent(nullptr);
-        Assistant::addBusy(-1);
+        addBusy(-1);
+    }
+}
+
+void Command::addBusy(int change)
+{
+    if (onBusy) {
+        onBusy(change);
     }
 }
 
@@ -98,7 +104,7 @@ void Command::stop(const QString &error)
 {
     m_process->deleteLater();
     m_process = nullptr;
-    Assistant::addBusy(-1);
+    addBusy(-1);
     setErrorText(error);
     Q_EMIT runningChanged();
 }
@@ -145,7 +151,7 @@ void Command::run(const QStringList &arguments)
             Q_EMIT finished();
         }
     });
-    Assistant::addBusy(1);
+    addBusy(1);
     Q_EMIT runningChanged();
     const QString path = QStringLiteral("/usr/bin/") + m_program;
     if (m_asRoot) {

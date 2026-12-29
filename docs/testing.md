@@ -55,7 +55,7 @@ Measure on the second boot of a version, because the first one does more work.
 ## Anti-cheat
 
 - [ ] On a fresh install, `cat /proc/cmdline` does not include `lockdown=integrity`, and `sudo medleyos-anticheat status` says "off".
-- [ ] System Settings > Security & Privacy shows "Anti-Cheat", and searching "Anti-Cheat" in the app menu finds it. The switch is gray.
+- [ ] System Settings > MedleyOS shows "Anti-Cheat", and searching "Anti-Cheat" in the app menu finds it. The switch is gray.
 - [ ] Turning the switch on asks for the password, the switch turns teal, and a "Restart Required" dialog offers "Restart Now" and "Restart Later". "Restart Later" closes it and leaves a reminder at the top of the page. In a virtual machine with the Nvidia edition and Secure Boot off, the switch is disabled and a warning explains why: that is expected.
 - [ ] Cancelling the password prompt puts the switch back where it was.
 - [ ] With the system language set to Spanish, the page is in Spanish ("Antitrampas").
@@ -146,7 +146,7 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 - [ ] When it finishes, Waydroid opens from the application menu (slow in a virtual machine), shows the Android home screen without crash notifications, and Android has an internet connection. If it does not, note whether Docker was on, and attach `sudo firewall-cmd --get-zone-of-interface=waydroid0`.
 - [ ] An Android app opened from the application menu has its own window, which can be moved and resized, and its own icon in the panel.
 - [ ] `sudo medleyos-android setup --google` changes to the version with Google Apps.
-- [ ] An app that is only for 64-bit ARM (for example VLC's `arm64-v8a` APK) is rejected. After turning on the switch in System Settings > System > Android Apps, with an Android app open, Android starts, the app installs and opens, and the apps installed before still work.
+- [ ] An app that is only for 64-bit ARM (for example VLC's `arm64-v8a` APK) is rejected. After turning on the switch in System Settings > Android Apps, with an Android app open, Android starts, the app installs and opens, and the apps installed before still work.
 - [ ] After turning it off, Android starts and the other apps still work. Closing the password prompt leaves the switch as it was. Without Android set up, the page offers to open the assistant.
 
 ### WinBoat
@@ -248,3 +248,68 @@ With "Allow using as pointer and keyboard" off in System Settings > Game Control
 - [ ] A scene wallpaper with particles appears within a few seconds, also the first time, and the particles are visible. `journalctl --user -b | grep SOFTBLEND` prints nothing.
 - [ ] With a scene wallpaper chosen, restart. Until it appears, the desktop is black, without icons stretched over the screen.
 - [ ] After locking and unlocking the screen, and after a restart, the wallpaper is still there and Plasma has not crashed.
+
+# Phase 3
+
+What the launcher and the settings pages need checking. Use free programs downloaded from their official web sites, for example: a portable `.exe` ([PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/), the file `putty.exe`), an installer ([Notepad++](https://notepad-plus-plus.org)), an `.msi` ([7-Zip](https://www.7-zip.org)), an `.apk` ([F-Droid](https://f-droid.org)), a `.deb` and an `.rpm` ([VSCodium](https://vscodium.com)) and an AppImage ([Krita](https://krita.org)).
+
+## Phase 3 in a virtual machine
+
+### Opening files
+
+With a new user, and double clicking each file in Dolphin:
+
+- [ ] Nothing is asked, neither by Dolphin nor by the launcher.
+- [ ] While the bottle, Android or a container is prepared for the first time, the notifications show it. The second file of the same kind opens without that wait.
+- [ ] Portable `.exe`: it opens, and leaves nothing in the application menu.
+- [ ] Installer `.exe`: after its window, a notification says that it is installed, and the program is once in the application menu, with its icon. The entry opens the program, not the installer.
+- [ ] `.msi`: it is installed and the program opens. The same file again opens the program, without installing it again.
+- [ ] `.deb` and `.rpm`: the program opens, and it is in the application menu. After closing it, `podman ps` shows no container running.
+- [ ] `.apk` without having used the assistant: Android is downloaded without asking for a password, and the app opens.
+- [ ] `.apk` that is only for ARM, with the translator off: the notification says so, and its button opens the Android Apps page.
+- [ ] AppImage without permission to run: it opens.
+- [ ] `.flatpakref` from Flathub: it is installed and opens, without a password.
+- [ ] A file cut in half, and a text file renamed to `.exe`: a notification says that it is damaged.
+- [ ] A program renamed to `invoice.pdf.exe`: a window asks before running it. Cancel does not run it.
+- [ ] From Firefox, "Open file" in the list of downloads does the same as Dolphin.
+
+### Uninstalling
+
+- [ ] Right click on an app in the application menu > Uninstall. After confirming, the entry disappears.
+- [ ] In System Settings > Installed Apps, "Uninstall" does the same for each kind of app.
+- [ ] After uninstalling the last Windows program, "Free the Space" appears and deletes the bottle. The next `.exe` creates it again.
+
+### Right click on a file
+
+- [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat set up, a notification says so.
+- [ ] On an `.rpm`, "Install on the System" warns of the restart, of the updates and of kernel modules. Cancel changes nothing.
+- [ ] After accepting and restarting, the package is there, `medleyos-update check` and `medleyos-update install` work, and Installed Apps can remove it.
+
+### Settings
+
+- [ ] System Settings has a MedleyOS group with seven pages, also in Spanish. The first-boot assistant still works.
+- [ ] Android Apps: turning Google Apps on or off shows a warning first. Cancel leaves the switch as it was.
+- [ ] With an app open that has data, turn Google Apps on. When it ends, the app is still in the menu, opens with its data, and the Play Store is there. The same when turning them off, now without the Play Store.
+- [ ] Android Apps > "Download Again" downloads Android again and keeps the apps.
+- [ ] Changing the Anti-Cheat switch and going to another page before it ends does not freeze System Settings.
+- [ ] Windows Programs: turning Docker on shows the same warning as the assistant and offers a restart.
+- [ ] Wallpaper Engine: the switch agrees with `medleyos-wallpaper-engine status`.
+- [ ] Closing the password window leaves every switch as it was.
+
+## Phase 3 on a real computer
+
+- [ ] A program that uses the graphics card opens and draws well from an `.exe`, a `.deb` and an `.rpm`, with Nvidia and with AMD or Intel.
+- [ ] Sound works in those programs.
+- [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then with WinBoat open too.
+- [ ] Games: the list matches the installed Steam games. "Restart into Windows" starts Windows once.
+- [ ] After closing everything, `ps aux | grep -E 'wine|medleyos-open'` shows nothing, and the memory in use returns to what it was.
+
+### With WinBoat and a Windows license
+
+- [ ] Open With > WinBoat, with an `.exe` in the home folder, opens the program in a window of the desktop, also when WinBoat was closed.
+- [ ] Whether Windows shows its notice that another user is signed in ("another session") when a program is opened from the launcher, with the WinBoat window closed and with it open.
+- [ ] A program that fails in Wine: the notification has the "Open with WinBoat" button, and it works.
+
+### With Fortnite
+
+- [ ] After using the launcher with every kind of file, `sudo medleyos-check-anticheat` gives the same result as before, and Fortnite starts.

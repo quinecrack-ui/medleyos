@@ -1,0 +1,10 @@
+# In "Open With" for Windows programs: to choose another bottle.
+[Desktop Entry]
+Type=Application
+Name=Bottles (choose the bottle)
+Name[es]=Bottles (elegir la botella)
+Exec=/usr/bin/medleyos-open with bottles %f
+Icon=com.usebottles.bottles
+Terminal=false
+NoDisplay=true
+MimeType=application/x-medleyos-windows-program;application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;
