@@ -28,7 +28,7 @@ It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the 
 
 ### Version numbers (2026-12-29)
 
-The maintainer asked for version numbers and chose the rule. The first number is the phase in the [roadmap](roadmap.md) and the second one goes up with every update: v2.19, v2.20, and v3.0 when phase 3 is published. From phase 4 on, the first number goes up every ten updates: v4.9 is followed by v5.0. An update is any build of `main` that publishes at least one edition, including the daily ones.
+The maintainer asked for version numbers and chose the rule. The first number is the phase in the [roadmap](roadmap.md) and the second one goes up with every update: v2.22, v2.23, and v3.0 when phase 3 is published. From phase 4 on, the first number goes up every ten updates: v4.9 is followed by v5.0. An update is any build of `main` that publishes at least one edition, including the daily ones.
 
 - `tools/next_version.py` calculates the number and `build.yml` runs it once for both editions. The published numbers are the `v*` tags of the repository, which the last job of the workflow creates. A build that publishes nothing uses up no number. If only one edition fails, the other skips that number, and running the failed job again gives it the same number.
 - To start a phase, change the number in `recipes/phase` in the same pull request. From phase 4 on, the file does not matter.
