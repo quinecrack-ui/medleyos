@@ -145,7 +145,6 @@ def android_facts(name):
 waydroid shell -- sh -c 'getprop ro.build.fingerprint; getprop ro.build.date; pm list packages -3; echo -- GOOGLE; pm list packages | grep -iE "google|vending"; echo -- UPDATED; pm list packages -f | grep -E "/data/app" ; echo -- DATA; cat /data/data/org.medleyos.ejemplo/files/note; ls -d /data/data/com.google* /data/data/com.android.vending; echo -- ACCOUNTS; dumpsys account | head -8; echo -- PROC; ps -A | grep -iE "gms|vending" | head; echo -- CRASH; logcat -d -b crash | grep -E "FATAL|Process:|Exception" | sort | uniq -c | sort -rn | head -12'""")
     user("timeout 60 waydroid app launch org.medleyos.ejemplo", quiet=True); wait_window("Ejemplo", 40); shot("google-"+name, 12)
 def google():
-    stamp("stop and open again"); sh("grep waydroid /proc/self/mountinfo; ls -la /var/lib/waydroid/ /var/lib/waydroid/rootfs/vendor/waydroid.prop"); user("waydroid session stop; sleep 5"); sh("grep waydroid /proc/self/mountinfo"); user("systemd-run --user --collect waydroid app launch org.medleyos.ejemplo; sleep 40", quiet=True); shot("reopened", 1); sh("waydroid status")
     stamp("google: before"); sh("waydroid shell -- sh -c 'mkdir -p /data/data/org.medleyos.ejemplo/files; echo KEPT > /data/data/org.medleyos.ejemplo/files/note'"); android_facts("before")
     for what, option in (("on", "--google "), ("off", "")):
         stamp("google "+what); sh("rm -f /tmp/and.log; echo 't ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/t", quiet=True); user("systemd-run --user --collect sh -c 'sudo medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
@@ -158,6 +157,12 @@ def google():
         android_facts(what)
         if what != "off":
             user("timeout 60 waydroid app launch com.android.vending", quiet=True); shot("play-"+what, 45); close_window("Play Store")
+def cause(what):
+    sh("waydroid shell -- sh -c 'getprop sys.boot_completed; logcat -d -b crash,system,main | grep -A14 -E \"FATAL EXCEPTION IN SYSTEM|WATCHDOG|Failure starting system|System zygote died\" | head -60; ls /data/app/*; cat /data/data/org.medleyos.ejemplo/files/note'")
+D="/home/t/.local/share/waydroid/data"
+def remedy(what, cmd):
+    stamp(what); sh("systemctl stop waydroid-container; pkill -USR1 -f 'waydroid (app launch|session start)'; sleep 3; for i in 1 2 3; do umount -l /var/lib/waydroid/rootfs; done; cd %s; %s; ls app/*" % (D, cmd))
+    user("systemd-run --user --collect waydroid app launch org.medleyos.ejemplo; sleep 30", quiet=True); android_facts(what); cause(what)
 def droid():
     stamp("apk"); double("android.apk"); shot("apk-progress", 25); 
     for _ in range(80):
@@ -165,7 +170,9 @@ def droid():
         windows("x")
         if "android-" in user("medleyos-open list --machine", quiet=True): break
     wait_window("Ejemplo", 60); shot("apk", 15); log(20); lst(); user("cat ~/.local/share/applications/waydroid.org.medleyos*")
-    google()
+    google(); cause("off")
+    remedy("without the updated apps", "rm -rf app/*/com.google.* app/*/com.android.vending*")
+    remedy("without their data", "rm -rf data/com.google.* data/com.android.vending user_de/0/com.google.* user_de/0/com.android.vending")
     user("timeout 90 medleyos-open remove $(medleyos-open list --machine | grep -o 'android-[^|]*'); medleyos-open list --machine; ls ~/.local/share/applications")
 def linux_remove():
     stamp("uninstall linux"); user("for i in $(medleyos-open list --machine | grep -oE '^app=(deb|rpm)-[^|]*' | cut -d= -f2); do timeout 50 medleyos-open remove $i; done; medleyos-open clean ubuntu; medleyos-open clean fedora; medleyos-open list --machine; podman ps -a; ls ~/.local/share/applications")
