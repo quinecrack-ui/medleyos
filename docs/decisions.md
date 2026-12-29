@@ -18,6 +18,10 @@ Only the visible name changes. The documentation of BlueBuild's `os-release` mod
 
 Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu, in System Settings > About this System (through `LOGO=medleyos-logo` in os-release) and in the boot splash.
 
+### The `start-here` icon is the MedleyOS logo (2026-12-29)
+
+The base image has Fedora's `generic-logos` package, whose `start-here` icon is a hot dog. The MedleyOS panel asks for `medleyos-logo`, but Fedora's themes set the menu button to `start-here`, and each user keeps the icon that was saved when their panel was created. `files/system/usr/share/icons/hicolor/scalable/apps/start-here.svg` replaces the hot dog with a copy of `medleyos-logo.svg`, so those panels show the logo after the update without changing any user's settings. If the logo changes, change both files. To undo it, delete `start-here.svg`.
+
 ### `PRETTY_NAME` is only "MedleyOS" (2026-12-28)
 
 It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
