@@ -145,13 +145,14 @@ def android_facts(name):
 waydroid shell -- sh -c 'getprop ro.build.fingerprint; getprop ro.build.date; pm list packages -3; echo -- GOOGLE; pm list packages | grep -iE "google|vending"; echo -- UPDATED; pm list packages -f | grep -E "/data/app" ; echo -- DATA; cat /data/data/org.medleyos.ejemplo/files/note; ls -d /data/data/com.google* /data/data/com.android.vending; echo -- ACCOUNTS; dumpsys account | head -8; echo -- PROC; ps -A | grep -iE "gms|vending" | head; echo -- CRASH; logcat -d -b crash | grep -E "FATAL|Process:|Exception" | sort | uniq -c | sort -rn | head -12'""")
     user("timeout 60 waydroid app launch org.medleyos.ejemplo", quiet=True); wait_window("Ejemplo", 40); shot("google-"+name, 12)
 def google():
+    stamp("stop and open again"); sh("grep waydroid /proc/self/mountinfo; ls -la /var/lib/waydroid/ /var/lib/waydroid/rootfs/vendor/waydroid.prop"); user("waydroid session stop; sleep 5"); sh("grep waydroid /proc/self/mountinfo"); user("systemd-run --user --collect waydroid app launch org.medleyos.ejemplo; sleep 40", quiet=True); shot("reopened", 1); sh("waydroid status")
     stamp("google: before"); sh("waydroid shell -- sh -c 'mkdir -p /data/data/org.medleyos.ejemplo/files; echo KEPT > /data/data/org.medleyos.ejemplo/files/note'"); android_facts("before")
-    for what, option in (("on", "--google "), ("off", ""), ("on again", "--google ")):
+    for what, option in (("on", "--google "), ("off", "")):
         stamp("google "+what); sh("rm -f /tmp/and.log; echo 't ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/t", quiet=True); user("systemd-run --user --collect sh -c 'sudo medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
         for _ in range(110):
             time.sleep(8); windows("x")
             if "rc " in sh("tail -1 /tmp/and.log", quiet=True).split("[rc")[0]: break
-        sh("grep -v progress /tmp/and.log | tail; tail -1 /tmp/and.log")
+        sh("grep waydroid /proc/self/mountinfo; grep -v progress /tmp/and.log | tail; tail -1 /tmp/and.log")
         user("cp ~/Downloads/android.apk ~/f/; systemd-run --user --collect waydroid app launch org.medleyos.ejemplo; sleep 30", quiet=True); shot("after-"+what, 1)
         sh("tail -25 /var/lib/waydroid/waydroid.log; journalctl -u waydroid-container --no-pager | tail -8; waydroid status")
         android_facts(what)

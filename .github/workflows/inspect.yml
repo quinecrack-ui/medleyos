@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [desktop]
+        group: [android]
     runs-on: ubuntu-latest
     timeout-minutes: 170
     steps:
