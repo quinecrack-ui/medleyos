@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Choose which Android apps can be installed",
+        "Description[es]": "Elegir qué aplicaciones de Android se pueden instalar",
+        "Icon": "waydroid",
+        "Name": "Android Apps",
+        "Name[es]": "Aplicaciones de Android"
+    },
+    "X-KDE-Keywords": "android,waydroid,apk,arm,arm64,64-bit,apps,phone,translator,teto,MedleyOS",
+    "X-KDE-Keywords[es]": "android,waydroid,apk,arm,arm64,64 bits,aplicaciones,móvil,teléfono,traductor,teto,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "system-administration",
+    "X-KDE-Weight": 30
+}

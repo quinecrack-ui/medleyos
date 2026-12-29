@@ -1,0 +1,106 @@
+# Spanish translation of the MedleyOS Android Apps module for System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_android\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "medleyos-android stopped without an explanation."
+msgstr "medleyos-android se detuvo sin dar una explicación."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Could not ask for the password: pkexec is missing."
+msgstr "No se pudo pedir la contraseña: falta pkexec."
+
+msgid "Android is not set up yet. The MedleyOS assistant downloads it and sets it up."
+msgstr "Android aún no está preparado. El asistente de MedleyOS lo descarga y lo prepara."
+
+msgid "Open the Assistant"
+msgstr "Abrir el asistente"
+
+msgid "Check Again"
+msgstr "Comprobar de nuevo"
+
+msgid "Apps for 64-bit ARM processors:"
+msgstr "Aplicaciones para procesadores ARM de 64 bits:"
+
+msgid "Apps for 64-bit ARM processors"
+msgstr "Aplicaciones para procesadores ARM de 64 bits"
+
+msgid "This can take a minute…"
+msgstr "Esto puede tardar un minuto…"
+
+msgid "Many apps are made only for the processors of phones, and Android rejects them as not compatible. Turn this on to install them: it downloads Teto (8 MB), an open source translator."
+msgstr "Muchas aplicaciones están hechas solo para los procesadores de los móviles, y Android las rechaza como no compatibles. Activa esto para poder instalarlas: descarga Teto (8 MB), un traductor de código abierto."
+
+msgid "It is experimental. Some of these apps do not work or are slow, and apps that are only for 32-bit ARM are not supported. If Android stops starting, turn it off."
+msgstr "Es experimental. Algunas de estas aplicaciones no funcionan o van lentas, y las que son solo para ARM de 32 bits no se pueden usar. Si Android deja de arrancar, desactívalo."
+
+msgid "Changing it closes the Android apps that are open. Your apps and their data are kept."
+msgstr "Al cambiarlo se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android already has files of another translator. Remove it first."
+msgstr "Android ya tiene archivos de otro traductor. Quítalo antes."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android already uses another translator. Remove it first."
+msgstr "Android ya usa otro traductor. Quítalo antes."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android is not set up. Run: sudo medleyos-android setup"
+msgstr "Android no está preparado. Ejecuta: sudo medleyos-android setup"
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android was downloaded, but it could not be configured. Try again."
+msgstr "Android se ha descargado, pero no se pudo configurar. Inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android was downloaded, but its service did not start. Restart the computer."
+msgstr "Android se ha descargado, pero su servicio no ha arrancado. Reinicia el ordenador."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not download Android. Check the internet connection and try again."
+msgstr "No se pudo descargar Android. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not download the translator. Check the internet connection and try again."
+msgstr "No se pudo descargar el traductor. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not stop Android. Nothing was changed."
+msgstr "No se pudo detener Android. No se ha cambiado nada."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga está dañada o no es la esperada. No se ha instalado nada."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The translator is already on."
+msgstr "El traductor ya está activado."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The translator only works with Android 13, and Waydroid has another version."
+msgstr "El traductor solo funciona con Android 13, y Waydroid tiene otra versión."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "There is not enough free space: Android needs 5 GB."
+msgstr "No hay espacio libre suficiente: Android necesita 5 GB."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Waydroid could not set up Android. The internet connection may not be the problem."
+msgstr "Waydroid no ha podido preparar Android. Puede que el problema no sea la conexión a internet."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Waydroid is not installed."
+msgstr "Waydroid no está instalado."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Waydroid's overlays are off (mount_overlays), and the translator needs them."
+msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traductor las necesita."

@@ -15,6 +15,7 @@ SAME = {"1. Docker", "2. WinBoat", "Panel"}
 MESSAGES = {
     "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-winboat",
                          "medleyos-windows"],
+    "kcm_medleyos_android": ["medleyos-android"],
     "kcm_medleyos_updates": ["medleyos-update"],
 }
 
