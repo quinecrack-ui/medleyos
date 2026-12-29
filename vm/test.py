@@ -146,7 +146,7 @@ waydroid shell -- sh -c 'getprop ro.build.fingerprint; getprop ro.build.date; pm
     user("timeout 60 waydroid app launch org.medleyos.ejemplo", quiet=True); wait_window("Ejemplo", 40); shot("google-"+name, 12)
 def google():
     stamp("google: before"); sh("waydroid shell -- sh -c 'mkdir -p /data/data/org.medleyos.ejemplo/files; echo KEPT > /data/data/org.medleyos.ejemplo/files/note'"); android_facts("before")
-    for what, option in (("on", "--google "), ("off", "")):
+    for what, option in (("on", "--google "), ("off", ""), ("on again", "--google ")):
         stamp("google "+what); sh("rm -f /tmp/and.log; echo 't ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/t", quiet=True); user("systemd-run --user --collect sh -c 'sudo medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
         for _ in range(110):
             time.sleep(8); windows("x")
@@ -170,9 +170,7 @@ def droid():
         windows("x")
         if "android-" in user("medleyos-open list --machine", quiet=True): break
     wait_window("Ejemplo", 60); shot("apk", 15); log(20); lst(); user("cat ~/.local/share/applications/waydroid.org.medleyos*")
-    google(); cause("off")
-    remedy("without the updated apps", "rm -rf app/*/com.google.* app/*/com.android.vending*")
-    remedy("without their data", "rm -rf data/com.google.* data/com.android.vending user_de/0/com.google.* user_de/0/com.android.vending")
+    google(); cause("end")
     user("timeout 90 medleyos-open remove $(medleyos-open list --machine | grep -o 'android-[^|]*'); medleyos-open list --machine; ls ~/.local/share/applications")
 def linux_remove():
     stamp("uninstall linux"); user("for i in $(medleyos-open list --machine | grep -oE '^app=(deb|rpm)-[^|]*' | cut -d= -f2); do timeout 50 medleyos-open remove $i; done; medleyos-open clean ubuntu; medleyos-open clean fedora; medleyos-open list --machine; podman ps -a; ls ~/.local/share/applications")
