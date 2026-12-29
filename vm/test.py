@@ -132,7 +132,7 @@ def win():
     stamp("portable"); double("portable.exe"); shot("bottle-progress", 20); wait_window("PORTABLE", 600); shot("portable", 2); log(15); close_window("PORTABLE"); time.sleep(8); lst()
     stamp("portable again"); double("portable.exe"); wait_window("PORTABLE", 90); close_window("PORTABLE"); time.sleep(8)
     stamp("installer"); double("installer.exe"); wait_window("Ejemplo NSIS", 90); shot("nsis", 2); key("ret"); time.sleep(3); shot("nsis2", 2); time.sleep(12); shot("nsis3", 1); lst(); user("cat ~/.local/share/applications/medleyos-windows*; cat ~/.local/share/medleyos/apps/windows*"); log(15)
-    user("gio launch ~/.local/share/applications/medleyos-windows-ejemplo-nsis*.desktop & sleep 1", quiet=True); wait_window("INSTALLED", 90); shot("installed", 1); close_window("INSTALLED"); time.sleep(8)
+    user("systemd-run --user --collect gio launch ~/.local/share/applications/medleyos-windows-ejemplo-nsis*.desktop; sleep 1", quiet=True); wait_window("INSTALLED", 90); shot("installed", 1); close_window("INSTALLED"); time.sleep(8)
     stamp("msi"); double("package.msi"); wait_window("FROMMSI", 150); shot("msi", 1); user("ps -eo args | grep -iE 'msi|\\.exe' | head; busctl --user call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s 'e' | cut -c1-300"); close_window("FROMMSI"); time.sleep(8); lst(); log(15)
     stamp("uninstall windows"); user("for i in $(medleyos-open list --machine | grep -o '^app=windows-[^|]*' | cut -d= -f2); do timeout 100 medleyos-open remove $i; done; ls ~/.var/app/com.usebottles.bottles/data/bottles/bottles/MedleyOS/drive_c/Program*; pgrep -a wine; medleyos-open clean windows; medleyos-open list --machine")
     stamp("false document"); double("invoice.pdf.exe"); shot("false-document", 5); key("esc")
@@ -175,12 +175,11 @@ def menu():
     if f: click(f[0][1], f[0][2]-45, button="right"); time.sleep(1); click_word("With", 0); shot("menu-exe", 1); key("esc"); key("esc")
 def layer():
     stamp("rpm on the system"); user("systemd-run --user --collect medleyos-open system /home/t/Downloads/layer.rpm; sleep 5", quiet=True); shot("warning", 1)
-    click_word("Install", last=True); shot("password", 5); click_word("Password"); key("t"); time.sleep(1); shot("typed", 1); key("ret"); shot("layering", 12)
-    for _ in range(24):
-        time.sleep(5)
+    click(762, 484); shot("password", 5); click(640, 402); key("t"); time.sleep(1); shot("typed", 1); key("ret"); shot("layering", 12)
+    for _ in range(100):
+        time.sleep(5); windows("x")
         if "capa" in sh("rpm-ostree status --json | grep capa", quiet=True): break
     sh("journalctl -u rpm-ostreed --no-pager | tail -30; journalctl --no-pager -b | grep -iE 'oom|killed|coredump|segfault' | tail; rpm-ostree status")
-    sh("rpm-ostree install /home/t/Downloads/layer.rpm 2>&1 | tail -5; journalctl -u rpm-ostreed --no-pager | tail -12")
     log(8); user("medleyos-open list --machine; medleyos-update status --machine; timeout 100 medleyos-update check --machine"); shot("layered", 1)
     stamp("medleyos-update install with a layered package"); sh("systemd-run --unit=upd medleyos-update install; true")
     for _ in range(100):

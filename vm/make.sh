@@ -1,5 +1,6 @@
 # test files made here: nothing third-party
 set -ex
+
 O=$PWD/vm/t; mkdir -p $O /tmp/m; cd /tmp/m
 cat > w.c <<'C'
 #include <windows.h>
