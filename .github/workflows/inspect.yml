@@ -1,0 +1,26 @@
+name: inspect
+on:
+  push:
+    branches: [claude/project-thread-peonvn]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  vm:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [desktop]
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q; sudo apt-get install -y -q qemu-system-x86 ovmf tesseract-ocr python3-pil nsis wixl gcc-mingw-w64-x86-64 rpm >/dev/null
+          echo "${{ github.token }}" | sudo podman login ghcr.io -u x --password-stdin
+          bash vm/make.sh
+          SHA=${{ github.sha }}; [ ! -s vm/image ] || SHA=$(cat vm/image)
+          I=ghcr.io/quinecrack-ui/medleyos:${SHA::7}-45
+          for n in $(seq 160); do sudo skopeo inspect --raw docker://$I >/dev/null 2>&1 && break; sleep 30; done
+          sudo rm -rf /tmp/m; sudo GROUP=${{ matrix.group }} bash vm/run.sh $I
