@@ -1,0 +1,17 @@
+# With remote access on, the remote desktop and SSH only answer to Tailscale.
+[Unit]
+Description=Close the remote access ports on every network except Tailscale
+DefaultDependencies=no
+Before=network-pre.target sshd.service
+Wants=network-pre.target
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /usr/share/medleyos/remote-firewall.nft
+ExecStop=/usr/bin/nft delete table inet medleyos_remote
+
+[Install]
+WantedBy=multi-user.target

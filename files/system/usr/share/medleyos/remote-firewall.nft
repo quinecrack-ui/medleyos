@@ -1,0 +1,9 @@
+# Loaded by medleyos-remote-firewall.service. It is a separate table, so it
+# works whatever the zones of firewalld allow.
+table inet medleyos_remote {
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		iifname { "lo", "tailscale0" } accept
+		tcp dport { 22, 3389 } drop
+	}
+}
