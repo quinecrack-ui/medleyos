@@ -11,7 +11,7 @@ modules:
       - source: system
         destination: /
 
-  # The MedleyOS pages for System Settings (Anti-Cheat and Updates) and the
+  # The MedleyOS pages for System Settings (Anti-Cheat, Updates and Android Apps) and the
   # first-boot assistant, compiled in the kcms stage (common/stages.yml). /out
   # holds only the installed files.
   - type: copy

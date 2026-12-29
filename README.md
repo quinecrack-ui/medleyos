@@ -51,7 +51,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `recipes/common/` | Modules shared by both editions |
 | `files/system/` | Files copied as-is into the image root |
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
-| `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/` | Source of the Anti-Cheat and MedleyOS Updates pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
+| `files/src/kcm_medleyos_anticheat/`, `kcm_medleyos_updates/`, `kcm_medleyos_android/` | Source of the Anti-Cheat, MedleyOS Updates and Android Apps pages in System Settings (C++ and QML), compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with the changes of MedleyOS, and check that it can load |
 | `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Let the "Image" wallpaper type of Plasma show Wallpaper Engine wallpapers |
@@ -266,7 +266,7 @@ Waydroid cannot use Nvidia graphics cards, nor most of the virtual ones in virtu
 
 Each Android app appears in the application menu and opens in its own window. To install an `.apk` file, open Waydroid first and then open the file: it is installed without showing anything, and the app appears in the menu. In a virtual machine, or without graphics acceleration, 3D games may not start.
 
-Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. `sudo medleyos-android arm on` downloads [Teto](https://github.com/denialwm/teto), an open source translator, and turns it on. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, `sudo medleyos-android arm off` removes it. Apps and data are kept.
+Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. To install them, open System Settings > System > Android Apps and turn on "Apps for 64-bit ARM processors". It downloads [Teto](https://github.com/denialwm/teto), an open source translator. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, turn it off. Apps and data are kept. In a terminal, `sudo medleyos-android arm on` and `arm off` do the same.
 
 With Google Apps, the Play Store asks you to register the device with your Google account the first time. The [Waydroid documentation](https://docs.waydro.id/faq/google-play-certification) explains how.
 

@@ -231,7 +231,7 @@ def arm(on):
         if config.get("waydroid", "mount_overlays", fallback="True") != "True":
             fail("Waydroid's overlays are off (mount_overlays), and the translator needs them.")
         if android_version(config) != ARM_ANDROID:
-            fail(f"The translator only works with Android {ARM_ANDROID}.")
+            fail("The translator only works with Android 13, and Waydroid has another version.")
         try:
             with urllib.request.urlopen(ARM_URL, timeout=60) as response:
                 data = response.read()

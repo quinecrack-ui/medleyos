@@ -219,6 +219,10 @@ msgid "The download is damaged or is not the expected one. Nothing was installed
 msgstr "La descarga está dañada o no es la esperada. No se ha instalado nada."
 
 #. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The translator only works with Android 13, and Waydroid has another version."
+msgstr "El traductor solo funciona con Android 13, y Waydroid tiene otra versión."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
 msgid "Could not stop Android. Nothing was changed."
 msgstr "No se pudo detener Android. No se ha cambiado nada."
 

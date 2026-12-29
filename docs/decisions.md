@@ -270,6 +270,7 @@ Waydroid's official x86_64 image (checked: system `lineage-20.0-20260927`, vendo
 - `.github/workflows/android-arm.yml` tests it with a real Android in a virtual machine: VLC for 64-bit ARM is rejected without the translator, with `INSTALL_FAILED_NO_MATCHING_ABIS`, and is installed and opens with it; after `arm off`, Android starts as before. The virtual machine runs Ubuntu without a graphics card, so SELinux, 3D games and speed are left for tests on a real computer.
 - Risk: the adaptation comes from one person and includes binaries that this project did not build. They run only inside the Android container.
 - Known limits: only 64-bit ARM. Apps that use the camera from native code may fail, because Android 13 lacks a function that the translator's camera library asks for (`ACameraManager_openSharedCamera`).
+- The switch is in System Settings > System > Android Apps (`kcm_medleyos_android`), a front end for the command like the anti-cheat page. It needs no restart: it only closes the Android apps that are open.
 - It only works with Android 13. The command checks the version, and `setup` removes the translator if it downloads another one.
 
 ### WinBoat with Docker, in the image and turned off (2026-12-24)
