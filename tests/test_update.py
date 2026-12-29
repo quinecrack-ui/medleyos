@@ -29,7 +29,7 @@ class StateTest(unittest.TestCase):
     def state(self, listed, newest=None):
         with mock.patch.object(update, "installing", return_value=False), \
                 mock.patch.object(update, "newest_digests", return_value={newest}), \
-                mock.patch.object(update, "build_date", return_value="2026-12-28"):
+                mock.patch.object(update, "newest_image", return_value=("2026-12-28", "2.9")):
             return update.find_state(newest is not None, listed)
 
     def test_states(self):
@@ -47,8 +47,8 @@ class StateTest(unittest.TestCase):
 
     def test_update_that_the_user_went_back_from(self):
         listed = [{**OLD, "booted": True}, {**NEW, "booted": False}]
-        self.assertEqual(self.state(listed, "sha256:new"), ("available", "2026-12-28", True))
-        self.assertEqual(self.state(listed, "sha256:other"), ("available", "2026-12-28", False))
+        self.assertEqual(self.state(listed, "sha256:new"), ("available", "2026-12-28", True, "2.9"))
+        self.assertEqual(self.state(listed, "sha256:other"), ("available", "2026-12-28", False, "2.9"))
 
 
 class NewerTest(unittest.TestCase):
@@ -107,15 +107,15 @@ class VersionsTest(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             update.print_versions(update.kept_versions([STAGED, NEW, OLD]), machine=True)
         self.assertEqual(output.getvalue().splitlines(), [
-            "version=staged.0|1800000000|next",
-            "version=new.0|1800000000|booted",
-            "version=old.0|1800000000|",
+            "version=staged.0|1800000000|next|",
+            "version=new.0|1800000000|booted|",
+            "version=old.0|1800000000||",
         ])
 
     def test_same_image_is_listed_once(self):
         listed = [{**NEW, "id": "new.1", "booted": False}, {**NEW, "base-timestamp": 5}]
         self.assertEqual(update.kept_versions(listed),
-                         [{"name": "new.0", "time": 5, "booted": True, "next": True}])
+                         [{"name": "new.0", "time": 5, "booted": True, "next": True, "number": ""}])
 
 
 class PastVersionsTest(unittest.TestCase):

@@ -47,6 +47,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # For the title of the release. Images published before 2026-12-30 have no
+      # number. A failure only leaves the release without it.
+      - name: Read the version number
+        if: ${{ matrix.image == 'medleyos' }}
+        continue-on-error: true
+        run: |
+          skopeo inspect --no-tags "docker://ghcr.io/$GITHUB_REPOSITORY_OWNER/medleyos:latest" \
+            | jq -r '.Labels["org.medleyos.version"] // empty' > version.txt
+          cat version.txt
+
+      - name: Keep the version number for the release
+        if: ${{ matrix.image == 'medleyos' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: version
+          path: version.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
       # JasonN3/build-container-installer is the same tool that
       # `bluebuild generate-iso` runs; calling it directly lets us add the
       # branding template.
@@ -105,6 +124,17 @@ jobs:
           merge-multiple: true
           run-id: ${{ env.SOURCE_RUN }}
           github-token: ${{ github.token }}
+
+      - name: Set the title of the release
+        run: |
+          version=""
+          if [ -f iso/version.txt ]; then
+            version=$(<iso/version.txt)
+            rm iso/version.txt  # the files in iso/ are attached to the release
+          fi
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "TITLE=MedleyOS v$version" >> "$GITHUB_ENV"
+          fi
 
       # The tag, date and commit are those of the run that built the ISOs, so
       # publishing an earlier run again updates its release.
@@ -262,6 +292,6 @@ jobs:
           else
             gh release create "$TAG" iso/* \
               --target "$BUILD_SHA" \
-              --title "Installation ISOs $BUILD_DATE" \
+              --title "${TITLE:-Installation ISOs $BUILD_DATE}" \
               --notes-file notes.md
           fi

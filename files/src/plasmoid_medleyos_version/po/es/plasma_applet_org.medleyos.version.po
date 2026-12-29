@@ -33,6 +33,12 @@ msgstr "A partir de ahora, el ordenador arrancará la versión del %1."
 msgid "You are using the version of %1. A newer one, of %2, is also installed."
 msgstr "Estás usando la versión del %1. También está instalada una más nueva, del %2."
 
+msgid "The computer will start MedleyOS v%1 from now on."
+msgstr "A partir de ahora, el ordenador arrancará MedleyOS v%1."
+
+msgid "You are using MedleyOS v%1. A newer one, v%2, is also installed."
+msgstr "Estás usando MedleyOS v%1. También está instalada una más nueva, la v%2."
+
 msgid "Now the newest one starts by default."
 msgstr "Ahora arranca por defecto la más nueva."
 

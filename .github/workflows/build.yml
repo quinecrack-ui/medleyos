@@ -15,8 +15,33 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
+  # The number of the version, the same for both editions (docs/decisions.md,
+  # "Version numbers"). Outside main it is only a test, which uses up no number.
+  version:
+    name: Version number
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # In a variable, so that an error stops the step.
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")')
+          number=$(tools/next_version.py <<< "$tags")
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            number="$number-test"
+          fi
+          echo "MedleyOS v$number"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
   bluebuild:
     name: Build Custom Image
+    needs: version
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,15 +54,56 @@ jobs:
           # One entry per image edition.
           - recipe.yml
           - recipe-nvidia.yml
+    env:
+      # For the label in the recipes.
+      MEDLEYOS_VERSION: ${{ needs.version.outputs.number }}
     steps:
+      # The action would check out the repository again without this file, which
+      # files/scripts/set-version.sh reads.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set the version number
+        run: echo "$MEDLEYOS_VERSION" > files/version
+
       # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.14
         with:
           recipe: ${{ matrix.recipe }}
+          skip_checkout: true
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
 
           # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
+
+  # Marks the number as used, with a tag, when at least one edition was
+  # published. It also runs after a cancelled build, because one edition may
+  # have been published by then.
+  tag:
+    name: Tag the version
+    needs: [version, bluebuild]
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.version.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.number }}
+        run: |
+          published=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '[.jobs[] | select((.name | startswith("Build Custom Image")) and .conclusion == "success")] | length')
+          if [ "$published" -eq 0 ]; then
+            echo "No edition was published: the next build uses $TAG."
+            exit 0
+          fi
+          # The tag exists already if only the failed jobs were run again.
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "$TAG exists already."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"

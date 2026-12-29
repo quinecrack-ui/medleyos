@@ -14,8 +14,8 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
-    property var current: ({ name: "", date: "" })
-    property var newer: ({ name: "", date: "" })
+    property var current: ({ name: "", date: "", number: "" })
+    property var newer: ({ name: "", date: "", number: "" })
     // "current", "newer" or "other": what starts after a restart.
     property string startsBy: ""
     // "ask", "working" or "restart".
@@ -61,14 +61,15 @@ PlasmoidItem {
         });
     }
 
-    // NAME|TIME. The name goes to a command, so only the expected one is used.
+    // NAME|TIME|NUMBER. The name goes to a command, so only the expected one is used.
     function version(text) {
-        const [name, time] = text.split("|");
+        const [name, time, number] = text.split("|");
         if (!/^[A-Za-z0-9._:-]+$/.test(name)) {
-            return { name: "", date: "" };
+            return { name: "", date: "", number: "" };
         }
         return {
             name: name,
+            number: number ?? "",
             date: time ? new Date(Number(time) * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat) : i18n("Unknown date")
         };
     }
@@ -157,8 +158,12 @@ PlasmoidItem {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
+                // The versions published before 2026-12-30 may have no number.
+                readonly property bool numbered: root.current.number !== "" && root.newer.number !== ""
                 text: root.step === "restart"
-                    ? i18n("The computer will start the version of %1 from now on.", root.newer.date)
+                    ? (numbered ? i18n("The computer will start MedleyOS v%1 from now on.", root.newer.number)
+                                : i18n("The computer will start the version of %1 from now on.", root.newer.date))
+                    : numbered ? i18n("You are using MedleyOS v%1. A newer one, v%2, is also installed.", root.current.number, root.newer.number)
                     : i18n("You are using the version of %1. A newer one, of %2, is also installed.", root.current.date, root.newer.date)
             }
 

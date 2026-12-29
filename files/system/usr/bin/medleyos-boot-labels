@@ -16,6 +16,9 @@ OSTree has written the menu and before /boot is unmounted. It needs root.
 /boot can be mounted read-only, as OSTree itself expects. Then it is made
 writable only for this process, and only if there is something to change.
 
+Newer images have their version number in the name, "MedleyOS v2.19". This
+command also adds it to the ones published before that.
+
 Only the title line of the entries in /boot/loader/entries changes. Each file
 is replaced in one step, so an entry is always either the old one or the
 complete new one. If anything is not as expected, the entry stays as it is.
@@ -28,6 +31,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+# The version numbers, shared by several commands.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/medleyos"))
+import versions as version_numbers  # noqa: E402
 
 LABELS = {"en": "Previous version", "es": "Versión anterior"}
 OLD_LABEL = re.compile(r" \((?:" + "|".join(map(re.escape, LABELS.values())) + r")\)")
@@ -95,6 +102,13 @@ def with_label(text, wanted):
     return re.sub(r"^title .*$", change, text, count=1, flags=re.MULTILINE)
 
 
+def with_number(text, number):
+    """The entry with the version number in its title, if it had none."""
+    if not number:
+        return text
+    return re.sub(r"^(title MedleyOS)(?! v\d)", rf"\1 v{number}", text, count=1, flags=re.MULTILINE)
+
+
 def mount(folder, flags):
     libc = ctypes.CDLL(None, use_errno=True)
     path = os.fsencode(folder)
@@ -138,7 +152,8 @@ def update(root):
             text = file.read()
         entries[path] = text, build_time(root, entry_commit(root, text))
     newest = max((time for _, time in entries.values()), default=None)
-    changes = {path: with_label(text, label(root) if time < newest else "")
+    changes = {path: with_label(with_number(text, version_numbers.built_at(time.timestamp())),
+                                label(root) if time < newest else "")
                for path, (text, time) in entries.items()}
     changes = {path: text for path, text in changes.items() if text != entries[path][0]}
     if changes:

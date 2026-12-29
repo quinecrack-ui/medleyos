@@ -319,6 +319,8 @@ sudo medleyos-update install
 
 El resto de este apartado usa `bootc`, la herramienta que gestiona la imagen del sistema.
 
+Cada actualización tiene un número, como v2.20. Sale en Actualizaciones de MedleyOS, en el menú de arranque y en el título de las releases. El primer número es la fase de la [hoja de ruta](docs/roadmap.md) y el segundo sube con cada actualización.
+
 Ver la versión en uso y la que está preparada:
 
 ```bash
