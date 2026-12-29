@@ -34,6 +34,9 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] After two or more updates, the older versions are in the list too, as "Downloaded again if you choose it". Choosing one downloads it; after restarting, `rpm-ostree status` shows its digest and still the `latest` tag, and "Look for Updates" and "Update" go back to the newest version.
 - [ ] Without a connection, choosing one of those shows an error and changes nothing.
 - [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
+- [ ] Start the previous version from the boot menu (both versions must have this feature). An icon appears at the left of the clock. "Start the Newest One" needs no password and offers to restart; "Restart Later" removes the icon until the next login.
+- [ ] In the same situation, "Keep the One in Use" asks for the password and removes the icon. After a restart, the older version starts without choosing it, and there is no icon.
+- [ ] After "Use This Version" on the previous one and a restart, the icon appears. "Start the Newest One" asks for the password, and the newest one starts after the restart, without any icon.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 
 ## Boot time

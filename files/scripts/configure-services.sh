@@ -24,6 +24,12 @@ systemctl --global enable medleyos-update-notify.timer
 # program it does nothing, and no process waits for it.
 systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine-sync.service
 
+# Once at login, adds or removes the icon next to the clock that offers a newer
+# version already on the disk. It ends at once.
+systemctl --global enable medleyos-version-icon.service
+# The icon runs commands with this part of Plasma.
+test -e /usr/lib64/qt6/qml/org/kde/plasma/plasma5support/qmldir
+
 # Lets apps such as Firefox read text aloud. Without this socket, Firefox warns
 # that Speech Dispatcher cannot be opened. systemd starts the program only when
 # an app connects, and it ends by itself (speech-dispatcher.service.d).
