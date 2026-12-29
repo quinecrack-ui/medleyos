@@ -2,7 +2,7 @@
 """Looks for MedleyOS updates, installs them when the user asks, and goes back
 to a version installed before.
 
-Usage: medleyos-update status|check|versions [--machine]
+Usage: medleyos-update status|check|versions|newer [--machine]
        sudo medleyos-update install
        sudo medleyos-update rollback [VERSION]
 
@@ -13,6 +13,8 @@ Usage: medleyos-update status|check|versions [--machine]
   install    Download and install the newest image. It is used after the next
              restart; the running system does not change.
   versions   List the versions installed on this computer until now.
+  newer      Say whether a version newer than the one in use is on the disk,
+             and which one the computer starts.
   rollback   Start another of those versions from the next restart on: the one
              with that name in the list, or the previous one. If it is no
              longer on the disk, it is downloaded again.
@@ -40,6 +42,13 @@ install` and `pkexec medleyos-update rollback VERSION`. The output is:
                 commas: "booted" (in use), "next" (starts after a restart) and
                 "download" (no longer on the disk).
 `versions --machine` prints only the version lines.
+
+The icon next to the clock (medleyos-version-icon) reads `newer --machine`:
+  current=NAME|TIME  the version in use
+  newer=NAME|TIME    the newest version on the disk, or empty if it is the one
+                     in use or an update is waiting for a restart
+  default=current|newer|other
+                     the one that starts after a restart
 On failure, the last line explains why and the exit code is not 0. Keep
 these names stable: the page depends on them.
 """
@@ -84,15 +93,20 @@ def run(command, error):
     return result.stdout
 
 
+def rpm_ostree_status():
+    return json.loads(run(["rpm-ostree", "status", "--json"],
+                          "Could not read the installed version from rpm-ostree."))
+
+
 def deployments():
-    output = run(["rpm-ostree", "status", "--json"],
-                 "Could not read the installed version from rpm-ostree.")
-    return json.loads(output)["deployments"]
+    return rpm_ostree_status()["deployments"]
 
 
 def installing():
     result = subprocess.run(["systemctl", "is-active", "--quiet", UNIT], check=False)
-    return result.returncode == 0
+    # The work is done by the rpm-ostree service, which can go on after the
+    # command in the unit has ended, or have been started by another program.
+    return result.returncode == 0 or any(rpm_ostree_status().get("transaction") or [])
 
 
 def digest(deployment):
@@ -246,6 +260,38 @@ def kept_versions(listed):
     return list(versions.values())
 
 
+def newer_version(listed):
+    """The version in use, the newest one on the disk if it is another (or
+    None), and which of them starts after a restart."""
+    versions = kept_versions(listed)
+    current = next((v for v in versions if v["booted"]), None)
+    if current is None:
+        fail("This command only works in an installed MedleyOS system.")
+    # A version that waits for a restart is what the user has just asked for.
+    waiting = any(d.get("staged") and digest(d) != digest(booted_deployment(listed))
+                  for d in listed)
+    newest = max(versions, key=lambda version: version["time"])
+    newer = newest if newest["time"] > current["time"] and not waiting else None
+    default = "current" if current["next"] else "newer" if newer and newer["next"] else "other"
+    return current, newer, default
+
+
+def print_newer(listed, machine):
+    current, newer, default = newer_version(listed)
+    if machine:
+        print(f"current={current['name']}|{current['time'] or ''}")
+        print("newer=" + (f"{newer['name']}|{newer['time']}" if newer else ""))
+        print(f"default={default}")
+    elif newer:
+        built = time.strftime("%Y-%m-%d %H:%M", time.localtime(newer["time"]))
+        print(f"There is a newer version on this computer, built on {built}: {newer['name']}")
+        print({"current": "The computer starts the version in use.",
+               "newer": "The computer starts the newer version.",
+               "other": "The computer starts another version."}[default])
+    else:
+        print("There is no newer version on this computer waiting to be chosen.")
+
+
 def find_state(check, listed):
     """Returns (state, date, kept)."""
     if installing():
@@ -280,7 +326,11 @@ def become_root(arguments):
 def run_unit(command):
     """Runs a command that downloads a version. Returns True if it works."""
     record_versions()
-    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+    # Only a terminal shows the progress. Otherwise it goes to the system
+    # journal: rpm-ostree stops when it cannot write its output, which would
+    # happen when the program that started this one is closed.
+    output = ["--pipe"] if sys.stdout.isatty() else []
+    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", *output,
                              f"--unit={UNIT}", *command], check=False)
     if result.returncode == 0:
         record_versions()
@@ -361,8 +411,9 @@ def main():
     if actions[:1] == ["rollback"] and len(actions) <= 2:
         rollback(actions[1] if len(actions) == 2 else "")
         return
-    if len(actions) != 1 or actions[0] not in ("status", "check", "versions", "install"):
-        print("Usage: medleyos-update status|check|versions [--machine]")
+    if len(actions) != 1 or actions[0] not in (
+            "status", "check", "versions", "newer", "install"):
+        print("Usage: medleyos-update status|check|versions|newer [--machine]")
         print("       sudo medleyos-update install")
         print("       sudo medleyos-update rollback [VERSION]")
         sys.exit(2)
@@ -372,6 +423,9 @@ def main():
     listed = deployments()
     if actions[0] == "versions":
         print_versions(all_versions(listed), machine)
+        return
+    if actions[0] == "newer":
+        print_newer(listed, machine)
         return
     state, date, kept = find_state(actions[0] == "check", listed)
     if machine:

@@ -29,7 +29,7 @@ Status: done (2026-12-29). The maintainer closed it after using it in a virtual 
   - Games whose anti-cheat does not work on Linux: a warning for each installed Steam game, based on [Are We Anti-Cheat Yet](https://areweanticheatyet.com/), and a restart into Windows when the firmware has an entry for it.
 - A notification when there is a system update. It never downloads or installs anything.
 - Wallpaper Engine wallpapers in Plasma, with wallpaper-engine-kde-plugin. A wallpaper chosen in the window of Wallpaper Engine appears on the desktop, without any setting.
-- Going back to any version installed before, from MedleyOS Updates, and a label for the older versions in the boot menu.
+- Going back to any version installed before, from MedleyOS Updates, and a label for the older versions in the boot menu. While an older version is running, an icon next to the clock offers the newer one.
 - Fewer services at startup, and none running for features that are not used.
 - The screen stays on while playing with a game controller.
 - Automatic checks in GitHub Actions for the scripts and the logic of the commands.

@@ -2,6 +2,7 @@
 do the messages of the commands that those programs show."""
 
 import ast
+import json
 import re
 import unittest
 
@@ -101,6 +102,12 @@ class TranslationsTest(unittest.TestCase):
                         self.assertNotIn(text, translated[text])
                     for argument in re.findall(r"%[\ds]", text):
                         self.assertIn(argument, translated[text][-1])
+
+    def test_name_of_the_widget_catalog(self):
+        # Plasma looks for plasma_applet_ID, whatever the folder is called.
+        folder = SRC / "plasmoid_medleyos_version"
+        name = json.loads((folder / "package/metadata.json").read_text(encoding="utf-8"))["KPlugin"]["Id"]
+        self.assertTrue((folder / f"po/es/plasma_applet_{name}.po").exists())
 
     def test_texts_of_the_notifications(self):
         for command, po in (

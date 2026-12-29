@@ -25,7 +25,7 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] System Settings > System shows "MedleyOS Updates", and opening it does not start any download.
 - [ ] With no update available, "Look for Updates" ends in "MedleyOS is up to date."
 - [ ] With an update available (for example, after `sudo bootc rollback` and a restart, or from an older ISO), a dialog offers "Update" and "Later". "Later" installs nothing, and the page keeps a message with an "Update" button.
-- [ ] "Update" asks for the password and shows a progress bar. Closing System Settings does not stop it: opening the page again shows it is still running.
+- [ ] "Update" asks for the password and shows a progress bar. During the update, changing to another page of System Settings is immediate. Coming back, or closing System Settings and opening the page again, shows it is still running, and at the end it offers to restart.
 - [ ] When it finishes, a dialog offers "Restart Now" and "Restart Later". After restarting, "Look for Updates" says the system is up to date.
 - [ ] Cancelling the password prompt installs nothing. Without a network connection, the page shows an error.
 - [ ] After an update, "Installed Versions" lists the version in use and the previous one, each with its build date. On a new installation there is only one, and a text says that there is no previous version yet.
@@ -34,6 +34,9 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] After two or more updates, the older versions are in the list too, as "Downloaded again if you choose it". Choosing one downloads it; after restarting, `rpm-ostree status` shows its digest and still the `latest` tag, and "Look for Updates" and "Update" go back to the newest version.
 - [ ] Without a connection, choosing one of those shows an error and changes nothing.
 - [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
+- [ ] Start the previous version from the boot menu (both versions must have this feature). An icon appears at the left of the clock. "Start the Newest One" needs no password and offers to restart; "Restart Later" removes the icon until the next login.
+- [ ] In the same situation, "Keep the One in Use" asks for the password and removes the icon. After a restart, the older version starts without choosing it, and there is no icon.
+- [ ] After "Use This Version" on the previous one and a restart, the icon appears. "Start the Newest One" asks for the password, and the newest one starts after the restart, without any icon.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 
 ## Boot time
@@ -68,7 +71,7 @@ Measure on the second boot of a version, because the first one does more work.
 - [ ] With two versions installed and after one normal restart, the older one has "(Previous version)" in the boot menu, or "(Versión anterior)" if the system is in Spanish, and the newest has no label. `journalctl -b -1 -u medleyos-boot-labels` shows no error.
 - [ ] Choose the older version in MedleyOS Updates and restart: it is now `ostree:0` and still has the label. Both entries start.
 - [ ] System Settings > About this System shows "MedleyOS" and the four-tile logo.
-- [ ] The application menu button in the panel shows the logo.
+- [ ] The application menu button in the panel shows the four-tile logo, not a hot dog, also for a user created before the update.
 
 ## Theme (with a newly created user, before changing anything)
 

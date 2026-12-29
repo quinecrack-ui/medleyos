@@ -402,6 +402,8 @@ sudo medleyos-update rollback sha256:...
 
 An old version lacks the security fixes that came later. "Look for Updates" takes you back to the newest one.
 
+While you use an older version and the newest one is on the disk, an icon at the left of the clock asks which of the two the computer should start.
+
 To stay on a specific build, switch to its tag. Available tags are listed on the package page on GitHub (Packages > medleyos):
 
 ```bash

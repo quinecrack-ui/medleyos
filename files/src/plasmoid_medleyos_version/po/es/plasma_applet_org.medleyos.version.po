@@ -1,0 +1,52 @@
+# Spanish translation of the panel icon that offers a newer MedleyOS version.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.medleyos.version\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Newer Version Installed"
+msgstr "Hay una versión más nueva instalada"
+
+msgid "You are using an older version of MedleyOS. Choose which one the computer starts."
+msgstr "Estás usando una versión anterior de MedleyOS. Elige cuál arranca el ordenador."
+
+msgid "Unknown date"
+msgstr "fecha desconocida"
+
+msgid "The version could not be changed. Try it from MedleyOS Updates, in System Settings."
+msgstr "No se pudo cambiar la versión. Inténtalo desde Actualizaciones de MedleyOS, en Preferencias del sistema."
+
+msgid "Restart to Use the Newest Version"
+msgstr "Reinicia para usar la versión más nueva"
+
+msgid "Which version should the computer start?"
+msgstr "¿Qué versión quieres que arranque el ordenador?"
+
+msgid "The computer will start the version of %1 from now on."
+msgstr "A partir de ahora, el ordenador arrancará la versión del %1."
+
+msgid "You are using the version of %1. A newer one, of %2, is also installed."
+msgstr "Estás usando la versión del %1. También está instalada una más nueva, del %2."
+
+msgid "Now the newest one starts by default."
+msgstr "Ahora arranca por defecto la más nueva."
+
+msgid "Now the one in use starts by default."
+msgstr "Ahora arranca por defecto la que estás usando."
+
+msgid "Start the Newest One"
+msgstr "Arrancar la más nueva"
+
+msgid "Keep the One in Use"
+msgstr "Dejar la que estoy usando"
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Restart Later"
+msgstr "Reiniciar más tarde"

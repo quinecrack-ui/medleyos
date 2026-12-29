@@ -18,6 +18,10 @@ Only the visible name changes. The documentation of BlueBuild's `os-release` mod
 
 Four rounded squares rotated 45 degrees, like four tiles: teal, blue, amber and white. It is a hand-written SVG in `files/system/usr/share/icons/hicolor/scalable/apps/medleyos-logo.svg`. It is used in the application menu, in System Settings > About this System (through `LOGO=medleyos-logo` in os-release) and in the boot splash.
 
+### The `start-here` icon is the MedleyOS logo (2026-12-29)
+
+The base image has Fedora's `generic-logos` package, whose `start-here` icon is a hot dog. The MedleyOS panel asks for `medleyos-logo`, but Fedora's themes set the menu button to `start-here`, and each user keeps the icon that was saved when their panel was created. `files/system/usr/share/icons/hicolor/scalable/apps/start-here.svg` replaces the hot dog with a copy of `medleyos-logo.svg`, so those panels show the logo after the update without changing any user's settings. If the logo changes, change both files. To undo it, delete `start-here.svg`.
+
 ### `PRETTY_NAME` is only "MedleyOS" (2026-12-28)
 
 It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
@@ -174,6 +178,7 @@ The maintainer asked for a "Look for Updates" button in the settings that offers
 - `medleyos-update` holds the logic and the System Settings page (`kcm_medleyos_updates`) is only a front end, as with the anti-cheat page. The build stage is now called `kcms` and compiles both (and, since phase 2, the assistant).
 - Looking for updates compares the digest of the installed image with the one in the registry (`skopeo inspect`). It downloads no image and needs no password. The tag points to an index, so both the digest of the index and those of the images in it count as "newest".
 - Installing uses `rpm-ostree upgrade` instead of `bootc upgrade`, because bootc refuses to work on systems where the user added packages with `rpm-ostree install`. It runs in its own systemd unit, so closing System Settings does not interrupt it.
+- For that to be true, two more things are needed (2026-12-29). Outside a terminal, the output of the unit goes to the system journal (`journalctl -u medleyos-update.service`) instead of to the page: rpm-ostree stops when nobody reads its output. And the page lets go of the command when it is closed, because `QProcess` otherwise waits up to 30 seconds for it with the window frozen. On opening, the page asks the unit and rpm-ostree whether something is in progress.
 - The page opens without using the network. It has its own name, "MedleyOS Updates", because Discover adds a page called "Software Update" to the same category.
 
 ### Going back to an earlier version from the page (2026-12-28)
@@ -189,6 +194,15 @@ The maintainer asked for the updates page to offer going back to a version insta
 - Choosing a version on the disk deletes none, so the version left behind stays in the list and the choice can be undone.
 - `/etc` belongs to each version on the disk, so settings changed after the update are not in the previous one. A downloaded version starts with the current `/etc` instead. The dialog says which applies before asking for the password.
 - After going back, the newest image is often the one that failed. The page then says that it is already on the computer, and the update notice stays silent until there is a different one.
+
+### An icon to return to the newer version (2026-12-29)
+
+The maintainer asked for a way to return to the newest version without opening the updates page. While the computer runs an older version and a newer one is on the disk, an icon at the left of the clock asks which of the two starts by default. It covers both ways of getting there: choosing the older version in the boot menu, which does not change the default, and "Use This Version" in the page, which does.
+
+- It is a Plasma widget and not an icon of the system tray, because the tray decides the order of its icons.
+- `medleyos-version-icon` adds the widget at login and removes it when it is not needed. The version in use only changes with a restart, so looking once is enough and nothing stays running. Leaving the widget in the panel was rejected: Plasma 6 does not hide the widgets of a panel, and a version of MedleyOS from before the widget existed would show an error in its place.
+- After "Keep the One in Use", the icon does not return until there is a different newer version, or until the newest one has been used again. The answer is in `~/.local/state/medleyos/version-to-keep`.
+- With an update waiting for a restart there is no icon: that is what the user has just asked for.
 
 ## Boot and background services
 

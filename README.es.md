@@ -402,6 +402,8 @@ sudo medleyos-update rollback sha256:...
 
 A una versión antigua le faltan las correcciones de seguridad posteriores. "Buscar actualizaciones" te devuelve a la más nueva.
 
+Mientras usas una versión antigua y la más nueva está en el disco, un icono a la izquierda de la hora te pregunta cuál de las dos debe arrancar el ordenador.
+
 Para quedarte en una compilación concreta, cambia a su etiqueta. Las etiquetas disponibles están en la página del paquete en GitHub (Packages > medleyos):
 
 ```bash
