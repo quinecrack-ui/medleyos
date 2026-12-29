@@ -29,6 +29,7 @@ class AntiCheatModule : public KQuickConfigModule
 
 public:
     AntiCheatModule(QObject *parent, const KPluginMetaData &data);
+    ~AntiCheatModule() override;
 
     QString nowState() const;
     QString nextState() const;
