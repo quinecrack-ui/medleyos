@@ -20,11 +20,13 @@ class UpdatesModule : public KQuickConfigModule
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     // Build date of the available update, in the user's format, or empty.
     Q_PROPERTY(QString date READ date NOTIFY stateChanged)
+    // Version number of the available update, such as "2.19", or empty.
+    Q_PROPERTY(QString number READ number NOTIFY stateChanged)
     // Whether the available update is a version the user went back from.
     Q_PROPERTY(bool kept READ kept NOTIFY stateChanged)
     // Versions installed until now. Each one is a map with the keys name, date
-    // (in the user's format, or empty), booted, next and download (it is no
-    // longer on the disk).
+    // (in the user's format, or empty), number (or empty), booted, next and
+    // download (it is no longer on the disk).
     Q_PROPERTY(QVariantList versions READ versions NOTIFY versionsChanged)
     // What is running: "", "checking", "installing" or "switching".
     Q_PROPERTY(QString task READ task NOTIFY taskChanged)
@@ -37,6 +39,7 @@ public:
 
     QString state() const;
     QString date() const;
+    QString number() const;
     bool kept() const;
     QVariantList versions() const;
     QString task() const;
@@ -65,7 +68,7 @@ Q_SIGNALS:
 private:
     void setTask(const QString &task);
     void setErrorText(const QString &text);
-    void setState(const QString &state, const QString &date, bool kept);
+    void setState(const QString &state, const QString &date, bool kept, const QString &number);
     // Runs `medleyos-update ACTION --machine` and stores what it prints. With
     // announce, says so if a restart is needed.
     void readState(const QString &action, bool announce = false);
@@ -74,6 +77,7 @@ private:
 
     QString m_state;
     QString m_date;
+    QString m_number;
     bool m_kept = false;
     QVariantList m_versions;
     QString m_task;

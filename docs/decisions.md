@@ -24,7 +24,18 @@ The base image has Fedora's `generic-logos` package, whose `start-here` icon is 
 
 ### `PRETTY_NAME` is only "MedleyOS" (2026-12-28)
 
-It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
+It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the title of the boot menu entries, so the menu showed all of it. The Fedora release is still in `VERSION_ID` and the desktop in `VARIANT`. OSTree adds `(ostree:0)`, `(ostree:1)` after the name to tell the installed versions apart. Each entry takes the name from its own version of the system, so after the update that brings this change the previous version keeps the long name until another update replaces it. Since 2026-12-29 it also has the version number. To undo it, change `PRETTY_NAME` in `recipes/common/system.yml`.
+
+### Version numbers (2026-12-29)
+
+The maintainer asked for version numbers and chose the rule. The first number is the phase in the [roadmap](roadmap.md) and the second one goes up with every update: v2.19, v2.20, and v3.0 when phase 3 is published. From phase 4 on, the first number goes up every ten updates: v4.9 is followed by v5.0. An update is any build of `main` that publishes at least one edition, including the daily ones.
+
+- `tools/next_version.py` calculates the number and `build.yml` runs it once for both editions. The published numbers are the `v*` tags of the repository, which the last job of the workflow creates. A build that publishes nothing uses up no number. If only one edition fails, the other skips that number, and running the failed job again gives it the same number.
+- To start a phase, change the number in `recipes/phase` in the same pull request. From phase 4 on, the file does not matter.
+- `set-version.sh` writes the number to `/usr/lib/os-release` as `MEDLEYOS_VERSION` and in `PRETTY_NAME`, so OSTree puts "MedleyOS v2.20" in the boot menu. The image also has the label `org.medleyos.version`, for reading the number of an update without downloading it. The image tags do not change.
+- Images from pull requests and other branches are called, for example, v2.20-test. They use up no number.
+- The images published before this have no number inside and cannot be changed without breaking their signature. `old-versions.json` gives them one by the time of their build, following the same rule: v1.0 to v1.14 until phase 2 was merged on 2026-12-24, and v2.0 from then on. The page and the boot menu use that list. It does not grow any more.
+- The tag of the ISO releases keeps its name (`iso-DATE-RUN`), because the list of changes depends on it. Only their title has the number.
 
 ### The boot menu marks the older versions (2026-12-28)
 

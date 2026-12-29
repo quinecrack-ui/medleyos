@@ -60,6 +60,12 @@ msgstr "Las actualizaciones incluyen correcciones de seguridad, así que búscal
 msgid "Update Available"
 msgstr "Actualización disponible"
 
+msgid "There is an update: MedleyOS v%1."
+msgstr "Hay una actualización: MedleyOS v%1."
+
+msgid "There is a new version, MedleyOS v%1, built on %2. Do you want to install it?"
+msgstr "Hay una versión nueva, MedleyOS v%1, creada el %2. ¿Quieres instalarla?"
+
 msgid "There is a new version of MedleyOS, built on %1. Do you want to install it?"
 msgstr "Hay una versión nueva de MedleyOS, creada el %1. ¿Quieres instalarla?"
 

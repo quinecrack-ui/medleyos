@@ -69,6 +69,11 @@ modules:
       LOGO: medleyos-logo
       DEFAULT_HOSTNAME: medleyos
 
+  # Adds the version number to PRETTY_NAME: "MedleyOS v2.19".
+  - type: script
+    scripts:
+      - set-version.sh
+
   # Makes the MedleyOS theme the default for new users.
   - type: script
     scripts:
