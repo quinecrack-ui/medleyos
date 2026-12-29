@@ -415,9 +415,9 @@ Bottles runs in a Flatpak without access to the user's files. The launcher gives
 
 By what it does. The launcher compares the shortcuts of the Start menu and the desktop of the bottle, and the list of installed programs in its registry, before and after running a file. New shortcuts mean that something was installed, and each one becomes a menu entry that opens the installed program. The format of the file (Inno Setup, NSIS, WiX and others are recognized) was not enough: many installers have no known mark, and some portable programs are packed with NSIS. So a mistake about the format cannot leave a program without its entry. An installer that leaves no shortcut leaves nothing in the menu either.
 
-The window of the installer is shown, because that is where the user accepts the license and chooses. An `.msi` is installed with only a progress window and then opens.
+The window of the installer is shown, because that is where the user accepts the license and chooses. An `.msi` is installed with only a progress window and then opens. The launcher runs `msiexec` itself, because `bottles-cli` does not install this kind of file.
 
-To uninstall, the launcher runs the uninstaller that the program registered, without its window when the format allows it, and checks that the program is gone before removing the entry. If there is none, only the entries are removed, and the files go when the bottle is deleted.
+To uninstall, the launcher runs the uninstaller that the program registered, without its window when the format allows it, and checks that the program is gone before removing the entry. If there is none, only the entries are removed, and the files go when the bottle is deleted. The bottle is not deleted while Bottles or a Windows program is open.
 
 ### `.deb` and `.rpm` in one container each (2026-12-29)
 
@@ -429,11 +429,15 @@ The menu entries are written by the launcher. `distrobox-export` copies every ic
 
 The first `.apk` file downloads Android without Google Apps, because with them Google asks to register each device, and most `.apk` files do not need them. The version can be changed later in System Settings, and apps are kept.
 
+Google Apps have a switch in System Settings > Android Apps, which can be used in both directions. Waydroid does not add or remove Google Apps: it downloads another whole Android and keeps the folder with the user's apps and data. So the switch asks first, with "Turn On Anyway" or "Turn Off Anyway", and says what happens: a download of more than 1 GB, open apps closed, apps and data kept, and apps that need Google Apps not working without them.
+
+`medleyos-android setup` adds three things to `waydroid init`. If the download fails, it puts the previous version back in the configuration, because Waydroid writes the new one before downloading. "Download Again" really downloads, because Waydroid skips a version that is not newer. And it ends the user's Android session, because Waydroid can leave it behind when its service stops, and then no app opens until the next login.
+
 `medleyos-android setup` needs root. Asking for a password in the middle of opening a file breaks "without questions", so there is a separate program, `medleyos-android-first-setup`, that the user in front of the computer can run without it. It accepts no options, downloads only from Waydroid's official server, and does nothing if Android is already set up. The most that another program could do with it is to download Android.
 
 ### `.rpm` on the system only from the right click menu (2026-12-29)
 
-A package added with `rpm-ostree install` needs a restart, makes each update rebuild the system on this computer, blocks updates if it conflicts with the image, and with a kernel module makes Easy Anti-Cheat reject the computer. That is not something for a double click. The right click menu warns of the three things, more clearly if the package has a kernel module, and rpm-ostree asks for the password. `medleyos-update` keeps working with added packages because it uses `rpm-ostree upgrade`; `bootc upgrade` refuses.
+A package added with `rpm-ostree install` needs a restart, makes each update rebuild the system on this computer, blocks updates if it conflicts with the image, and with a kernel module makes Easy Anti-Cheat reject the computer. That is not something for a double click. The right click menu warns of the three things, more clearly if the package has a kernel module, and the launcher asks for the password with `pkexec`. rpm-ostree can ask by itself, but its service closes after a minute of waiting, and then the installation fails. `medleyos-update` keeps working with added packages because it uses `rpm-ostree upgrade`; `bootc upgrade` refuses.
 
 ### Risks accepted when opening files from the internet (2026-12-29)
 

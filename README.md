@@ -320,6 +320,8 @@ Each Android app appears in the application menu and opens in its own window. To
 
 Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. To install them, open System Settings > Android Apps and turn on "Apps for 64-bit ARM processors". It downloads [Teto](https://github.com/denialwm/teto), an open source translator. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, turn it off. Apps and data are kept. In a terminal, `sudo medleyos-android arm on` and `arm off` do the same.
 
+To get the Play Store, or to remove it, use the "Google Apps" switch in System Settings > Android Apps. Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but apps that need Google Apps stop working if you turn them off.
+
 With Google Apps, the Play Store asks you to register the device with your Google account the first time. The [Waydroid documentation](https://docs.waydro.id/faq/google-play-certification) explains how.
 
 ### WinBoat
