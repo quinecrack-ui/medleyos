@@ -7,3 +7,6 @@ disable waydroid-container.service
 disable rpm-ostreed-automatic.timer
 # Marks the older versions of the system in the boot menu.
 enable medleyos-boot-labels.service
+# Remote access is off until the user turns it on (medleyos-remote).
+disable sshd.service
+disable tailscaled.service

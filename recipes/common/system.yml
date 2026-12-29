@@ -51,6 +51,11 @@ modules:
         - fuse-libs
         # Used by medleyos-windows to restart into Windows.
         - efibootmgr
+        # For medleyos-remote. Off until the user turns on remote access.
+        - tailscale
+        - krdp
+        - openssh-server
+        - kdialog
         # Text to speech for apps such as Firefox (configure-services.sh).
         - speech-dispatcher
         # What wallpaper-engine-kde-plugin needs at run time.

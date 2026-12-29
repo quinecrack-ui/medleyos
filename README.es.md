@@ -425,6 +425,24 @@ sudo bootc switch --enforce-container-sigpolicy ghcr.io/quinecrack-ui/medleyos:l
 systemctl reboot
 ```
 
+## Usar el ordenador desde otro
+
+`medleyos-remote` permite usar este ordenador desde cualquier sitio, por ejemplo desde un portátil durante un viaje. En una instalación nueva está apagado. Prepáralo delante del ordenador, y pruébalo, antes de necesitarlo:
+
+1. Ejecuta `sudo medleyos-remote on`. La primera vez muestra un enlace: ábrelo e inicia sesión en [Tailscale](https://tailscale.com), o crea una cuenta, que es gratuita para uso personal. Al final muestra la dirección del ordenador.
+2. En el otro ordenador, instala Tailscale e inicia sesión con la misma cuenta.
+3. Conéctate a esa dirección con un cliente de escritorio remoto (RDP), con el nombre y la contraseña de tu cuenta de MedleyOS. La pantalla aparece bloqueada y se desbloquea con la misma contraseña.
+
+Tailscale es una red privada entre tus propios dispositivos. El escritorio remoto y SSH no responden en ninguna otra red, ni siquiera en la de casa, y no hay que abrir nada en el router. Quien entre en tu cuenta de Tailscale puede probar contraseñas, así que activa la verificación en dos pasos en la cuenta que uses y pon una buena contraseña.
+
+Mientras está activado, el ordenador inicia sesión solo al arrancar, porque el escritorio remoto únicamente funciona dentro de una sesión, y después bloquea la pantalla. No se suspende. No lo apagues ni lo reinicies en Windows desde lejos: solo alguien que esté delante podría recuperarlo. Reiniciar no es problema; espera unos minutos y vuelve a conectarte.
+
+Si la imagen se congela, algo que puede pasarle a KRdp con algunos clientes, ejecuta `medleyos-remote repair` por SSH (`ssh USUARIO@DIRECCIÓN`) y vuelve a conectarte.
+
+**Las versiones nuevas se prueban antes.** Después de una actualización, MedleyOS pregunta si todo funciona. Si nadie responde en 20 minutos, el ordenador se reinicia con la versión que tenía. También vuelve atrás si se apaga y se enciende antes de la respuesta. Se puede responder por SSH con `medleyos-remote keep`. Lo que no puede resolver solo es un ordenador que se cuelga al arrancar: hace falta alguien, o un enchufe inteligente, que corte la corriente y la devuelva, y el ajuste del firmware que enciende el equipo cuando vuelve la luz ("Restore on AC Power Loss" o parecido). Necesita una partición `/boot` en la que GRUB pueda escribir, como la ext4 que crea el instalador.
+
+`medleyos-remote status` muestra la dirección, y `sudo medleyos-remote off` lo deshace todo.
+
 ## Juegos con antitrampas
 
 Desde el 2 de diciembre de 2026, Easy Anti-Cheat tiene versión para Linux (EAC Linux v2), y Fortnite funciona en Linux en beta con el Epic Games Launcher y Proton. EAC Linux v2 no usa un módulo del kernel; a cambio, exige un arranque verificable. Según el [anuncio de Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2):
