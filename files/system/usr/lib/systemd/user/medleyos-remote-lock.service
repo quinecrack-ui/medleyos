@@ -1,0 +1,12 @@
+# With remote access on, the computer signs in by itself. This locks the screen
+# at once, so that nobody in front of it can use the session.
+[Unit]
+Description=Lock the screen after the automatic login
+After=plasma-core.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock
+
+[Install]
+WantedBy=plasma-workspace.target

@@ -16,6 +16,12 @@ for unit in docker.socket docker.service; do
     fi
 done
 
+# Remote access ships turned off; medleyos-remote turns it on.
+for unit in sshd.service tailscaled.service; do
+    systemctl disable "$unit"
+done
+systemctl cat --global app-org.kde.krdpserver.service >/dev/null
+
 # Once a day, each user session looks for a system update and shows a
 # notification if there is one. It downloads and installs nothing.
 systemctl --global enable medleyos-update-notify.timer
@@ -48,8 +54,10 @@ python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
-for program in busctl docker efibootmgr gpasswd kwriteconfig6 notify-send \
-    pkexec plasma-apply-colorscheme skopeo systemsettings waydroid xfreerdp; do
+for program in busctl docker efibootmgr firewall-cmd gpasswd grub2-editenv \
+    kdialog krdpserver kwriteconfig6 nft notify-send openssl pkexec \
+    plasma-apply-colorscheme skopeo sshd systemsettings tailscale waydroid \
+    xfreerdp; do
     if ! command -v "$program" >/dev/null; then
         echo "$program is not in the image" >&2
         missing=1

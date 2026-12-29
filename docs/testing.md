@@ -193,6 +193,18 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 - [ ] Choose a wallpaper with the type "Wallpaper Engine for Kde" too, and then another one in Wallpaper Engine: the type goes back to "Image". Scene wallpapers can stay black in a virtual machine.
 - [ ] `medleyos-wallpaper-engine disable` leaves `ui/dist/index.html` without the `medleyos-selection.js` line, and the desktop no longer changes.
 
+### Remote access
+
+In a virtual machine use `medleyos-remote on` with a real Tailscale account, or try it on a computer you can reach.
+
+- [ ] In a new installation, `medleyos-remote status` says it is off, and `systemctl is-enabled sshd tailscaled` prints `disabled` twice.
+- [ ] `sudo medleyos-remote on` prints a link the first time and the address at the end. From another device in the same Tailscale account, the remote desktop and SSH work. From the home network address, neither answers.
+- [ ] After a restart, without touching the computer, the remote desktop connects and shows the lock screen; the password unlocks it.
+- [ ] After an update, a window asks whether the new version works. "Keep This Version" closes it, and the next restart stays in the new version.
+- [ ] After another update, without answering, the computer restarts after 20 minutes into the version it had.
+- [ ] After another update, cutting the power while it starts brings back the version it had.
+- [ ] `sudo medleyos-remote off` brings back the login screen, sleep and the disabled services.
+
 ## Phase 2 on a real computer
 
 These need specific hardware or programs. Do them after the virtual machine.

@@ -315,6 +315,26 @@ Phase 1 left system updates to the user, and nothing told them there was one. `m
 
 MedleyOS publishes an image almost every day, so a notice for each new image would be a notice every day. There is at most one every three days. It is a user unit and not a system one because the notification belongs to a desktop session.
 
+## Remote access
+
+### Remote access is one command, and off (2026-12-29)
+
+`medleyos-remote` turns on what is needed to use the computer from another one: Tailscale, KRdp (Plasma's remote desktop), SSH, automatic login and no sleep. The packages are in the image with their services off.
+
+- Tailscale instead of an open port: the computer is never reachable from the internet, and the router needs no changes. `medleyos-remote-firewall.service` drops ports 22 and 3389 on every other network with its own nftables table, because the default zone of Fedora's desktop allows SSH and every port above 1024.
+- KRdp checks the password of the account (`SystemUserEnabled`) instead of one saved in KWallet: with automatic login the wallet stays closed, and KRdp could not read it.
+- KRdp shares the desktop of the session. Its exclusive mode has open bugs when a client connects again ([527191](https://bugs.kde.org/show_bug.cgi?id=527191), [527499](https://bugs.kde.org/show_bug.cgi?id=527499)).
+- KRdp's picture can freeze with clients on macOS ([520260](https://bugs.kde.org/show_bug.cgi?id=520260)). SSH stays available for that, and `medleyos-remote repair` restarts it.
+- The screen locks right after the automatic login, so the computer is not open to whoever is in front of it.
+
+To undo it, remove the command, its units, `medleyos-trial-boot`, the packages under "For medleyos-remote" in `recipes/common/system.yml` and their lines in `configure-services.sh`.
+
+### With remote access, a new version has to be confirmed (2026-12-29)
+
+Nobody is there to choose the previous version in the boot menu, so `medleyos-trial-boot` starts a new version only once. During shutdown it writes `trial=new` and the position of the version in use to `/boot/grub2/medleyos.env`. A step in `/boot/grub2/custom.cfg`, which GRUB reads by itself, changes that to `started` before it starts the new version, and with `started` it starts the old one. So any restart before the user confirms goes back, whatever failed. If there is no answer in 20 minutes the computer restarts alone.
+
+`greenboot` does something similar, but it decides with scripts whether a start was good. Here what matters is that the user can get in, and only the user knows. GRUB cannot write to Btrfs, so the command refuses to do this if `/boot` is on it. To undo it, remove `medleyos-trial-boot` and the `medleyos-trial-*` units.
+
 ## Anti-cheat
 
 ### Easy Anti-Cheat Linux v2 requirements out of the box (2026-12-19)

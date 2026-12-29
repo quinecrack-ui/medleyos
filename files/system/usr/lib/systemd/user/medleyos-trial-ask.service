@@ -1,0 +1,13 @@
+# With remote access on, asks whether the version being tried works. Without a
+# trial it ends at once.
+[Unit]
+Description=Ask whether the new version of MedleyOS works
+After=plasma-workspace.target
+ConditionPathExists=/run/medleyos-trial
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/medleyos-trial-boot ask
+
+[Install]
+WantedBy=plasma-workspace.target

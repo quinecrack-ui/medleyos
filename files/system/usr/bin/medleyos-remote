@@ -1,0 +1,236 @@
+#!/usr/bin/python3
+"""Lets you use this computer from another one, over the internet.
+
+Usage: medleyos-remote status
+       sudo medleyos-remote on
+       sudo medleyos-remote off
+       medleyos-remote repair
+       medleyos-remote keep
+
+  status  Say whether remote access is on, and the address to connect to.
+  on      Turn on remote access for the user who runs sudo. The first time it
+          prints a link to sign in to Tailscale.
+  off     Turn it off and undo every change that "on" made.
+  repair  Restart the remote desktop, for example if its picture freezes. Use
+          it through SSH. If nobody is signed in, it restarts the login too.
+  keep    Keep the new version that is being tried (see below).
+
+Remote access is off in a new installation. "on" does this:
+  - Connects the computer to your private Tailscale network. Only the devices
+    signed in to your Tailscale account can reach it. The remote desktop
+    (port 3389) and SSH (port 22) do not answer on any other network.
+  - Starts Plasma's remote desktop (KRdp) and SSH. Both ask for the user name
+    and password of your account.
+  - Signs you in by itself when the computer starts, because the remote
+    desktop only works inside a session. The screen locks at once.
+  - Stops the computer from sleeping.
+  - Tries each new version of MedleyOS once. If you do not say in 20 minutes
+    that it works, the computer restarts into the version it had. See
+    /usr/libexec/medleyos-trial-boot.
+"""
+
+import json
+import os
+import pwd
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE = Path("/var/lib/medleyos/remote.json")
+AUTOLOGIN = Path("/etc/plasmalogin.conf.d/zz-medleyos-remote.conf")
+TRIAL = "/usr/libexec/medleyos-trial-boot"
+KEEP = Path("/run/medleyos-trial/keep")
+ZONE = "medleyos-remote"
+DESKTOP = "app-org.kde.krdpserver.service"
+LOCK = "medleyos-remote-lock.service"
+ASK = "medleyos-trial-ask.service"
+FIREWALL = "medleyos-remote-firewall.service"
+TRIAL_UNITS = ["medleyos-trial-arm.service", "medleyos-trial-check.service"]
+SLEEP = ["sleep.target", "suspend.target", "hibernate.target", "hybrid-sleep.target",
+         "suspend-then-hibernate.target"]
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def run(*command, check=True):
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if check and result.returncode != 0:
+        fail(f"This command failed: {' '.join(command)}\n{result.stderr.strip()}")
+    return result
+
+
+def as_user(name, *command, check=True):
+    """Runs a command in the session of the user, with its D-Bus."""
+    uid = pwd.getpwnam(name).pw_uid
+    return run("runuser", "-u", name, "--", "env", f"XDG_RUNTIME_DIR=/run/user/{uid}",
+               f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus", *command, check=check)
+
+
+def enabled(unit):
+    return run("systemctl", "is-enabled", unit, check=False).stdout.strip() == "enabled"
+
+
+def read_state():
+    try:
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def caller():
+    name = os.environ.get("SUDO_USER", "")
+    if not name or name == "root":
+        fail("Run it with sudo from your own account, not as root.")
+    if not Path(f"/run/user/{pwd.getpwnam(name).pw_uid}/bus").exists():
+        fail("Sign in to the desktop with this account first.")
+    return name
+
+
+def make_certificate(user):
+    """KRdp does not start without a certificate. System Settings makes one when
+    its page opens, with the same names. It lasts ten years."""
+    folder = Path(pwd.getpwnam(user).pw_dir) / ".local/share/krdpserver"
+    certificate, key = folder / "krdp.crt", folder / "krdp.key"
+    if not (certificate.exists() and key.exists()):
+        as_user(user, "mkdir", "-p", "-m", "700", str(folder))
+        as_user(user, "openssl", "req", "-x509", "-nodes", "-newkey", "rsa:3072", "-days", "3650",
+                "-subj", "/CN=MedleyOS", "-keyout", str(key), "-out", str(certificate))
+    for name, path in (("Certificate", certificate), ("CertificateKey", key)):
+        as_user(user, "kwriteconfig6", "--file", "krdpserverrc", "--group", "General",
+                "--key", name, str(path))
+
+
+def turn_on():
+    user = caller()
+    state = read_state()
+    if state and state["user"] != user:
+        fail(f"Remote access is already on for {state['user']}. Turn it off first.")
+    if not state:
+        state = {"user": user,
+                 "enabled": [u for u in ("tailscaled.service", "sshd.service") if enabled(u)]}
+        STATE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(state), encoding="utf-8")
+
+    # First of all, close the ports on the other networks.
+    run("systemctl", "enable", "--now", FIREWALL)
+    if ZONE not in run("firewall-cmd", "--permanent", "--get-zones").stdout.split():
+        run("firewall-cmd", "--permanent", f"--new-zone={ZONE}")
+    for option in ("--add-service=ssh", "--add-port=3389/tcp", "--change-interface=tailscale0"):
+        run("firewall-cmd", "--permanent", f"--zone={ZONE}", option)
+    run("firewall-cmd", "--reload")
+
+    run("systemctl", "enable", "--now", "tailscaled.service")
+    print("Connecting to Tailscale. If a link appears, open it and sign in.", flush=True)
+    if subprocess.run(["tailscale", "up"], check=False).returncode != 0:
+        fail("Could not connect to Tailscale. Run the same command again.")
+
+    run("systemctl", "enable", "--now", "sshd.service")
+    run("systemctl", "mask", *SLEEP)
+    AUTOLOGIN.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    AUTOLOGIN.write_text(f"[Autologin]\nUser={user}\nSession=plasma\nRelogin=false\n",
+                         encoding="utf-8")
+
+    as_user(user, "kwriteconfig6", "--file", "krdpserverrc", "--group", "General",
+            "--key", "SystemUserEnabled", "--type", "bool", "true")
+    make_certificate(user)
+    # What System Settings does, so that nobody has to accept each connection.
+    as_user(user, "busctl", "--user", "call", "org.freedesktop.impl.portal.PermissionStore",
+            "/org/freedesktop/impl/portal/PermissionStore",
+            "org.freedesktop.impl.portal.PermissionStore", "SetPermission", "sbssas",
+            "kde-authorized", "true", "remote-desktop", "org.kde.krdpserver", "1", "yes")
+    as_user(user, "systemctl", "--user", "enable", DESKTOP, LOCK, ASK)
+    as_user(user, "systemctl", "--user", "restart", DESKTOP)
+    time.sleep(3)
+    if as_user(user, "systemctl", "--user", "is-active", DESKTOP, check=False).returncode != 0:
+        fail(f"The remote desktop does not start. See: journalctl --user -u {DESKTOP}")
+
+    trial = run(TRIAL, "setup", check=False)
+    if trial.returncode == 0:
+        run("systemctl", "enable", *TRIAL_UNITS)
+        run("systemctl", "start", *TRIAL_UNITS)
+    else:
+        print(f"New versions will not be tried first: {trial.stdout.strip()}")
+    print("Remote access is on.\n")
+    show_status()
+
+
+def turn_off():
+    if os.geteuid() != 0:
+        fail("Run it with sudo.")
+    state = read_state()
+    if not state:
+        fail("Remote access is already off.")
+    user = state["user"]
+    AUTOLOGIN.unlink(missing_ok=True)
+    run("systemctl", "unmask", *SLEEP)
+    as_user(user, "systemctl", "--user", "disable", "--now", DESKTOP, LOCK, ASK, check=False)
+    as_user(user, "kwriteconfig6", "--file", "krdpserverrc", "--group", "General",
+            "--key", "SystemUserEnabled", "--type", "bool", "false", check=False)
+    # Before stopping the unit, which would prepare another trial.
+    run(TRIAL, "remove", check=False)
+    run("systemctl", "disable", "--now", *TRIAL_UNITS, check=False)
+    for unit in ("sshd.service", "tailscaled.service"):
+        if unit not in state["enabled"]:
+            run("systemctl", "disable", "--now", unit)
+    run("firewall-cmd", "--permanent", f"--delete-zone={ZONE}", check=False)
+    run("firewall-cmd", "--reload", check=False)
+    run("systemctl", "disable", "--now", FIREWALL)
+    STATE.unlink()
+    print("Remote access is off. This computer is still in the list of your Tailscale "
+          "account: https://login.tailscale.com/admin/machines")
+
+
+def show_status():
+    state = read_state()
+    if not state:
+        print("Remote access is off.")
+        return
+    lines = run("tailscale", "ip", "-4", check=False).stdout.split()
+    address = lines[0] if lines else ""
+    if not address:
+        print("Remote access is on, but Tailscale is not connected.")
+        return
+    print(f"Address: {address}\nUser:    {state['user']}\n"
+          f"SSH:     ssh {state['user']}@{address}")
+
+
+def repair():
+    state = read_state()
+    if not state:
+        fail("Remote access is off.")
+    if os.getuid() != pwd.getpwnam(state["user"]).pw_uid:
+        fail(f"Run it as {state['user']}, without sudo.")
+    session = run("systemctl", "--user", "is-active", "plasma-workspace.target", check=False)
+    if session.stdout.strip() == "active":
+        run("systemctl", "--user", "restart", DESKTOP)
+        print("Done. Connect again.")
+        return
+    print("Nobody is signed in to the desktop. Restarting the login.", flush=True)
+    os.execvp("sudo", ["sudo", "systemctl", "restart", "display-manager.service"])
+
+
+def keep():
+    try:
+        KEEP.touch()
+    except OSError:
+        fail("No new version is being tried.")
+    print("Done. This version stays.")
+
+
+def main():
+    commands = {"status": show_status, "on": turn_on, "off": turn_off, "repair": repair,
+                "keep": keep}
+    if sys.argv[1:] in ([], ["-h"], ["--help"]):
+        print(__doc__)
+    elif len(sys.argv) == 2 and sys.argv[1] in commands:
+        commands[sys.argv[1]]()
+    else:
+        fail("Usage: medleyos-remote status|on|off|repair|keep")
+
+
+if __name__ == "__main__":
+    main()
