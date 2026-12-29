@@ -182,24 +182,26 @@ def menu():
     dolphin("portable.exe"); f=[w for w in words() if "portable.exe" in w[0]]
     if f: click(f[0][1], f[0][2]-45, button="right"); time.sleep(1); click_word("With", 0); shot("menu-exe", 1); key("esc"); key("esc")
 def nsis():
-    stamp("installer"); double("installer.exe"); wait_window("Ejemplo NSIS", 600); key("ret"); time.sleep(15); lst()
+    for f, w in (("portable.exe", "PORTABLE"), ("installer.exe", "Ejemplo NSIS")):
+        stamp(f); double(f)
+        for n in range(4):
+            if wait_window(w, 200): break
+            user("ps -eo pid,etimes,stat,wchan:20,args | grep -iE 'wine|bottles|medleyos-open|flatpak|exe' | cut -c1-200; tail -n 60 ~/.local/state/medleyos/open.log | grep -v lsteam; du -sh ~/.var/app/com.usebottles.bottles")
+        shot("w-"+f[:4], 1)
+        if f == "portable.exe": close_window(w); time.sleep(10)
+    key("ret"); time.sleep(20); lst()
     user("systemd-run --user --collect -p KillMode=process gio launch ~/.local/share/applications/medleyos-windows-ejemplo-nsis*.desktop; sleep 1", quiet=True); wait_window("INSTALLED", 90); shot("installed", 1); close_window("INSTALLED"); time.sleep(8); log(8)
 def active(unit, u=""): return (user if u else sh)("systemctl %s is-active %s" % (u, unit), quiet=True).strip().startswith("activ")
 def layer():
     stamp("rpm on the system"); user("systemd-run --user --collect --unit=lay medleyos-open system /home/t/Downloads/layer.rpm; sleep 5", quiet=True)
     click(762, 484); time.sleep(6); click(640, 402); key("t"); time.sleep(1); shot("typed", 1); key("ret")
     for _ in range(150):
-        time.sleep(5); windows("x")
+        time.sleep(5); windows("x"); sh("rpm-ostree status --json | grep capa", quiet=True)
         if not active("lay", "--user"): break
     stamp("rpm ended"); log(12); shot("layered", 1)
     sh("journalctl -u rpm-ostreed --no-pager -o short-monotonic | grep -v 'syncfs\\|status' | tail -60; journalctl --list-boots | tail -3")
     sh("T=$(journalctl -u rpm-ostreed --no-pager -o short-unix | grep -m1 -E 'Stopping|exited|Deactiv' | cut -d. -f1); journalctl --no-pager --since @$((T-12)) --until @$((T+3)) | grep -v 'syncfs' | tail -60")
     sh("rpm-ostree status; free -m; cat /etc/rpm-ostreed.conf; systemctl cat rpm-ostreed")
     user("medleyos-open list --machine; medleyos-update status --machine; timeout 100 medleyos-update check --machine")
-    stamp("medleyos-update install with a layered package"); sh("systemd-run --unit=upd medleyos-update install; true")
-    for _ in range(100):
-        time.sleep(10); windows("x")
-        if not active("upd"): break
-    sh("journalctl -u upd -u medleyos-update -u rpm-ostreed --no-pager | grep -v syncfs | tail -30; rpm-ostree status; medleyos-update status --machine")
 for f in ((droid,) if os.environ.get("GROUP") == "android" else (nsis, layer)): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied' | tail; journalctl --user -M t@ -b --no-pager | grep -i medleyos-open | tail -20; df -h /var")
