@@ -256,7 +256,7 @@ diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 
 ## Abrir archivos de Windows, Android y Linux
 
-Un doble clic en uno de estos archivos lo abre, sin menús ni preguntas:
+Un doble clic en uno de estos archivos, o abrirlo desde las descargas del navegador, lo abre sin menús ni preguntas:
 
 | Archivo | Qué pasa |
 | --- | --- |
@@ -271,12 +271,15 @@ El primer archivo de cada tipo tarda varios minutos, porque hay que descargar y 
 
 Si un `.exe` es un instalador, usa su ventana como en Windows. Cuando termina, el programa está en el menú de aplicaciones, y esa entrada abre el programa y no otra vez el instalador. Un programa portable se ejecuta y no deja nada en el menú.
 
+El menú de aplicaciones tiene una sección para lo que instalas de cada sistema: Linux, Windows y Android. Las aplicaciones de Linux están también en la sección de su tema, como Internet u Oficina.
+
 Si un archivo no puede funcionar en este ordenador, una notificación dice por qué. Cuando un programa de Windows falla con Wine y WinBoat está preparado, la notificación ofrece abrirlo ahí. Solo hay una pregunta: cuando el nombre de un programa se hace pasar por un documento, como `factura.pdf.exe`.
 
 Para desinstalar, haz clic derecho en la aplicación en el menú de aplicaciones > Desinstalar, o abre Preferencias del sistema > Aplicaciones instaladas. Esa página también borra la botella o los contenedores cuando ninguna aplicación los usa. Las aplicaciones Flatpak solo tienen el botón en esa página y en Discover.
 
 Con el clic derecho en el archivo:
 
+- Abrir con > Otra aplicación, para elegir la aplicación de cualquier tipo de archivo. "Abrir" la usa esta vez, y "Seleccionar como predeterminada y abrir" también a partir de entonces, incluidas las descargas del navegador.
 - Abrir con > WinBoat, para los programas de Windows que Wine no abre, o Abrir con > Bottles, para elegir otra botella.
 - Instalar en el sistema, solo para archivos `.rpm`. El paquete pasa a formar parte del sistema en vez de un contenedor. Hay que reiniciar, las actualizaciones tardan más y pueden bloquearse si choca con una versión nueva de MedleyOS, y si trae un módulo del kernel Easy Anti-Cheat deja de funcionar. Con un paquete añadido así, actualiza desde Preferencias del sistema o con `medleyos-update`: `bootc upgrade` no funciona.
 

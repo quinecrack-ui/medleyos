@@ -254,7 +254,7 @@ diff ~/efi-before.txt ~/efi-after.txt && echo "EFI partition unchanged"
 
 ## Opening Windows, Android and Linux files
 
-A double click on one of these files opens it, without menus or questions:
+A double click on one of these files, or opening it from the downloads of the browser, opens it without menus or questions:
 
 | File | What happens |
 | --- | --- |
@@ -269,12 +269,15 @@ The first file of each kind takes several minutes, because the bottle, Android o
 
 If an `.exe` is an installer, use its window as in Windows. When it finishes, the program is in the application menu, and that entry opens the program and not the installer again. A portable program just runs and leaves nothing in the menu.
 
+The application menu has a section for what you install from each system: Linux, Windows and Android. Linux apps are also in the section of their topic, such as Internet or Office.
+
 If a file cannot work on this computer, a notification says why. When a Windows program fails with Wine and WinBoat is ready, the notification offers to open it there. There is only one question: when the name of a program pretends to be a document, such as `invoice.pdf.exe`.
 
 To uninstall, right click on the app in the application menu > Uninstall, or open System Settings > Installed Apps. That page also deletes the bottle or the containers when no app uses them. Flatpak apps have the button only in that page and in Discover.
 
 With a right click on the file:
 
+- Open With > Other Application, to choose the app for any kind of file. "Open" uses it this time, and "Set as Default and Open" from then on, also for the downloads of the browser.
 - Open With > WinBoat, for Windows programs that Wine cannot run, or Open With > Bottles, to choose another bottle.
 - Install on the System, only for `.rpm` files. The package becomes part of the system instead of a container. It needs a restart, makes updates slower, can block them if it conflicts with a newer version of MedleyOS, and if it has a kernel module Easy Anti-Cheat stops working. With a package added this way, update with System Settings or `medleyos-update`: `bootc upgrade` does not work.
 

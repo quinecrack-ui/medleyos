@@ -1,0 +1,30 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+"http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Sections of the application menu for what the user installs from each
+     system. medleyos-open gives the first two categories to its entries, and
+     Waydroid the third one. It replaces the section "Waydroid", which
+     files/scripts/set-menu-sections.sh removes from the image. -->
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>MedleyOS Linux</Name>
+    <Directory>medleyos-linux.directory</Directory>
+    <Include>
+      <Category>X-MedleyOS-Linux</Category>
+    </Include>
+  </Menu>
+  <Menu>
+    <Name>MedleyOS Windows</Name>
+    <Directory>medleyos-windows.directory</Directory>
+    <Include>
+      <Category>X-MedleyOS-Windows</Category>
+    </Include>
+  </Menu>
+  <Menu>
+    <Name>MedleyOS Android</Name>
+    <Directory>medleyos-android.directory</Directory>
+    <Include>
+      <Category>X-WayDroid-App</Category>
+    </Include>
+  </Menu>
+</Menu>

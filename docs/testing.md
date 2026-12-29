@@ -271,7 +271,14 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] `.flatpakref` from Flathub: it is installed and opens, without a password.
 - [ ] A file cut in half, and a text file renamed to `.exe`: a notification says that it is damaged.
 - [ ] A program renamed to `invoice.pdf.exe`: a window asks before running it. Cancel does not run it.
-- [ ] From Firefox, "Open file" in the list of downloads does the same as Dolphin.
+- [ ] From Firefox, "Open file" in the list of downloads does the same as Dolphin, without a window to choose the app. Also with a file that several apps can open, such as an image.
+- [ ] A `.deb` with thousands of files, such as VSCodium, opens after installing it, and its icon is in the application menu.
+- [ ] While a `.deb` or `.rpm` is installed, the notification shows a percentage.
+
+### Application menu
+
+- [ ] The sections Linux, Windows and Android have what was installed from files, and "Lost & Found" and "Waydroid" are gone.
+- [ ] After updating from v3.0, the programs installed before are in those sections too, after logging in.
 
 ### Uninstalling
 
@@ -281,6 +288,7 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Right click on a file
 
+- [ ] "Open With" > "Other Application": a click selects an app and does not open it. "Open" opens it once: the next double click uses the previous default. "Set as Default and Open" changes the default, also for Firefox.
 - [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat set up, a notification says so.
 - [ ] On an `.rpm`, "Install on the System" warns of the restart, of the updates and of kernel modules. Cancel changes nothing.
 - [ ] After accepting and restarting, the package is there, `medleyos-update check` and `medleyos-update install` work, and Installed Apps can remove it.

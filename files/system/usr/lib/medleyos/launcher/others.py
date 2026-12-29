@@ -99,6 +99,7 @@ def open_flatpak(path, checksum, kind):
                "name": after.get(news[0]) or package, "package": package, "icon": package,
                "source": path.name, "checksum": checksum}
         desktop.save(app)
+        desktop.write_flatpak_section()
         run_flatpak(app)
     else:
         desktop.notify(_("%s is installed") % path.name, _("It is in the application menu."))

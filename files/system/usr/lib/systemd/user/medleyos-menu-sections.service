@@ -1,0 +1,15 @@
+[Unit]
+Description=Put the installed apps in their section of the application menu
+Documentation=https://github.com/quinecrack-ui/medleyos
+# Once for each user, and only if medleyos-open has installed something. The
+# apps installed from now on are already in their section.
+ConditionPathIsDirectory=%h/.local/share/medleyos/apps
+ConditionPathExists=!%h/.local/state/medleyos/menu-sorted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/medleyos-open sort-menu
+ExecStartPost=/usr/bin/touch %h/.local/state/medleyos/menu-sorted
+
+[Install]
+WantedBy=graphical-session.target
