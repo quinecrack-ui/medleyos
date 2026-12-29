@@ -1,0 +1,13 @@
+[Unit]
+Description=Icon next to the clock when a newer MedleyOS is on the disk
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+
+# Once at login. It ends as soon as the panel is ready.
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/medleyos-version-icon update
+
+[Install]
+WantedBy=graphical-session.target

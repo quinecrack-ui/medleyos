@@ -195,6 +195,15 @@ The maintainer asked for the updates page to offer going back to a version insta
 - `/etc` belongs to each version on the disk, so settings changed after the update are not in the previous one. A downloaded version starts with the current `/etc` instead. The dialog says which applies before asking for the password.
 - After going back, the newest image is often the one that failed. The page then says that it is already on the computer, and the update notice stays silent until there is a different one.
 
+### An icon to return to the newer version (2026-12-29)
+
+The maintainer asked for a way to return to the newest version without opening the updates page. While the computer runs an older version and a newer one is on the disk, an icon at the left of the clock asks which of the two starts by default. It covers both ways of getting there: choosing the older version in the boot menu, which does not change the default, and "Use This Version" in the page, which does.
+
+- It is a Plasma widget and not an icon of the system tray, because the tray decides the order of its icons.
+- `medleyos-version-icon` adds the widget at login and removes it when it is not needed. The version in use only changes with a restart, so looking once is enough and nothing stays running. Leaving the widget in the panel was rejected: Plasma 6 does not hide the widgets of a panel, and a version of MedleyOS from before the widget existed would show an error in its place.
+- After "Keep the One in Use", the icon does not return until there is a different newer version, or until the newest one has been used again. The answer is in `~/.local/state/medleyos/version-to-keep`.
+- With an update waiting for a restart there is no icon: that is what the user has just asked for.
+
 ## Boot and background services
 
 ### Less work on every boot (2026-12-28)

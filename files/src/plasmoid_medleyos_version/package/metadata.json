@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "System Information",
+        "Description": "Offers the newer version of MedleyOS on this computer while an older one is running",
+        "Description[es]": "Ofrece la versión más nueva de MedleyOS instalada mientras se usa una anterior",
+        "Icon": "system-software-update",
+        "Id": "org.medleyos.version",
+        "License": "Apache-2.0",
+        "Name": "MedleyOS Version",
+        "Name[es]": "Versión de MedleyOS",
+        "Website": "https://github.com/quinecrack-ui/medleyos"
+    },
+    "NoDisplay": true,
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

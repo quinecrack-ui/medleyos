@@ -1,0 +1,122 @@
+#!/usr/bin/python3
+"""Puts an icon next to the clock when a newer MedleyOS is on the disk.
+
+Usage: medleyos-version-icon update
+       medleyos-version-icon hide
+       medleyos-version-icon keep NAME
+
+  update  Add the icon to the panel if the computer is running an older
+          version and a newer one is on the disk. Otherwise, remove it.
+  hide    Remove the icon until the next login.
+  keep    The user wants to go on with the version in use: remove the icon and
+          do not show it again for the newer version NAME.
+
+medleyos-version-icon.service runs `update` once at login: the version in use
+only changes with a restart. The icon is the Plasma widget org.medleyos.version
+(files/src/plasmoid_medleyos_version), which runs `hide` and `keep`.
+
+The widget is only in the panel while it is needed: Plasma does not hide the
+widgets of a panel, and going back to a version of MedleyOS from before this
+one existed would leave a widget with an error next to the clock.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+KEPT = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+        / "medleyos/version-to-keep")
+WAIT = 60  # seconds for Plasma to load the panels
+
+# Prints "wait" while Plasma has no panels, or "done".
+# API: https://develop.kde.org/docs/plasma/scripting/
+SCRIPT = """
+var wanted = %s, type = "org.medleyos.version", found = null, present = false;
+panels().forEach(function (panel) {
+    panel.widgets(type).forEach(function (widget) {
+        if (wanted && !present) {
+            present = true;
+        } else {
+            widget.remove();
+        }
+    });
+    var clocks = panel.widgets("org.kde.plasma.digitalclock");
+    if (!found && clocks.length > 0) {
+        found = { panel: panel, index: clocks[0].index };
+    }
+});
+if (wanted && !present && found) {
+    // At the start side of the clock.
+    found.panel.addWidget(type).index = found.index;
+}
+print(panels().length > 0 ? "done" : "wait");
+"""
+
+
+def newer():
+    """Name of the newer version on the disk, or ""."""
+    result = subprocess.run(["/usr/bin/medleyos-update", "newer", "--machine"],
+                            capture_output=True, text=True, timeout=120, check=False)
+    if result.returncode != 0:
+        sys.exit(f"medleyos-update failed: {result.stdout}{result.stderr}")
+    values = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+    return values.get("newer", "").partition("|")[0]
+
+
+def wanted(name):
+    """True if the icon has to be shown for the newer version called name."""
+    if not name:
+        # The answer was about a visit to an older version that has ended.
+        KEPT.unlink(missing_ok=True)
+        return False
+    try:
+        return KEPT.read_text(encoding="utf-8").strip() != name
+    except OSError:
+        return True
+
+
+def plasma_script(script):
+    """Runs a script in plasmashell and returns what it prints, or None."""
+    result = subprocess.run(
+        ["busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell",
+         "org.kde.PlasmaShell", "evaluateScript", "s", script],
+        capture_output=True, text=True, check=False)
+    try:
+        return json.loads(result.stdout)["data"][0].strip()
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
+def set_icon(present):
+    script = SCRIPT % json.dumps(present)
+    limit = time.monotonic() + WAIT
+    while plasma_script(script) != "done":
+        if time.monotonic() > limit:
+            sys.exit("Plasma has no panels, or it did not answer.")
+        time.sleep(2)
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+    elif arguments == ["update"]:
+        set_icon(wanted(newer()))
+    elif arguments == ["hide"]:
+        set_icon(False)
+    elif len(arguments) == 2 and arguments[0] == "keep":
+        KEPT.parent.mkdir(parents=True, exist_ok=True)
+        KEPT.write_text(arguments[1] + "\n", encoding="utf-8")
+        set_icon(False)
+    else:
+        print("Usage: medleyos-version-icon update")
+        print("       medleyos-version-icon hide")
+        print("       medleyos-version-icon keep NAME")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
