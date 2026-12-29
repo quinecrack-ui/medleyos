@@ -48,6 +48,8 @@ modules:
         - fuse-libs
         # Used by medleyos-windows to restart into Windows.
         - efibootmgr
+        # Text to speech for apps such as Firefox (configure-services.sh).
+        - speech-dispatcher
         # What wallpaper-engine-kde-plugin needs at run time.
         - mpv-libs
         - qt6-qt5compat

@@ -223,6 +223,10 @@ Plasma has its own solution since 6.6, a KWin plugin that it ships turned off: "
 
 Other alternatives discarded: `SimulateUserActivity`, from the same D-Bus interface, does nothing on Wayland; a KWin plugin of our own would have to be built again for every version of KWin; blocking the timeout while the Epic Games Launcher is open would also keep the screen on when nobody is playing.
 
+### Text to speech starts when an app asks (2026-12-29)
+
+Firefox showed "Speech Dispatcher can't be opened" on some pages. Fedora includes the socket of Speech Dispatcher, `speech-dispatcher.socket`, but does not turn it on ([bug 2284507](https://bugzilla.redhat.com/show_bug.cgi?id=2284507)), and an app in a Flatpak cannot start the program by itself. The image turns the socket on. No process waits for it: systemd starts Speech Dispatcher when an app connects. Fedora's service then runs until the user logs out, so a drop-in makes it end 10 seconds after the last app disconnects.
+
 ## First-boot assistant
 
 ### A Qt/QML app, not `yafti` (2026-12-24)

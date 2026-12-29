@@ -24,6 +24,11 @@ systemctl --global enable medleyos-update-notify.timer
 # program it does nothing, and no process waits for it.
 systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine-sync.service
 
+# Lets apps such as Firefox read text aloud. Without this socket, Firefox warns
+# that Speech Dispatcher cannot be opened. systemd starts the program only when
+# an app connects, and it ends by itself (speech-dispatcher.service.d).
+systemctl --global enable speech-dispatcher.socket
+
 # During shutdown, marks the older versions of the system in the boot menu.
 systemctl enable medleyos-boot-labels.service
 # It has to stop after this unit of OSTree, which writes the menu.

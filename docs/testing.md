@@ -170,6 +170,11 @@ A virtual machine needs nested virtualization for this. Without it, "Processor v
 - [ ] With an older image booted that is not the previous version of the newest one (for example, from an older ISO), `systemctl --user start medleyos-update-notify.service` shows a notification. Its button opens MedleyOS Updates, and nothing is downloaded: `rpm-ostree status` does not change.
 - [ ] Starting the service again shows nothing: there is at most one notice every three days. Deleting `~/.local/state/medleyos/last-update-notice` allows another one.
 
+### Text to speech
+
+- [ ] After logging in, `systemctl --user is-active speech-dispatcher.socket speech-dispatcher.service` prints `active` and `inactive`.
+- [ ] Firefox does not say that Speech Dispatcher cannot be opened. In a long article, its reader view (F9) reads aloud with the headphones button. A few seconds after closing Firefox, the service is `inactive` again.
+
 ### Wallpaper Engine plugin
 
 - [ ] Right click on the desktop > Desktop and Wallpaper > Wallpaper type lists "Wallpaper Engine for Kde". Choosing it does not close the panel or the desktop. Without Wallpaper Engine there is nothing to play; go back to "Image".
