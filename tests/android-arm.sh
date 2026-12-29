@@ -63,13 +63,19 @@ echo "With the translator: $result"
 grep -q Success <<< "$result"
 android dumpsys package "$PACKAGE" | grep primaryCpuAbi
 android logcat -c
-android monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
-sleep 60
+android settings put system screen_off_timeout 1800000  # Waydroid pauses Android with it
+waydroid app launch "$PACKAGE"
+sleep 45
 android logcat -d -b crash | head -80
 android dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity' || true
 echo "== Libraries of the app that are loaded"
-pid=$(android pidof "$PACKAGE" | tr -d '\r')
-android cat "/proc/$pid/maps" | grep -E 'berberis|vlc|\.apk' | awk '{print $6}' | sort -u | head -30
+pid=$(android pidof "$PACKAGE" | tr -d '\r') || {
+    echo "::error::The app is not running"
+    android logcat -d | grep -iE "$PACKAGE|AndroidRuntime|nbpoke|berberis" | tail -60
+    exit 1
+}
+android cat "/proc/$pid/maps" | grep -E 'berberis|vlc|\.apk' | awk '{print $6}' | sort -u | tee maps.log
+grep -q libberberis_arm64_real.so maps.log
 android screencap -p /data/local/tmp/screen.png || true
 sudo cp ~/.local/share/waydroid/data/local/tmp/screen.png . || true
 sudo chown "$UID" screen.png || true
