@@ -84,15 +84,20 @@ def run(command, error):
     return result.stdout
 
 
+def rpm_ostree_status():
+    return json.loads(run(["rpm-ostree", "status", "--json"],
+                          "Could not read the installed version from rpm-ostree."))
+
+
 def deployments():
-    output = run(["rpm-ostree", "status", "--json"],
-                 "Could not read the installed version from rpm-ostree.")
-    return json.loads(output)["deployments"]
+    return rpm_ostree_status()["deployments"]
 
 
 def installing():
     result = subprocess.run(["systemctl", "is-active", "--quiet", UNIT], check=False)
-    return result.returncode == 0
+    # The work is done by the rpm-ostree service, which can go on after the
+    # command in the unit has ended, or have been started by another program.
+    return result.returncode == 0 or any(rpm_ostree_status().get("transaction") or [])
 
 
 def digest(deployment):
@@ -280,7 +285,11 @@ def become_root(arguments):
 def run_unit(command):
     """Runs a command that downloads a version. Returns True if it works."""
     record_versions()
-    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+    # Only a terminal shows the progress. Otherwise it goes to the system
+    # journal: rpm-ostree stops when it cannot write its output, which would
+    # happen when the program that started this one is closed.
+    output = ["--pipe"] if sys.stdout.isatty() else []
+    result = subprocess.run(["systemd-run", "--quiet", "--collect", "--wait", *output,
                              f"--unit={UNIT}", *command], check=False)
     if result.returncode == 0:
         record_versions()
