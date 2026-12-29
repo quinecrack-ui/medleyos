@@ -35,6 +35,7 @@ The maintainer asked for version numbers and chose the rule. The first number is
 - `set-version.sh` writes the number to `/usr/lib/os-release` as `MEDLEYOS_VERSION` and in `PRETTY_NAME`, so OSTree puts "MedleyOS v2.20" in the boot menu. The image also has the label `org.medleyos.version`, for reading the number of an update without downloading it. The image tags do not change.
 - Images from pull requests and other branches are called, for example, v2.20-test. They use up no number.
 - The images published before this have no number inside and cannot be changed without breaking their signature. `old-versions.json` gives them one by the time of their build, following the same rule: v1.0 to v1.14 until phase 2 was merged on 2026-12-24, and v2.0 from then on. The page and the boot menu use that list. It does not grow any more.
+- `/ostree` is private to root on systems installed with a recent ostree, so the page cannot read the number of the other versions in their files. It reads the one in use from `/usr/lib/os-release` and the others from `/var/lib/medleyos/versions.json`, where `medleyos-update` saves them as root with each update.
 - The tag of the ISO releases keeps its name (`iso-DATE-RUN`), because the list of changes depends on it. Only their title has the number.
 
 ### The boot menu marks the older versions (2026-12-28)
