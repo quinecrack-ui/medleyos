@@ -22,4 +22,7 @@ for module in QtMultimedia QtWebChannel QtWebEngine Qt5Compat/GraphicalEffects; 
     fi
 done
 test -f /usr/share/plasma/wallpapers/com.github.catsout.wallpaperEngineKde/metadata.json
+# What the "Image" wallpaper type needs to show it (add-live-wallpapers.py).
+test -f /usr/share/plasma/wallpapers/com.github.catsout.wallpaperEngineKde/contents/ui/WallpaperView.qml
+grep -q MedleyosLiveWallpaper /usr/share/plasma/wallpapers/org.kde.image/contents/ui/main.qml
 echo "wallpaper-engine-kde-plugin can load"

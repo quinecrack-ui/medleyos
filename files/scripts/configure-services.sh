@@ -22,7 +22,7 @@ systemctl --global enable medleyos-update-notify.timer
 
 # Shows on the desktop the wallpaper chosen in Wallpaper Engine. Without that
 # program it does nothing, and no process waits for it.
-systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine.service
+systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine-sync.service
 
 # During shutdown, marks the older versions of the system in the boot menu.
 systemctl enable medleyos-boot-labels.service

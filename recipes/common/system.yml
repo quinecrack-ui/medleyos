@@ -89,11 +89,13 @@ modules:
     scripts:
       - update-anticheat-list.py
 
-  # Docker off, daily update notice on, and a check that the programs the
+  # Docker off, daily update notice on, Wallpaper Engine in the "Image" type of
+  # Plasma wallpapers, and a check that the programs the
   # medleyos-* commands need are in the image.
   - type: script
     scripts:
       - configure-services.sh
+      - add-live-wallpapers.py
       - check-wallpaper-engine.sh
 
   # Makes the MedleyOS boot splash the default. It only shows if the recipe

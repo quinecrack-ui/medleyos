@@ -51,7 +51,8 @@ git -C "$SRC" checkout -q FETCH_HEAD
 # If one of these does not apply after changing COMMIT, see whether the plugin
 # does something like it already.
 # - follow: reads the choice that medleyos-wallpaper-engine saves, also when
-#   it is a packed scene, and lets the last choice win.
+#   it is a packed scene, and lets the last choice win. MedleyOS uses the plugin inside the "Image"
+#   type; this is for those who choose the type of the plugin.
 # - scenes: loads scene wallpapers faster and draws their particles.
 # - placeholder: shows black, not an unrelated image, while a scene loads.
 git -C "$SRC" apply "$PATCHES/wallpaper-engine-follow.patch"
@@ -65,6 +66,8 @@ cmake -S "$SRC" -B /tmp/build-wallpaper-engine \
     -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build /tmp/build-wallpaper-engine -j"$(nproc)"
 DESTDIR=/out cmake --install /tmp/build-wallpaper-engine --strip
+python3 "$PATCHES/make-wallpaper-engine-view.py" \
+    /out/usr/share/plasma/wallpapers/com.github.catsout.wallpaperEngineKde
 install -Dm644 "$SRC/LICENSE" /out/usr/share/licenses/wallpaper-engine-kde-plugin/LICENSE
 
 echo "Files for the image:"
