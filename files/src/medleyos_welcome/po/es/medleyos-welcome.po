@@ -190,6 +190,38 @@ msgstr "Android se ha descargado, pero no se pudo configurar. Inténtalo de nuev
 msgid "Android was downloaded, but its service did not start. Restart the computer."
 msgstr "Android se ha descargado, pero su servicio no ha arrancado. Reinicia el ordenador."
 
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android already has files of another translator. Remove it first."
+msgstr "Android ya tiene archivos de otro traductor. Quítalo antes."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android is not set up. Run: sudo medleyos-android setup"
+msgstr "Android no está preparado. Ejecuta: sudo medleyos-android setup"
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The translator is already on."
+msgstr "El traductor ya está activado."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Android already uses another translator. Remove it first."
+msgstr "Android ya usa otro traductor. Quítalo antes."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Waydroid's overlays are off (mount_overlays), and the translator needs them."
+msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traductor las necesita."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not download the translator. Check the internet connection and try again."
+msgstr "No se pudo descargar el traductor. Comprueba la conexión a internet e inténtalo de nuevo."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "The download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga está dañada o no es la esperada. No se ha instalado nada."
+
+#. Printed by /usr/bin/medleyos-android; keep in step with it.
+msgid "Could not stop Android. Nothing was changed."
+msgstr "No se pudo detener Android. No se ha cambiado nada."
+
 msgid "Windows programs that Wine cannot run"
 msgstr "Programas de Windows que Wine no abre"
 

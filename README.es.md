@@ -266,7 +266,9 @@ La primera vez que cada usuario inicia sesión se abre el Asistente de MedleyOS.
 
 Waydroid no puede usar tarjetas gráficas Nvidia, ni la mayoría de las virtuales de las máquinas virtuales. Si el ordenador no tiene otra, el asistente lo configura para dibujar con el procesador: las apps sencillas funcionan, pero los juegos y el vídeo van lentos. Si también hay gráficos AMD o Intel, usa esos.
 
-Cada app de Android aparece en el menú de aplicaciones y se abre en su propia ventana. Para instalar un archivo `.apk`, abre antes Waydroid y después el archivo: se instala sin mostrar nada, y la app aparece en el menú. Las apps hechas solo para procesadores ARM no funcionan en un PC. En una máquina virtual, o sin aceleración gráfica, puede que los juegos 3D no arranquen.
+Cada app de Android aparece en el menú de aplicaciones y se abre en su propia ventana. Para instalar un archivo `.apk`, abre antes Waydroid y después el archivo: se instala sin mostrar nada, y la app aparece en el menú. En una máquina virtual, o sin aceleración gráfica, puede que los juegos 3D no arranquen.
+
+Android rechaza las apps hechas solo para procesadores ARM y dice que no son compatibles con el teléfono, porque un PC tiene otro tipo de procesador. `sudo medleyos-android arm on` descarga [Teto](https://github.com/denialwm/teto), un traductor de código abierto, y lo activa. Es experimental: sirve para las apps ARM de 64 bits, no para las que son solo de 32, algunas no funcionan y van más lentas que las demás. Si Android deja de arrancar, `sudo medleyos-android arm off` lo quita. Las apps y los datos se conservan.
 
 Con las apps de Google, Play Store te pide la primera vez que registres el dispositivo con tu cuenta de Google. La [documentación de Waydroid](https://docs.waydro.id/faq/google-play-certification), en inglés, explica cómo.
 

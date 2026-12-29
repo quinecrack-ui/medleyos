@@ -4,8 +4,10 @@ import contextlib
 import hashlib
 import io
 import os
+import shutil
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -133,6 +135,74 @@ esac""")
         self.assertEqual(code, 1)
         self.assertEqual(lines[0], "detail=Binder node not found")
         self.assertIn("could not set up Android", lines[-1])
+
+    ARCHIVE = {"teto-a13/system/lib64/libberberis_arm64.so": b"bridge",
+               "teto-a13/system/lib64/arm64/libc.so": b"libc",
+               "teto-a13/system/bin/arm64/linker64": b"linker",
+               "teto-a13/LICENSE.teto": b"license", "teto-a13/NOTICE": b"notice",
+               "teto-a13/README.md": b"not installed"}
+
+    def run_arm(self, on, version="13", data=None, config=None):
+        """Runs "arm on" or "arm off" with stand-ins. Returns (exit code, output)."""
+        file = io.BytesIO()
+        with zipfile.ZipFile(file, "w") as archive:
+            for name, content in self.ARCHIVE.items():
+                archive.writestr(name, content)
+        programs, work = self.folder / "bin", self.folder / "work"
+        programs.mkdir(exist_ok=True)
+        (work / "rootfs").mkdir(parents=True, exist_ok=True)
+        if config or not (work / "waydroid.cfg").exists():
+            (work / "waydroid.cfg").write_text(
+                config or "[waydroid]\nmount_overlays = True\n\n[properties]\nmine = 1\n")
+        for name in ("waydroid", "systemctl", "restorecon", "debugfs"):
+            body = f"echo ro.build.version.release={version}" if name == "debugfs" else ""
+            (programs / name).write_text(f"#!/bin/sh\n{body}\n")
+            (programs / name).chmod(0o755)
+        output, code = io.StringIO(), 0
+        with mock.patch.multiple(android, WORK=work, CONFIG=work / "waydroid.cfg",
+                                 ARM_SHA256=hashlib.sha256(file.getvalue()).hexdigest()), \
+                mock.patch.object(android.urllib.request, "urlopen",
+                                  return_value=io.BytesIO(data or file.getvalue())), \
+                mock.patch.dict(os.environ, PATH=f"{programs}:{os.environ['PATH']}"), \
+                contextlib.redirect_stdout(output):
+            try:
+                android.arm(on)
+            except SystemExit as stop:
+                code = stop.code
+        return code, output.getvalue()
+
+    def test_arm_on_and_off(self):
+        overlay = self.folder / "work" / "overlay" / "system"
+        overlay.mkdir(parents=True)
+        (overlay / "other").write_text("of the user")
+        path = self.folder / "work" / "waydroid.cfg"
+        self.assertEqual(self.run_arm(True)[0], 0)
+        self.assertTrue(android.has_arm(android.read_config(path)))
+        self.assertEqual((overlay / "lib64/arm64/libc.so").read_bytes(), b"libc")
+        self.assertEqual((overlay / "bin/arm64/linker64").stat().st_mode & 0o777, 0o755)
+        self.assertFalse((self.folder / "work/overlay/README.md").exists())
+        self.assertEqual(self.run_arm(False)[0], 0)
+        self.assertEqual(dict(android.read_config(path)["properties"]), {"mine": "1"})
+        self.assertEqual([f.name for f in overlay.rglob("*") if f.is_file()], ["other"])
+        self.assertFalse((overlay / "bin/arm64").exists())
+
+    def test_arm_changes_nothing_when_it_cannot_work(self):
+        other = "[properties]\nro.dalvik.vm.native.bridge = libhoudini.so\n"
+        for options in ({"version": "16"}, {"data": b"damaged"}, {"config": other},
+                        {"config": "[waydroid]\nmount_overlays = False\n"}):
+            with self.subTest(options):
+                self.assertEqual(self.run_arm(True, **options)[0], 1)
+                self.assertFalse((self.folder / "work" / "overlay").exists())
+                (self.folder / "work" / "waydroid.cfg").unlink()
+
+    def test_setup_turns_arm_off_with_another_android(self):
+        self.assertEqual(self.run_arm(True)[0], 0)
+        shutil.rmtree(self.folder / "bin")
+        with mock.patch.object(android, "android_version", return_value="16"):
+            self.assertEqual(self.run_setup("")[0], 0)
+        work = self.folder / "work"
+        self.assertFalse(android.has_arm(android.read_config(work / "waydroid.cfg")))
+        self.assertFalse((work / "medleyos-arm").exists())
 
 
 class WinboatTest(unittest.TestCase):

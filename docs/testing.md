@@ -142,6 +142,8 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 - [ ] When it finishes, Waydroid opens from the application menu (slow in a virtual machine), shows the Android home screen without crash notifications, and Android has an internet connection. If it does not, note whether Docker was on, and attach `sudo firewall-cmd --get-zone-of-interface=waydroid0`.
 - [ ] An Android app opened from the application menu has its own window, which can be moved and resized, and its own icon in the panel.
 - [ ] `sudo medleyos-android setup --google` changes to the version with Google Apps.
+- [ ] An app that is only for 64-bit ARM (for example VLC's `arm64-v8a` APK) is rejected. After `sudo medleyos-android arm on`, Android starts, the app installs and opens, and the apps installed before still work.
+- [ ] After `sudo medleyos-android arm off`, Android starts and the other apps still work.
 
 ### WinBoat
 

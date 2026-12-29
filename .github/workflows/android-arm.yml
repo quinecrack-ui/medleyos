@@ -1,0 +1,68 @@
+name: android-arm
+# Starts a real Android with the translator for ARM apps and opens an app with
+# it. Needs neither the image nor a graphics card.
+on:
+  pull_request:
+    paths:
+      - files/system/usr/bin/medleyos-android
+      - tests/android-arm.sh
+      - .github/workflows/android-arm.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android-arm:
+    name: ARM app in Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Waydroid
+        run: |
+          sudo curl -fsSL -o /usr/share/keyrings/waydroid.gpg https://repo.waydro.id/waydroid.gpg
+          echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ noble main" |
+            sudo tee /etc/apt/sources.list.d/waydroid.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q waydroid weston e2fsprogs
+          # Older kernels have the module in another package.
+          modinfo binder_linux > /dev/null 2>&1 ||
+            sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" ||
+            grep -i android "/boot/config-$(uname -r)"
+          sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
+          waydroid --version
+
+      - name: Desktop without a screen
+        run: |
+          sudo loginctl enable-linger "$USER"
+          sleep 3
+          export XDG_RUNTIME_DIR=/run/user/$UID
+          systemd-run --user --unit=weston weston --backend=headless --renderer=pixman \
+            --width=1280 --height=720 --socket=wayland-medleyos --idle-time=0
+          # Waydroid does not start without a sound server.
+          systemctl --user daemon-reload
+          systemctl --user start pipewire.socket pipewire-pulse.socket
+          sleep 5
+          systemctl --user --no-pager status weston
+          ls -l "$XDG_RUNTIME_DIR"
+
+      - name: Test
+        run: tests/android-arm.sh
+
+      - name: Logs
+        if: always()
+        run: |
+          sudo tail -80 /var/lib/waydroid/waydroid.log || true
+          sudo dmesg | tail -20
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-arm
+          path: |
+            screen.png
+            *.log
+          if-no-files-found: ignore
