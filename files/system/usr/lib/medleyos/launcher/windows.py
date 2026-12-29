@@ -45,6 +45,8 @@ running() {
 while running; do sleep 2; done"""
 MARK = "medleyos-launcher: started"
 
+MSIEXEC = r"C:\windows\system32\msiexec.exe"
+
 # Shortcuts that are not programs to have in the menu.
 IGNORED_FILES = (".txt", ".pdf", ".html", ".htm", ".chm", ".hlp", ".url", ".rtf", ".md", ".doc")
 IGNORED_NAMES = re.compile(
@@ -199,7 +201,7 @@ def uninstaller(values):
     msi = re.search(r"msiexec(?:\.exe)?\"?\s+/[xi]\s*(\{[0-9a-f-]+\})",
                     values.get("UninstallString", ""), re.IGNORECASE)
     if msi:
-        return r"C:\windows\system32\msiexec.exe", f"/x {msi[1]} /qn"
+        return MSIEXEC, f"/x {msi[1]} /qn"
     quiet = values.get("QuietUninstallString")
     command = expand(quiet or values.get("UninstallString") or "")
     # The path can have spaces and no quotes, so try each ".exe".
@@ -349,7 +351,12 @@ def open_file(path, checksum):
             if app.get("checksum") == checksum and is_installed(app):
                 return run_app(app)
     ensure_bottle()
-    execute(path, "", path.parent, path.name, checksum, open_after=kind == "msi")
+    target, arguments = path, ""
+    if kind == "msi":
+        # Run by the installer of Windows. Drive Z: is the root folder.
+        target = MSIEXEC
+        arguments = '/i "Z:' + str(path).replace("/", "\\") + '"'
+    execute(target, arguments, path.parent, path.name, checksum, open_after=kind == "msi")
 
 
 def execute(target, arguments, folder, name, checksum=None, open_after=False):
@@ -423,10 +430,19 @@ def remove(app):
     desktop.forget(app)
 
 
+def in_use():
+    """Bottles or a program of a bottle is open."""
+    result = subprocess.run(["flatpak", "ps", "--columns=application"], capture_output=True,
+                            text=True, check=False)
+    return BOTTLES in result.stdout.split()
+
+
 def clean():
     """Deletes the bottle, with every program and file in it."""
     if desktop.apps("windows"):
         raise Failure(_("There are apps that still use it. Uninstall them first."))
+    if in_use():
+        raise Failure(_("Close Bottles and the Windows programs that are open first."))
     with desktop.lock("windows"):
         if PREFIX.is_dir():
             shutil.rmtree(PREFIX)

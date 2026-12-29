@@ -27,9 +27,6 @@ msgstr "Android está preparado, sin las aplicaciones de Google"
 msgid "Apps for 64-bit ARM processors"
 msgstr "Aplicaciones para procesadores ARM de 64 bits"
 
-msgid "Change Version"
-msgstr "Cambiar de versión"
-
 msgid "Changing it closes the Android apps that are open. Your apps and their data are kept."
 msgstr "Al cambiarlo se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan."
 
@@ -53,9 +50,6 @@ msgstr "Descargando Android (parte 1 de 2)…"
 
 msgid "Downloading Android (part 2 of 2)…"
 msgstr "Descargando Android (parte 2 de 2)…"
-
-msgid "Downloading it again changes to the chosen version, or repairs it. Your apps and their data are kept. The download is more than 1 GB."
-msgstr "Descargarlo otra vez cambia a la versión elegida o lo repara. Tus aplicaciones y sus datos se conservan. La descarga ocupa más de 1 GB."
 
 msgid "Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how."
 msgstr "Google no certifica Waydroid. Para usar Play Store tienes que registrar este dispositivo con tu cuenta de Google; la documentación de Waydroid explica cómo."
@@ -86,12 +80,6 @@ msgstr "Traductor para aplicaciones hechas solo para móviles"
 
 msgid "Waydroid said: %1"
 msgstr "Mensaje de Waydroid: %1"
-
-msgid "With Google Apps (Play Store)"
-msgstr "Con las aplicaciones de Google (Play Store)"
-
-msgid "Without Google Apps"
-msgstr "Sin las aplicaciones de Google"
 
 #. Printed by a medleyos-* command; keep in step with it.
 msgid "Android already has files of another translator. Remove it first."
@@ -155,3 +143,33 @@ msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traducto
 
 msgid "The apps that already worked, 32-bit ones included, keep working the same with it on or off."
 msgstr "Las aplicaciones que ya funcionaban, también las de 32 bits, siguen funcionando igual con él activado o desactivado."
+
+msgid "Google Apps"
+msgstr "Aplicaciones de Google"
+
+msgid "Turn On Google Apps?"
+msgstr "¿Activar las aplicaciones de Google?"
+
+msgid "Turn Off Google Apps?"
+msgstr "¿Desactivar las aplicaciones de Google?"
+
+msgid "Turn On Anyway"
+msgstr "Activar de todas formas"
+
+msgid "Turn Off Anyway"
+msgstr "Desactivar de todas formas"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Play Store and Google services, for the apps that need them"
+msgstr "Play Store y los servicios de Google, para las aplicaciones que los necesitan"
+
+msgid "Downloading it again repairs it. Your apps and their data are kept. The download is more than 1 GB."
+msgstr "Descargarlo otra vez lo repara. Tus aplicaciones y sus datos se conservan. La descarga ocupa más de 1 GB."
+
+msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept. If you turn Google Apps off later, the apps that need them stop working."
+msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan. Si más adelante desactivas las aplicaciones de Google, las que las necesitan dejarán de funcionar."
+
+msgid "Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but the apps that need Google Apps stop working."
+msgstr "Android se descarga otra vez (más de 1 GB) y se cierran las aplicaciones de Android abiertas. Tus aplicaciones y sus datos se conservan, pero las que necesitan las aplicaciones de Google dejarán de funcionar."

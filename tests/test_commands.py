@@ -121,6 +121,30 @@ case "$*" in
 esac""")
         self.assertEqual((code, lines), (0, ["step=configure"]))
 
+    def test_setup_that_fails_keeps_the_version(self):
+        # Waydroid writes the address of the new version before it downloads.
+        work = self.folder / "work"
+        (work / "rootfs").mkdir(parents=True)
+        old = "system_ota = https://x/GAPPS.json\nsystem_datetime = 5\nvendor_datetime = 7\n"
+        (work / "waydroid.cfg").write_text("[waydroid]\n" + old)
+        code, _lines = self.run_setup("""
+printf '[waydroid]\\nsystem_ota = https://x/VANILLA.json\\nsystem_datetime = 0\\n' > "$WORK/waydroid.cfg"
+echo "[12:00:00] ERROR: Command failed"; exit 1""")
+        self.assertEqual(code, 1)
+        config = android.read_config(work / "waydroid.cfg")
+        self.assertTrue(android.has_google(config))
+        self.assertEqual(config["waydroid"]["system_datetime"], "5")
+
+    def test_setup_downloads_the_same_version_again(self):
+        work = self.folder / "work"
+        (work / "rootfs").mkdir(parents=True)
+        (work / "waydroid.cfg").write_text(
+            "[waydroid]\nsystem_ota = https://x/VANILLA.json\nsystem_datetime = 5\n")
+        code, _lines = self.run_setup(
+            'case "$1" in init) cp "$WORK/waydroid.cfg" "$WORK/seen" ;; esac')
+        self.assertEqual(code, 0)
+        self.assertIn("system_datetime = 0", (work / "seen").read_text())
+
     def test_setup_without_a_connection(self):
         code, lines = self.run_setup(
             'echo "[12:00:00] ERROR: Failed to get system OTA channel: https://x, error: -2"; exit 1')

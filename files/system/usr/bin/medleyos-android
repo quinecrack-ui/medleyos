@@ -7,8 +7,8 @@ Usage: medleyos-android status [--machine]
 
   status     Say whether Android is set up. Does not need root.
   setup      Download Android (more than 1 GB) and turn on its service. If it
-             fails, run it again. If Android is already set up, it changes to
-             the chosen version; apps and data are kept.
+             fails, run it again. If Android is already set up, it downloads
+             it again or changes to the chosen version; apps and data are kept.
   arm on     Download Teto (8 MB), an open source translator, so that apps made
              only for 64-bit ARM processors can be installed. Experimental:
              some of them do not work. Restarts Android.
@@ -325,11 +325,49 @@ def fail_download(progress):
     fail("Waydroid could not set up Android. The internet connection may not be the problem.")
 
 
+VERSION_KEYS = ("system_ota", "system_datetime", "vendor_ota", "vendor_datetime")
+
+
+def remember_version(google):
+    """Which Android is on the disk, or {} if there is none.
+
+    Waydroid only downloads what is newer than the dates in its configuration.
+    Without them it downloads the same version again, which repairs it.
+    """
+    config = read_config()
+    if not is_set_up() or not config.has_section("waydroid"):
+        return {}
+    before = {key: config["waydroid"][key] for key in VERSION_KEYS if key in config["waydroid"]}
+    if has_google(config) == google:
+        write_version({"system_datetime": "0", "vendor_datetime": "0"})
+    return before
+
+
+def restore_version(before):
+    """After a download that failed, says again which Android is on the disk.
+
+    Waydroid writes the new address before it downloads, and the date after.
+    """
+    config = read_config()
+    if before and config.get("waydroid", "system_datetime", fallback="") == "0":
+        write_version(before)
+    elif before and config.get("waydroid", "vendor_datetime", fallback="") == "0":
+        write_version({key: before[key] for key in before if key.startswith("vendor")})
+
+
+def write_version(values):
+    config = read_config()
+    config["waydroid"].update(values)
+    with open(CONFIG, "w", encoding="utf-8") as handle:
+        config.write(handle)
+
+
 def setup(google, machine):
     WORK.mkdir(mode=0o755, exist_ok=True)
     if shutil.disk_usage(WORK).free < FREE_SPACE * 10**9:
         fail("There is not enough free space: Android needs 5 GB.")
     progress = Progress(machine)
+    before = remember_version(google)
     try:
         # --force: also try again after a failed attempt, and change version.
         code = run_waydroid(["init", "--force",
@@ -340,6 +378,7 @@ def setup(google, machine):
         fail("Waydroid is not installed.")
     # Some errors end with exit code 0, so any error counts.
     if code != 0 or progress.error or not is_set_up():
+        restore_version(before)
         fail_download(progress)
     if machine:
         print("step=configure", flush=True)

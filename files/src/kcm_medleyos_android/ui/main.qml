@@ -230,7 +230,7 @@ KCM.SimpleKCM {
         property bool accepted: false
 
         title: turnOn ? i18n("Turn On Google Apps?") : i18n("Turn Off Google Apps?")
-        subtitle: turnOn ? i18n("TURN_ON_TEXT") : i18n("TURN_OFF_TEXT")
+        subtitle: turnOn ? i18n("Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept. If you turn Google Apps off later, the apps that need them stop working.") : i18n("Android is downloaded again (more than 1 GB) and the Android apps that are open are closed. Your apps and their data are kept, but the apps that need Google Apps stop working.")
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
             Kirigami.Action {

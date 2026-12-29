@@ -396,3 +396,7 @@ msgstr "Wine, que ejecuta los programas de Windows, no ha podido abrirlo."
 #, python-format
 msgid "You do not have permission to read %s."
 msgstr "No tienes permiso para leer %s."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Close Bottles and the Windows programs that are open first."
+msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."

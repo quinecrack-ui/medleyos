@@ -84,7 +84,9 @@ rpmbuild -bb --quiet --define "_topdir /tmp/m/rpm" a.spec; }
 rm -rf r; mk "Ejemplo RPM" ejemplo-rpm; rpmb ejemplo-rpm "/usr/bin/ejemplo-rpm
 /usr/share/applications/ejemplo-rpm.desktop
 /usr/share/icons/hicolor/scalable/apps/ejemplo-rpm.svg" "Requires: zenity"; cp rpm/RPMS/noarch/ejemplo-rpm*.rpm $O/fedora.rpm
-rm -rf r; mkdir -p r/usr/share/capa; echo x > r/usr/share/capa/a; rpmb capa /usr/share/capa/a ""; cp rpm/RPMS/noarch/capa*.rpm $O/layer.rpm
+rm -rf r; mkdir -p r/usr/share/capa; echo x > r/usr/share/capa/a; rpmb capa /usr/share/capa/a "" || true
+# rpm-ostree does not read the packages that Ubuntu makes
+sudo podman run --rm -v /tmp/m:/tmp/m registry.fedoraproject.org/fedora:45 sh -c 'dnf -yq install rpm-build && cd /tmp/m && rm -rf rpm && rpmbuild -bb --quiet --define "_topdir /tmp/m/rpm" a.spec'; cp rpm/RPMS/noarch/capa*.rpm $O/layer.rpm
 cat > ai.c <<'C'
 #include <stdlib.h>
 int main(){ return system("kdialog --title APPIMAGE --msgbox 'APPIMAGE runs'"); }

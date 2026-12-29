@@ -90,9 +90,9 @@ def dolphin(*names):
     """One folder for each file, so that the text is easy to find."""
     user("pkill dolphin; sleep 1; rm -rf ~/f; mkdir ~/f; " + "; ".join(f"cp ~/Downloads/{n} ~/f/" for n in names) + "; systemd-run --user --collect dolphin --new-window ~/f; sleep 7", quiet=True)
 def double(name):
-    dolphin(name); stem=re.escape(name)
+    dolphin(name); stem=re.sub(r"\W","",name)
     for _ in range(3):
-        f=[w for w in words() if re.fullmatch(stem, w[0], re.I)]
+        f=[w for w in words() if re.sub(r"\W","",w[0]).lower()==stem.lower()]
         if f: click(f[0][1], f[0][2]-45, n=2); print("double click", f[0]); return True
         time.sleep(3)
     print("FAIL not found", name, [w[0] for w in words()]); shot("no-"+name,0); return False
@@ -133,8 +133,8 @@ def win():
     stamp("portable again"); double("portable.exe"); wait_window("PORTABLE", 90); close_window("PORTABLE"); time.sleep(8)
     stamp("installer"); double("installer.exe"); wait_window("Ejemplo NSIS", 90); shot("nsis", 2); key("ret"); time.sleep(3); shot("nsis2", 2); time.sleep(12); shot("nsis3", 1); lst(); user("cat ~/.local/share/applications/medleyos-windows*; cat ~/.local/share/medleyos/apps/windows*"); log(15)
     user("gio launch ~/.local/share/applications/medleyos-windows-ejemplo-nsis*.desktop & sleep 1", quiet=True); wait_window("INSTALLED", 90); shot("installed", 1); close_window("INSTALLED"); time.sleep(8)
-    stamp("msi"); double("package.msi"); wait_window("FROMMSI", 150); shot("msi", 1); close_window("FROMMSI"); time.sleep(8); lst(); log(15)
-    stamp("uninstall windows"); user("for i in $(medleyos-open list --machine | grep -o 'windows-[^|]*'); do timeout 100 medleyos-open remove $i; done; ls ~/.var/app/com.usebottles.bottles/data/bottles/bottles/MedleyOS/drive_c/Program*; pgrep -a wine; medleyos-open clean windows; medleyos-open list --machine")
+    stamp("msi"); double("package.msi"); wait_window("FROMMSI", 150); shot("msi", 1); user("ps -eo args | grep -iE 'msi|\\.exe' | head; busctl --user call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s 'e' | cut -c1-300"); close_window("FROMMSI"); time.sleep(8); lst(); log(15)
+    stamp("uninstall windows"); user("for i in $(medleyos-open list --machine | grep -o '^app=windows-[^|]*' | cut -d= -f2); do timeout 100 medleyos-open remove $i; done; ls ~/.var/app/com.usebottles.bottles/data/bottles/bottles/MedleyOS/drive_c/Program*; pgrep -a wine; medleyos-open clean windows; medleyos-open list --machine")
     stamp("false document"); double("invoice.pdf.exe"); shot("false-document", 5); key("esc")
 def android_facts(name):
     for _ in range(40):
@@ -147,7 +147,7 @@ waydroid shell -- sh -c 'getprop ro.build.fingerprint; getprop ro.build.date; pm
 def google():
     stamp("google: before"); sh("waydroid shell -- sh -c 'mkdir -p /data/data/org.medleyos.ejemplo/files; echo KEPT > /data/data/org.medleyos.ejemplo/files/note'"); android_facts("before")
     for what, option in (("on", "--google "), ("off", ""), ("on again", "--google ")):
-        stamp("google "+what); sh("systemd-run --unit=and --collect sh -c 'medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
+        stamp("google "+what); sh("rm -f /tmp/and.log; echo 't ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/t", quiet=True); user("systemd-run --user --collect sh -c 'sudo medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
         for _ in range(110):
             time.sleep(8); windows("x")
             if "rc " in sh("tail -1 /tmp/and.log", quiet=True).split("[rc")[0]: break
@@ -166,7 +166,7 @@ def droid():
     google()
     user("timeout 90 medleyos-open remove $(medleyos-open list --machine | grep -o 'android-[^|]*'); medleyos-open list --machine; ls ~/.local/share/applications")
 def linux_remove():
-    stamp("uninstall linux"); user("for i in $(medleyos-open list --machine | grep -oE '(deb|rpm)-[^|]*'); do timeout 50 medleyos-open remove $i; done; medleyos-open clean ubuntu; medleyos-open clean fedora; medleyos-open list --machine; podman ps -a; ls ~/.local/share/applications")
+    stamp("uninstall linux"); user("for i in $(medleyos-open list --machine | grep -oE '^app=(deb|rpm)-[^|]*' | cut -d= -f2); do timeout 50 medleyos-open remove $i; done; medleyos-open clean ubuntu; medleyos-open clean fedora; medleyos-open list --machine; podman ps -a; ls ~/.local/share/applications")
 def menu():
     stamp("menus"); dolphin("fedora.rpm"); f=[w for w in words() if "fedora.rpm" in w[0]]
     if f: click(f[0][1], f[0][2]-45, button="right"); shot("menu-rpm", 2); key("esc"); key("esc")
@@ -174,7 +174,7 @@ def menu():
     if f: click(f[0][1], f[0][2]-45, button="right"); time.sleep(1); click_word("With", 0); shot("menu-exe", 1); key("esc"); key("esc")
 def layer():
     stamp("rpm on the system"); user("systemd-run --user --collect medleyos-open system /home/t/Downloads/layer.rpm; sleep 5", quiet=True); shot("warning", 1)
-    click_word("Install", last=True); shot("password", 5); key("t"); key("ret")
+    click_word("Install", last=True); shot("password", 5); key("t"); key("ret"); shot("layering", 12)
     for _ in range(60):
         time.sleep(5)
         if "capa" in sh("rpm-ostree status --json | grep capa", quiet=True): break
@@ -183,6 +183,6 @@ def layer():
     for _ in range(100):
         time.sleep(10)
         if "active" not in sh("systemctl is-active upd", quiet=True).replace("inactive",""): break
-    sh("journalctl -u upd --no-pager | tail -15; rpm-ostree status; medleyos-update status --machine")
+    sh("journalctl -u upd -u medleyos-update -u rpm-ostreed --no-pager | tail -40; rpm-ostree status; medleyos-update status --machine")
 for f in ((droid,) if os.environ.get("GROUP") == "android" else (files, deb, rpm, win, linux_remove, layer)): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied' | tail; journalctl --user -M t@ -b --no-pager | grep -i medleyos-open | tail -20; df -h /var")

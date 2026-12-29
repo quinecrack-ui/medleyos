@@ -443,8 +443,23 @@ class WindowsTest(HomeTest):
         with self.assertRaises(desktop.Failure):
             windows.clean()
         desktop.forget(app)
+        self.patch(windows, "in_use", lambda: True)
+        with self.assertRaises(desktop.Failure):
+            windows.clean()
+        self.patch(windows, "in_use", lambda: False)
         windows.clean()
         self.assertFalse(windows.PREFIX.exists())
+
+    def test_msi_runs_with_the_installer_of_windows(self):
+        self.install()
+        runs = []
+        self.patch(windows, "ensure_bottle", lambda: None)
+        self.patch(windows, "start", lambda *a, **k: runs.append(a) or "")
+        path = self.file("my app.msi", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
+        windows.open_file(path, "x")
+        self.assertEqual(runs[0][0], windows.MSIEXEC)
+        self.assertEqual(windows.split(runs[0][1]),
+                         ["/i", "Z:" + str(path).replace("/", "\\")])
 
 
 ENTRY = """[Desktop Entry]
