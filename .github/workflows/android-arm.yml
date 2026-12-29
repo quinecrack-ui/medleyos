@@ -27,7 +27,11 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ noble main" |
             sudo tee /etc/apt/sources.list.d/waydroid.list
           sudo apt-get update -q
-          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" waydroid weston e2fsprogs
+          sudo apt-get install -y -q waydroid weston e2fsprogs
+          # Older kernels have the module in another package.
+          modinfo binder_linux > /dev/null 2>&1 ||
+            sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" ||
+            grep -i android "/boot/config-$(uname -r)"
           sudo modprobe binder_linux devices=binder,hwbinder,vndbinder
           waydroid --version
 
