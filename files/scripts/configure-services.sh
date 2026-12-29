@@ -55,7 +55,7 @@ python3 -c "from gi.repository import GLib"
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
 for program in busctl docker efibootmgr firewall-cmd gpasswd grub2-editenv \
-    kdialog krdpserver kwriteconfig6 nft notify-send pkexec \
+    kdialog krdpserver kwriteconfig6 nft notify-send openssl pkexec \
     plasma-apply-colorscheme skopeo sshd systemsettings tailscale waydroid \
     xfreerdp; do
     if ! command -v "$program" >/dev/null; then

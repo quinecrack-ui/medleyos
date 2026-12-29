@@ -34,10 +34,11 @@ import os
 import pwd
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 STATE = Path("/var/lib/medleyos/remote.json")
-AUTOLOGIN = Path("/etc/plasmalogin.conf.d/90-medleyos-remote.conf")
+AUTOLOGIN = Path("/etc/plasmalogin.conf.d/zz-medleyos-remote.conf")
 TRIAL = "/usr/libexec/medleyos-trial-boot"
 KEEP = Path("/run/medleyos-trial/keep")
 ZONE = "medleyos-remote"
@@ -89,6 +90,20 @@ def caller():
     return name
 
 
+def make_certificate(user):
+    """KRdp does not start without a certificate. System Settings makes one when
+    its page opens, with the same names. It lasts ten years."""
+    folder = Path(pwd.getpwnam(user).pw_dir) / ".local/share/krdpserver"
+    certificate, key = folder / "krdp.crt", folder / "krdp.key"
+    if not (certificate.exists() and key.exists()):
+        as_user(user, "mkdir", "-p", "-m", "700", str(folder))
+        as_user(user, "openssl", "req", "-x509", "-nodes", "-newkey", "rsa:3072", "-days", "3650",
+                "-subj", "/CN=MedleyOS", "-keyout", str(key), "-out", str(certificate))
+    for name, path in (("Certificate", certificate), ("CertificateKey", key)):
+        as_user(user, "kwriteconfig6", "--file", "krdpserverrc", "--group", "General",
+                "--key", name, str(path))
+
+
 def turn_on():
     user = caller()
     state = read_state()
@@ -121,6 +136,7 @@ def turn_on():
 
     as_user(user, "kwriteconfig6", "--file", "krdpserverrc", "--group", "General",
             "--key", "SystemUserEnabled", "--type", "bool", "true")
+    make_certificate(user)
     # What System Settings does, so that nobody has to accept each connection.
     as_user(user, "busctl", "--user", "call", "org.freedesktop.impl.portal.PermissionStore",
             "/org/freedesktop/impl/portal/PermissionStore",
@@ -128,6 +144,9 @@ def turn_on():
             "kde-authorized", "true", "remote-desktop", "org.kde.krdpserver", "1", "yes")
     as_user(user, "systemctl", "--user", "enable", DESKTOP, LOCK, ASK)
     as_user(user, "systemctl", "--user", "restart", DESKTOP)
+    time.sleep(3)
+    if as_user(user, "systemctl", "--user", "is-active", DESKTOP, check=False).returncode != 0:
+        fail(f"The remote desktop does not start. See: journalctl --user -u {DESKTOP}")
 
     trial = run(TRIAL, "setup", check=False)
     if trial.returncode == 0:
