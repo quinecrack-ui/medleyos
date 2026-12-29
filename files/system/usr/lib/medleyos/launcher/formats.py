@@ -241,7 +241,8 @@ def read_link(data):
                 text = data[position:position + length].decode(
                     "utf-16-le" if flags & 0x80 else "cp1252", errors="replace")
                 position += length
-            texts.append(text)
+            # Wine counts the final zero as part of the text.
+            texts.append(text.partition("\0")[0])
         if not target:
             target = _environment_target(data, position)
         if not target:

@@ -219,6 +219,13 @@ def remove_arm_files():
     shutil.rmtree(notes)
 
 
+def stop_android():
+    """Android must not be running while the files below it change."""
+    if subprocess.run(["systemctl", "stop", "waydroid-container.service"],
+                      check=False).returncode != 0:
+        fail("Could not stop Android. Nothing was changed.")
+
+
 def arm(on):
     config = read_config()
     if not is_set_up():
@@ -239,10 +246,7 @@ def arm(on):
             fail("Could not download the translator. Check the internet connection and try again.")
         if hashlib.sha256(data).hexdigest() != ARM_SHA256:
             fail("The download is damaged or is not the expected one. Nothing was installed.")
-    # Android must not be running while the files below it change.
-    if subprocess.run(["systemctl", "stop", "waydroid-container.service"],
-                      check=False).returncode != 0:
-        fail("Could not stop Android. Nothing was changed.")
+    stop_android()
     remove_arm_files()  # also what an interrupted attempt left
     if on:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -367,6 +371,8 @@ def setup(google, machine):
     if shutil.disk_usage(WORK).free < FREE_SPACE * 10**9:
         fail("There is not enough free space: Android needs 5 GB.")
     progress = Progress(machine)
+    if is_set_up():
+        stop_android()
     before = remember_version(google)
     try:
         # --force: also try again after a failed attempt, and change version.

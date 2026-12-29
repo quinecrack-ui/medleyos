@@ -319,6 +319,8 @@ class WindowsTest(HomeTest):
         self.file("bottle/bottle.yml")
 
     def test_links(self):
+        link = formats.read_link(lnk(r"C:\a.exe", "\0", "C:\\a\0"))
+        self.assertEqual((link["arguments"], link["folder"]), ("", "C:\\a"))
         link = formats.read_link(lnk(r"C:\a b\c.exe", "--x 1", "C:\\a b"))
         self.assertEqual(link, {"target": r"C:\a b\c.exe", "arguments": "--x 1",
                                 "folder": "C:\\a b", "icon": ""})

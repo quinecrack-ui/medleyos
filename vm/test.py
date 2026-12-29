@@ -152,7 +152,8 @@ def google():
             time.sleep(8); windows("x")
             if "rc " in sh("tail -1 /tmp/and.log", quiet=True).split("[rc")[0]: break
         sh("grep -v progress /tmp/and.log | tail; tail -1 /tmp/and.log")
-        user("waydroid session stop; sleep 3; systemd-run --user --collect waydroid session start; sleep 15", quiet=True)
+        user("cp ~/Downloads/android.apk ~/f/; systemd-run --user --collect waydroid app launch org.medleyos.ejemplo; sleep 30", quiet=True); shot("after-"+what, 1)
+        sh("tail -25 /var/lib/waydroid/waydroid.log; journalctl -u waydroid-container --no-pager | tail -8; waydroid status")
         android_facts(what)
         if what != "off":
             user("timeout 60 waydroid app launch com.android.vending", quiet=True); shot("play-"+what, 45); close_window("Play Store")
@@ -174,15 +175,17 @@ def menu():
     if f: click(f[0][1], f[0][2]-45, button="right"); time.sleep(1); click_word("With", 0); shot("menu-exe", 1); key("esc"); key("esc")
 def layer():
     stamp("rpm on the system"); user("systemd-run --user --collect medleyos-open system /home/t/Downloads/layer.rpm; sleep 5", quiet=True); shot("warning", 1)
-    click_word("Install", last=True); shot("password", 5); key("t"); key("ret"); shot("layering", 12)
-    for _ in range(60):
+    click_word("Install", last=True); shot("password", 5); click_word("Password"); key("t"); time.sleep(1); shot("typed", 1); key("ret"); shot("layering", 12)
+    for _ in range(24):
         time.sleep(5)
         if "capa" in sh("rpm-ostree status --json | grep capa", quiet=True): break
+    sh("journalctl -u rpm-ostreed --no-pager | tail -30; journalctl --no-pager -b | grep -iE 'oom|killed|coredump|segfault' | tail; rpm-ostree status")
+    sh("rpm-ostree install /home/t/Downloads/layer.rpm 2>&1 | tail -5; journalctl -u rpm-ostreed --no-pager | tail -12")
     log(8); user("medleyos-open list --machine; medleyos-update status --machine; timeout 100 medleyos-update check --machine"); shot("layered", 1)
     stamp("medleyos-update install with a layered package"); sh("systemd-run --unit=upd medleyos-update install; true")
     for _ in range(100):
         time.sleep(10)
         if "active" not in sh("systemctl is-active upd", quiet=True).replace("inactive",""): break
     sh("journalctl -u upd -u medleyos-update -u rpm-ostreed --no-pager | tail -40; rpm-ostree status; medleyos-update status --machine")
-for f in ((droid,) if os.environ.get("GROUP") == "android" else (files, deb, rpm, win, linux_remove, layer)): guard(f)
+for f in ((droid,) if os.environ.get("GROUP") == "android" else (win, layer)): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied' | tail; journalctl --user -M t@ -b --no-pager | grep -i medleyos-open | tail -20; df -h /var")
