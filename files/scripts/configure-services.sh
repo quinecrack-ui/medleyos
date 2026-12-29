@@ -42,8 +42,9 @@ python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
-for program in busctl docker efibootmgr gpasswd kwriteconfig6 notify-send \
-    pkexec plasma-apply-colorscheme skopeo systemsettings waydroid xfreerdp; do
+for program in busctl distrobox docker efibootmgr flatpak gpasswd kdialog \
+    kwriteconfig6 notify-send pkexec plasma-apply-colorscheme podman rpm rpm-ostree \
+    skopeo systemsettings update-desktop-database waydroid xfreerdp; do
     if ! command -v "$program" >/dev/null; then
         echo "$program is not in the image" >&2
         missing=1

@@ -1,0 +1,12 @@
+# Right click on an .rpm file in Dolphin. medleyos-open explains what it means
+# and asks before doing anything.
+[Desktop Entry]
+Type=Service
+MimeType=application/x-rpm;
+Actions=medleyos-system;
+
+[Desktop Action medleyos-system]
+Name=Install on the System…
+Name[es]=Instalar en el sistema…
+Icon=medleyos-logo
+Exec=/usr/bin/medleyos-open system %f

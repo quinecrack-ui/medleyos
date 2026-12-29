@@ -1,0 +1,14 @@
+# Opens each kind of file with a double click (medleyos-open). It is the
+# default application of these types: files/scripts/set-file-associations.py.
+[Desktop Entry]
+Type=Application
+Name=MedleyOS Launcher
+Name[es]=Lanzador de MedleyOS
+Comment=Opens Windows, Android and Linux files
+Comment[es]=Abre archivos de Windows, de Android y de Linux
+Exec=/usr/bin/medleyos-open %f
+Icon=medleyos-logo
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+MimeType=application/x-medleyos-windows-program;application/x-medleyos-appimage;application/x-ms-dos-executable;application/x-msdownload;application/x-msdos-program;application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.android.package-archive;application/vnd.debian.binary-package;application/x-deb;application/x-rpm;application/x-redhat-package-manager;application/vnd.appimage;application/x-iso9660-appimage;application/vnd.flatpak;application/vnd.flatpak.ref;
