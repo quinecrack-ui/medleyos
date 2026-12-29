@@ -2,7 +2,7 @@
 
 ## Phase 1: a base that builds and boots
 
-Status: in progress.
+Status: done. The maintainer closed it on 2026-12-29, together with phase 2, after installing MedleyOS in a virtual machine and on a real computer.
 
 - Repository from the BlueBuild template, with images signed with cosign.
 - Two editions: standard (`medleyos`) and Nvidia (`medleyos-nvidia`).
@@ -15,7 +15,7 @@ Status: in progress.
 - Installation ISOs built in GitHub Actions and published in the GitHub releases, in parts.
 - README covering building, the ISO, virtual machines, installing next to other operating systems without touching their EFI partition, firmware settings, updating and rolling back.
 
-Everything in this list is implemented. What is missing are the checks: phase 1 is done when both editions build in GitHub Actions and the checks in [testing.md](testing.md) pass in a virtual machine.
+Everything in this list is implemented, and both editions build in GitHub Actions. Not every check in [testing.md](testing.md) has been confirmed.
 
 ## Phase 2: first-boot assistant
 
