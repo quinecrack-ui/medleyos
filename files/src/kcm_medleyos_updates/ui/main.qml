@@ -14,6 +14,8 @@ KCM.SimpleKCM {
     id: root
 
     readonly property bool busy: kcm.task !== ""
+    // The version in use, or undefined until the first read.
+    readonly property var current: kcm.versions.find(version => version.booted)
 
     function statusText() {
         if (kcm.task === "checking") {
@@ -57,6 +59,7 @@ KCM.SimpleKCM {
             type: Kirigami.MessageType.Information
             visible: kcm.state === "available" && !root.busy
             text: kcm.kept ? i18n("The newest version is already on this computer. If you went back because it failed, wait for the next one.")
+                : kcm.number !== "" ? i18n("There is an update: MedleyOS v%1.", kcm.number)
                 : kcm.date !== "" ? i18n("There is an update, built on %1.", kcm.date) : i18n("There is an update.")
             actions: Kirigami.Action {
                 text: i18n("Update")
@@ -100,6 +103,13 @@ KCM.SimpleKCM {
             implicitHeight: implicitWidth
             source: "medleyos-logo"
             fallback: "system-software-update"
+        }
+
+        Kirigami.Heading {
+            Layout.alignment: Qt.AlignHCenter
+            level: 2
+            visible: text !== ""
+            text: root.current?.number ? "MedleyOS v" + root.current.number : ""
         }
 
         QQC2.Label {
@@ -154,6 +164,7 @@ KCM.SimpleKCM {
                     id: version
 
                     required property var modelData
+                    readonly property string built: modelData.date !== "" ? modelData.date : i18n("Unknown date")
 
                     spacing: Kirigami.Units.largeSpacing
 
@@ -164,7 +175,16 @@ KCM.SimpleKCM {
                         QQC2.Label {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
-                            text: version.modelData.date !== "" ? version.modelData.date : i18n("Unknown date")
+                            text: version.modelData.number !== "" ? "MedleyOS v" + version.modelData.number : version.built
+                        }
+
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            opacity: 0.75
+                            font: Kirigami.Theme.smallFont
+                            visible: version.modelData.number !== ""
+                            text: version.built
                         }
 
                         QQC2.Label {
@@ -248,6 +268,7 @@ KCM.SimpleKCM {
         id: updateDialog
         title: i18n("Update Available")
         subtitle: kcm.kept ? i18n("The newest version is already on this computer. If you went back because it failed, wait for the next one.")
+                : kcm.number !== "" && kcm.date !== "" ? i18n("There is a new version, MedleyOS v%1, built on %2. Do you want to install it?", kcm.number, kcm.date)
                 : kcm.date !== "" ? i18n("There is a new version of MedleyOS, built on %1. Do you want to install it?", kcm.date)
                                   : i18n("There is a new version of MedleyOS. Do you want to install it?")
         standardButtons: Kirigami.Dialog.NoButton

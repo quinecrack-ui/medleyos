@@ -39,7 +39,7 @@ QString explanation(const QByteArray &output)
     return i18n(lines.last().trimmed().toUtf8().constData());
 }
 
-// "NAME|TIME|FLAGS" from a version= line, as the page uses it. There can be
+// "NAME|TIME|FLAGS|NUMBER" from a version= line, as the page uses it. There can be
 // several versions built on the same day, so the date includes the time.
 QVariantMap parseVersion(const QString &text)
 {
@@ -56,6 +56,7 @@ QVariantMap parseVersion(const QString &text)
     return {
         {QStringLiteral("name"), fields.value(0)},
         {QStringLiteral("date"), date},
+        {QStringLiteral("number"), fields.value(3)},
         {QStringLiteral("booted"), flags.contains(QLatin1String("booted"))},
         {QStringLiteral("next"), flags.contains(QLatin1String("next"))},
         {QStringLiteral("download"), flags.contains(QLatin1String("download"))},
@@ -102,6 +103,11 @@ QString UpdatesModule::date() const
     return m_date;
 }
 
+QString UpdatesModule::number() const
+{
+    return m_number;
+}
+
 bool UpdatesModule::kept() const
 {
     return m_kept;
@@ -138,12 +144,13 @@ void UpdatesModule::setErrorText(const QString &text)
     }
 }
 
-void UpdatesModule::setState(const QString &state, const QString &date, bool kept)
+void UpdatesModule::setState(const QString &state, const QString &date, bool kept, const QString &number)
 {
-    if (m_state != state || m_date != date || m_kept != kept) {
+    if (m_state != state || m_date != date || m_kept != kept || m_number != number) {
         m_state = state;
         m_date = date;
         m_kept = kept;
+        m_number = number;
         Q_EMIT stateChanged();
     }
 }
@@ -164,6 +171,7 @@ void UpdatesModule::readState(const QString &action, bool announce)
         }
         QString state;
         QString date;
+        QString number;
         bool kept = false;
         QVariantList versions;
         const QStringList lines = QString::fromUtf8(output).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
@@ -173,6 +181,8 @@ void UpdatesModule::readState(const QString &action, bool announce)
             } else if (line.startsWith(QLatin1String("date="))) {
                 const QDate parsed = QDate::fromString(line.mid(5).trimmed(), Qt::ISODate);
                 date = parsed.isValid() ? QLocale().toString(parsed, QLocale::LongFormat) : QString();
+            } else if (line.startsWith(QLatin1String("number="))) {
+                number = line.mid(7).trimmed();
             } else if (line.startsWith(QLatin1String("kept="))) {
                 kept = line.mid(5).trimmed() == QLatin1String("yes");
             } else if (line.startsWith(QLatin1String("version="))) {
@@ -184,7 +194,7 @@ void UpdatesModule::readState(const QString &action, bool announce)
             Q_EMIT versionsChanged();
         }
         const bool waitsForRestart = state == QLatin1String("ready") || state == QLatin1String("switched");
-        setState(state, date, kept);
+        setState(state, date, kept, number);
         if (wasInstalling && state != s_installing && !waitsForRestart) {
             // It was started before opening the page, so nobody else says it.
             setErrorText(i18n("The update did not finish. The system has not changed. Look for updates to try again."));

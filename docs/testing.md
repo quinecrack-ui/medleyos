@@ -37,6 +37,7 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] Start the previous version from the boot menu (both versions must have this feature). An icon appears at the left of the clock. "Start the Newest One" needs no password and offers to restart; "Restart Later" removes the icon until the next login.
 - [ ] In the same situation, "Keep the One in Use" asks for the password and removes the icon. After a restart, the older version starts without choosing it, and there is no icon.
 - [ ] After "Use This Version" on the previous one and a restart, the icon appears. "Start the Newest One" asks for the password, and the newest one starts after the restart, without any icon.
+- [ ] The page shows the number of the version in use, "MedleyOS v2.20", and each version in the list has its own. It matches the boot menu, `medleyos-update versions` and the newest `v*` tag of the repository.
 - [ ] With the system language set to Spanish, the page is in Spanish.
 
 ## Boot time

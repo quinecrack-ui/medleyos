@@ -5,3 +5,4 @@ cosign.private
 *.iso-CHECKSUM
 __pycache__/
 *.pyc
+/files/version

@@ -16,7 +16,7 @@ Usage: medleyos-update status|check|versions|newer [--machine]
   newer      Say whether a version newer than the one in use is on the disk,
              and which one the computer starts.
   rollback   Start another of those versions from the next restart on: the one
-             with that name in the list, or the previous one. If it is no
+             with that name or number in the list, or the previous one. If it is no
              longer on the disk, it is downloaded again.
   --machine  Print key=value lines for programs (see below).
 
@@ -34,18 +34,22 @@ install` and `pkexec medleyos-update rollback VERSION`. The output is:
                 current     this is the newest image (check only)
                 unknown     nothing is pending; not checked (status only)
   date=DATE     build date of the newer image (YYYY-MM-DD), or empty
+  number=NUMBER its version number, such as 2.19, or empty
   kept=yes|no   whether the newer image is already on this computer, which
                 means that the user went back from it (check only)
-  version=NAME|TIME|FLAGS
+  version=NAME|TIME|FLAGS|NUMBER
                 one line for each version installed until now. TIME is its
                 build time (seconds since 1970), or empty. FLAGS, separated by
                 commas: "booted" (in use), "next" (starts after a restart) and
-                "download" (no longer on the disk).
+                "download" (no longer on the disk). NUMBER is its version
+                number, such as 2.19, or empty.
 `versions --machine` prints only the version lines.
 
 The icon next to the clock (medleyos-version-icon) reads `newer --machine`:
-  current=NAME|TIME  the version in use
-  newer=NAME|TIME    the newest version on the disk, or empty if it is the one
+  current=NAME|TIME|NUMBER
+                     the version in use
+  newer=NAME|TIME|NUMBER
+                     the newest version on the disk, or empty if it is the one
                      in use or an update is waiting for a restart
   default=current|newer|other
                      the one that starts after a restart
@@ -62,6 +66,10 @@ import sys
 import time
 from pathlib import Path
 
+# The version numbers, shared by several commands.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib/medleyos"))
+import versions as version_numbers  # noqa: E402
+
 # The installation runs in its own systemd unit, so that closing System
 # Settings does not interrupt it.
 UNIT = "medleyos-update.service"
@@ -73,6 +81,11 @@ RECORD = Path("/var/lib/medleyos/versions.json")
 # What rpm-ostree writes for each version it installs. It deletes the files
 # when their messages leave the system journal, hence the record above.
 RPM_OSTREE_HISTORY = Path("/var/lib/rpm-ostree/history")
+
+
+# In the recipes.
+NUMBER_LABEL = "org.medleyos.version"
+DEPLOYMENTS = Path("/ostree/deploy")
 
 
 def fail(message):
@@ -136,15 +149,19 @@ def newest_digests(image):
     return digests
 
 
-def build_date(image):
-    """Build date of the newest image. Only informative, so errors are ignored."""
+def newest_image(image):
+    """Build date and number of the newest image. Only informative, so errors
+    are ignored."""
     try:
         result = subprocess.run(["skopeo", "inspect", "--no-tags", image],
                                 capture_output=True, timeout=NETWORK_TIMEOUT, check=True)
-        created = json.loads(result.stdout).get("Created") or ""
+        answer = json.loads(result.stdout)
     except (OSError, ValueError, subprocess.SubprocessError):
-        return ""
-    return created[:10] if re.match(r"\d{4}-\d{2}-\d{2}", created) else ""
+        return "", ""
+    created = answer.get("Created") or ""
+    number = (answer.get("Labels") or {}).get(NUMBER_LABEL) or ""
+    return (created[:10] if re.match(r"\d{4}-\d{2}-\d{2}", created) else "",
+            number if re.fullmatch(r"\d+\.\d+(-test)?", number) else "")
 
 
 def booted_deployment(listed):
@@ -157,6 +174,17 @@ def booted_deployment(listed):
 def build_time(deployment):
     # With added packages, "timestamp" is when they were added.
     return deployment.get("base-timestamp") or deployment.get("timestamp") or 0
+
+
+def version_number(deployment):
+    """Its version number, such as "2.19", or ""."""
+    if deployment.get("checksum"):
+        folder = (DEPLOYMENTS / deployment.get("osname", "default") / "deploy"
+                  / f"{deployment['checksum']}.{deployment.get('serial', 0)}")
+        number = version_numbers.installed_in(folder)
+        if number:
+            return number
+    return version_numbers.built_at(build_time(deployment))
 
 
 def repository(deployment):
@@ -200,12 +228,15 @@ def rpm_ostree_history():
 def past_versions(listed):
     """Every version installed until now, the newest first.
 
-    Returns dictionaries with the keys digest, time and repository.
+    Returns dictionaries with the keys digest, time, repository and number.
     """
     versions = {version["digest"]: version for version in read_record()}
     for deployment in rpm_ostree_history() + listed:
         if re.fullmatch(r"sha256:[0-9a-f]{64}", digest(deployment)):
+            # The history does not say the number of a deleted version.
+            known = versions.get(digest(deployment), {}).get("number")
             versions[digest(deployment)] = {"digest": digest(deployment),
+                                            "number": version_number(deployment) or known or "",
                                             "time": build_time(deployment),
                                             "repository": repository(deployment)}
     return sorted(versions.values(), key=lambda version: version["time"], reverse=True)
@@ -235,7 +266,7 @@ def all_versions(listed):
     edition = repository(booted_deployment(listed))
     return kept_versions(listed) + [
         {"name": version["digest"], "time": version["time"], "booted": False, "next": False,
-         "download": True}
+         "download": True, "number": version.get("number") or version_numbers.built_at(version["time"])}
         for version in past_versions(listed)
         if version["digest"] not in present and version["repository"] == edition]
 
@@ -245,7 +276,7 @@ def kept_versions(listed):
 
     Two deployments with the same image, for example after changing the kernel
     arguments, are one version. Returns dictionaries with the keys name, time,
-    booted and next.
+    booted, next and number.
     """
     versions = {}
     for index, deployment in enumerate(listed):
@@ -255,6 +286,7 @@ def kept_versions(listed):
         if booted or "time" not in version:
             version["name"] = deployment["id"]
             version["time"] = build_time(deployment)
+            version["number"] = version_number(deployment)
         version["booted"] |= booted
         version["next"] |= index == 0
     return list(versions.values())
@@ -279,12 +311,13 @@ def newer_version(listed):
 def print_newer(listed, machine):
     current, newer, default = newer_version(listed)
     if machine:
-        print(f"current={current['name']}|{current['time'] or ''}")
-        print("newer=" + (f"{newer['name']}|{newer['time']}" if newer else ""))
+        print(f"current={current['name']}|{current['time'] or ''}|{current['number']}")
+        print("newer=" + (f"{newer['name']}|{newer['time']}|{newer['number']}" if newer else ""))
         print(f"default={default}")
     elif newer:
         built = time.strftime("%Y-%m-%d %H:%M", time.localtime(newer["time"]))
-        print(f"There is a newer version on this computer, built on {built}: {newer['name']}")
+        print(f"There is a newer version on this computer, built on {built}: "
+              + (f"MedleyOS v{newer['number']}, " if newer["number"] else "") + newer["name"])
         print({"current": "The computer starts the version in use.",
                "newer": "The computer starts the newer version.",
                "other": "The computer starts another version."}[default])
@@ -293,9 +326,9 @@ def print_newer(listed, machine):
 
 
 def find_state(check, listed):
-    """Returns (state, date, kept)."""
+    """Returns (state, date, kept, number)."""
     if installing():
-        return "installing", "", False
+        return "installing", "", False, ""
     booted = booted_deployment(listed)
     # The first deployment is the one that starts after a restart. A change of
     # kernel arguments also creates one, but with the same image.
@@ -305,17 +338,18 @@ def find_state(check, listed):
     ready = (changed and bool(upcoming.get("staged"))
              and build_time(upcoming) >= build_time(booted))
     if changed and not ready:
-        return "switched", "", False
+        return "switched", "", False, ""
     if not check:
-        return ("ready" if ready else "unknown"), "", False
+        return ("ready" if ready else "unknown"), "", False, ""
     image = registry_image(booted)
     newest = newest_digests(image)
     if ready and digest(upcoming) in newest:
-        return "ready", "", False
+        return "ready", "", False, ""
     if digest(booted) in newest:
-        return "current", "", False
+        return "current", "", False, ""
     kept = any(digest(d) in newest for d in listed if not d.get("staged"))
-    return "available", build_date(image), kept
+    date, number = newest_image(image)
+    return "available", date, kept, number
 
 
 def become_root(arguments):
@@ -360,6 +394,9 @@ def choose_version(listed, name):
         name = next((d["id"] for d in after if digest(d) != digest(booted)), "")
         if not name:
             fail("No previous version is kept on this computer.")
+    if re.fullmatch(r"v?\d+\.\d+(-test)?", name):
+        name = next((version["name"] for version in all_versions(listed)
+                     if version["number"] == name.removeprefix("v")), name)
     for index, deployment in enumerate(listed):
         if name in (deployment["id"], digest(deployment)):
             return index
@@ -391,13 +428,14 @@ def print_versions(versions, machine):
     for version in versions:
         flags = [flag for flag in ("booted", "next", "download") if version.get(flag)]
         if machine:
-            print(f"version={version['name']}|{version['time'] or ''}|{','.join(flags)}")
+            print(f"version={version['name']}|{version['time'] or ''}|{','.join(flags)}|{version['number']}")
             continue
         built = (time.strftime("%Y-%m-%d %H:%M", time.localtime(version["time"]))
                  if version["time"] else "unknown")
         notes = {"booted": "in use", "next": "starts after a restart",
                  "download": "not on the disk: it is downloaded if you choose it"}
-        print(f"{version['name']}\n  built: {built}"
+        print((f"MedleyOS v{version['number']}\n  name: " if version["number"] else "")
+              + f"{version['name']}\n  built: {built}"
               + "".join(f"\n  {notes[flag]}" for flag in flags))
 
 
@@ -427,10 +465,11 @@ def main():
     if actions[0] == "newer":
         print_newer(listed, machine)
         return
-    state, date, kept = find_state(actions[0] == "check", listed)
+    state, date, kept, number = find_state(actions[0] == "check", listed)
     if machine:
         print(f"state={state}")
         print(f"date={date}")
+        print(f"number={number}")
         print(f"kept={'yes' if kept else 'no'}")
         print_versions(all_versions(listed), machine)
         return
@@ -438,7 +477,8 @@ def main():
         "ready": "An update is installed. Restart to use it.",
         "switched": "Another version was chosen. Restart to use it.",
         "installing": "An update is being installed.",
-        "available": "There is an update" + (f", built on {date}" if date else "")
+        "available": "There is an update" + (f", MedleyOS v{number}" if number else "")
+                     + (f", built on {date}" if date else "")
                      + (", which is already on this computer" if kept else "")
                      + ". Install it with: sudo medleyos-update install",
         "current": "MedleyOS is up to date.",

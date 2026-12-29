@@ -371,6 +371,8 @@ To stop the notifications: `systemctl --user mask --now medleyos-update-notify.t
 
 The rest of this section uses `bootc`, the tool that manages the system image.
 
+Each update has a number, such as v2.20. It appears in MedleyOS Updates, in the boot menu and in the title of the releases. The first number is the phase of the [roadmap](docs/roadmap.md) and the second one goes up with every update.
+
 Show the running and staged versions:
 
 ```bash

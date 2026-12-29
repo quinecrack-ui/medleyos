@@ -84,6 +84,17 @@ class BootLabelsTest(unittest.TestCase):
         self.assertEqual(self.titles(), ["title MedleyOS 45.1 (Versión anterior) (ostree:0)",
                                          "title MedleyOS 45.1 (ostree:1)"])
 
+    def test_adds_the_number_of_the_versions_published_without_it(self):
+        self.menu(NEW, OLD)
+        for path in self.entries.iterdir():
+            path.write_text(path.read_text(encoding="utf-8").replace("MedleyOS 45.1", "MedleyOS"),
+                            encoding="utf-8")
+        with mock.patch.dict(DATES, {OLD: "2026-12-26 18:50:00 +0000"}):
+            labels.update(self.root)
+            labels.update(self.root)
+        self.assertEqual(self.titles(), ["title MedleyOS (ostree:0)",
+                                         "title MedleyOS v2.4 (Versión anterior) (ostree:1)"])
+
     def test_language_of_the_system(self):
         self.menu(NEW, OLD)
         labels.update(self.root)
