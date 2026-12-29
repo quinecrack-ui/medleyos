@@ -234,8 +234,14 @@ def stop_android():
     # then no app opens until the next login, because it "is already running".
     for _ in range(20):
         if subprocess.run(["pkill", "-USR1", "-f", SESSION], check=False).returncode != 0:
-            return
+            break
         time.sleep(0.5)
+    # It can also leave its disk images mounted, and then Android does not start.
+    # They are detached together because umount fails with a file inside them.
+    for _ in range(10):
+        if not os.path.ismount(WORK / "rootfs"):
+            break
+        subprocess.run(["umount", "-l", str(WORK / "rootfs")], check=False)
 
 
 def arm(on):
