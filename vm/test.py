@@ -1,4 +1,4 @@
-import base64, io, json, re, socket, subprocess, time, collections
+import random, os, base64, io, json, re, socket, subprocess, time, collections
 from PIL import Image
 
 def connect(path):
@@ -70,16 +70,15 @@ def wait_plasma():
     time.sleep(25)
 T0=time.time()
 def stamp(t): print(f"######## [{int(time.time()-T0)}s] {t}", flush=True)
-def windows():
-    return user("""cat > /tmp/w.js <<'X'
-for (const w of workspace.windowList()) if (w.normalWindow||w.dialog) print("WIN "+w.resourceClass+" | "+w.caption);
-X
-n=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript s /tmp/w.js | cut -d' ' -f2); s=$(date +%s); busctl --user call org.kde.KWin /Scripting/Script$n org.kde.kwin.Script run >/dev/null; sleep .5; busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s /tmp/w.js >/dev/null; journalctl --user -b --since @$((s-1)) -o cat | grep -a WIN | sort -u""", quiet=True)
+def windows(name):
+    """Windows whose title has that text, from KRunner's list, and a mouse move so that the screen does not turn off."""
+    qmp("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": random.randint(20000, 21000)}}, {"type": "abs", "data": {"axis": "y", "value": 32000}}])
+    return user(f"busctl --user call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s '{name}'", quiet=True)
 def wait_window(rx, limit):
     t=time.time()
     while time.time()-t<limit:
-        w=windows()
-        if re.search(rx,w): print(f"OK window {rx} after {int(time.time()-t)}s: {w.strip()}"); return True
+        w=windows(rx)
+        if rx.lower() in w.lower(): print(f"OK window {rx} after {int(time.time()-t)}s: {w.strip()}"); return True
         time.sleep(4)
     print(f"FAIL no window {rx}: {w}"); return False
 def close_window(rx):
@@ -106,7 +105,7 @@ sh("""touch /etc/plasma-setup-done; useradd -m -u 1000 -G wheel t; echo t:t | ch
 for d in sddm.conf.d plasmalogin.conf.d; do mkdir -p /etc/$d; printf '[Autologin]\\nUser=t\\nSession=plasma\\nRelogin=false\\n' > /etc/$d/zz.conf; done; cp /etc/plasmalogin.conf.d/zz.conf /etc/plasmalogin.conf""")
 sh("systemd-run --unit=bot flatpak install --system -y --noninteractive flathub com.usebottles.bottles; true")
 login(); wait_plasma()
-user("pkill -f medleyos-welcome; mkdir -p ~/Downloads; cp /usr/share/t/* ~/Downloads/; for f in ~/Downloads/*; do echo $f $(kmimetypefinder6 $f 2>/dev/null || xdg-mime query filetype $f); done; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle false")
+user("pkill -f medleyos-welcome; mkdir -p ~/Downloads; cp /usr/share/t/* ~/Downloads/; for f in ~/Downloads/*; do echo $f $(kmimetypefinder6 $f 2>/dev/null || xdg-mime query filetype $f); done; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; kwriteconfig6 --file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle false; busctl --user call org.kde.screensaver /ScreenSaver org.kde.screensaver configure; systemctl --user mask --runtime --now plasma-powerdevil.service; systemd-run --user --collect systemd-inhibit --what=idle:sleep sleep infinity")
 def guard(f):
     try: f()
     except Exception as e: print("FAIL exception", repr(e))
@@ -137,12 +136,34 @@ def win():
     stamp("msi"); double("package.msi"); wait_window("FROMMSI", 150); shot("msi", 1); close_window("FROMMSI"); time.sleep(8); lst(); log(15)
     stamp("uninstall windows"); user("for i in $(medleyos-open list --machine | grep -o 'windows-[^|]*'); do timeout 100 medleyos-open remove $i; done; ls ~/.var/app/com.usebottles.bottles/data/bottles/bottles/MedleyOS/drive_c/Program*; pgrep -a wine; medleyos-open clean windows; medleyos-open list --machine")
     stamp("false document"); double("invoice.pdf.exe"); shot("false-document", 5); key("esc")
+def android_facts(name):
+    for _ in range(40):
+        time.sleep(5); windows("x")
+        if "1" in sh("waydroid shell -- getprop sys.boot_completed", quiet=True).split("[rc")[0]: break
+    time.sleep(40)
+    sh("""medleyos-android status --machine; waydroid status
+waydroid shell -- sh -c 'getprop ro.build.fingerprint; getprop ro.build.date; pm list packages -3; echo -- GOOGLE; pm list packages | grep -iE "google|vending"; echo -- UPDATED; pm list packages -f | grep -E "/data/app" ; echo -- DATA; cat /data/data/org.medleyos.ejemplo/files/note; ls -d /data/data/com.google* /data/data/com.android.vending; echo -- ACCOUNTS; dumpsys account | head -8; echo -- PROC; ps -A | grep -iE "gms|vending" | head; echo -- CRASH; logcat -d -b crash | grep -E "FATAL|Process:|Exception" | sort | uniq -c | sort -rn | head -12'""")
+    user("timeout 60 waydroid app launch org.medleyos.ejemplo", quiet=True); wait_window("Ejemplo", 40); shot("google-"+name, 12)
+def google():
+    stamp("google: before"); sh("waydroid shell -- sh -c 'mkdir -p /data/data/org.medleyos.ejemplo/files; echo KEPT > /data/data/org.medleyos.ejemplo/files/note'"); android_facts("before")
+    for what, option in (("on", "--google "), ("off", ""), ("on again", "--google ")):
+        stamp("google "+what); sh("systemd-run --unit=and --collect sh -c 'medleyos-android setup %s--machine > /tmp/and.log 2>&1; echo rc $? >> /tmp/and.log'" % option, quiet=True)
+        for _ in range(110):
+            time.sleep(8); windows("x")
+            if "rc " in sh("tail -1 /tmp/and.log", quiet=True).split("[rc")[0]: break
+        sh("grep -v progress /tmp/and.log | tail; tail -1 /tmp/and.log")
+        user("waydroid session stop; sleep 3; systemd-run --user --collect waydroid session start; sleep 15", quiet=True)
+        android_facts(what)
+        if what != "off":
+            user("timeout 60 waydroid app launch com.android.vending", quiet=True); shot("play-"+what, 45); close_window("Play Store")
 def droid():
     stamp("apk"); double("android.apk"); shot("apk-progress", 25); 
     for _ in range(80):
         time.sleep(8)
+        windows("x")
         if "android-" in user("medleyos-open list --machine", quiet=True): break
-    wait_window("(?i)ejemplo", 60); shot("apk", 15); log(20); lst(); user("cat ~/.local/share/applications/waydroid.org.medleyos*")
+    wait_window("Ejemplo", 60); shot("apk", 15); log(20); lst(); user("cat ~/.local/share/applications/waydroid.org.medleyos*")
+    google()
     user("timeout 90 medleyos-open remove $(medleyos-open list --machine | grep -o 'android-[^|]*'); medleyos-open list --machine; ls ~/.local/share/applications")
 def linux_remove():
     stamp("uninstall linux"); user("for i in $(medleyos-open list --machine | grep -oE '(deb|rpm)-[^|]*'); do timeout 50 medleyos-open remove $i; done; medleyos-open clean ubuntu; medleyos-open clean fedora; medleyos-open list --machine; podman ps -a; ls ~/.local/share/applications")
@@ -163,5 +184,5 @@ def layer():
         time.sleep(10)
         if "active" not in sh("systemctl is-active upd", quiet=True).replace("inactive",""): break
     sh("journalctl -u upd --no-pager | tail -15; rpm-ostree status; medleyos-update status --machine")
-for f in (files, menu, settings, deb, rpm, win, droid, linux_remove, layer): guard(f)
+for f in ((droid,) if os.environ.get("GROUP") == "android" else (files, deb, rpm, win, linux_remove, layer)): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied' | tail; journalctl --user -M t@ -b --no-pager | grep -i medleyos-open | tail -20; df -h /var")

@@ -7,6 +7,10 @@ permissions:
   packages: read
 jobs:
   vm:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [desktop, android]
     runs-on: ubuntu-latest
     timeout-minutes: 170
     steps:
@@ -19,4 +23,4 @@ jobs:
           SHA=${{ github.sha }}; [ ! -s vm/image ] || SHA=$(cat vm/image)
           I=ghcr.io/quinecrack-ui/medleyos:${SHA::7}-45
           for n in $(seq 160); do sudo skopeo inspect --raw docker://$I >/dev/null 2>&1 && break; sleep 30; done
-          sudo rm -rf /tmp/m; sudo -E bash vm/run.sh $I
+          sudo rm -rf /tmp/m; sudo GROUP=${{ matrix.group }} bash vm/run.sh $I
