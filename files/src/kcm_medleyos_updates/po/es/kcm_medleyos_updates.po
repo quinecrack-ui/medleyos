@@ -12,6 +12,9 @@ msgstr ""
 msgid "Could not run %1."
 msgstr "No se pudo ejecutar %1."
 
+msgid "The update did not finish. The system has not changed. Look for updates to try again."
+msgstr "La actualización no terminó. El sistema no ha cambiado. Busca actualizaciones para intentarlo de nuevo."
+
 msgid "Could not ask for the password: pkexec is missing."
 msgstr "No se pudo pedir la contraseña: falta pkexec."
 

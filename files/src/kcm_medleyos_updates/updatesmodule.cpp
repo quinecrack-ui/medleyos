@@ -78,6 +78,20 @@ UpdatesModule::UpdatesModule(QObject *parent, const KPluginMetaData &data)
     readState(QStringLiteral("status"));
 }
 
+UpdatesModule::~UpdatesModule()
+{
+    // Changing page destroys this object. A command started with pkexec runs
+    // as root and cannot be stopped from here, and QProcess would wait for it
+    // up to 30 seconds with the window frozen. Let go of it: the task goes
+    // on, and the page reads the state again when it is opened.
+    const auto processes = findChildren<QProcess *>(Qt::FindDirectChildrenOnly);
+    for (QProcess *process : processes) {
+        process->disconnect(this);
+        process->setParent(nullptr);
+        connect(process, &QProcess::finished, process, &QObject::deleteLater);
+    }
+}
+
 QString UpdatesModule::state() const
 {
     return m_state;
@@ -169,13 +183,18 @@ void UpdatesModule::readState(const QString &action, bool announce)
             m_versions = versions;
             Q_EMIT versionsChanged();
         }
+        const bool waitsForRestart = state == QLatin1String("ready") || state == QLatin1String("switched");
         setState(state, date, kept);
+        if (wasInstalling && state != s_installing && !waitsForRestart) {
+            // It was started before opening the page, so nobody else says it.
+            setErrorText(i18n("The update did not finish. The system has not changed. Look for updates to try again."));
+        }
         if (state == s_installing) {
             setTask(s_installing);
             m_pollTimer.start();
         } else if (state == QLatin1String("available") && checking) {
             Q_EMIT updateFound();
-        } else if ((state == QLatin1String("ready") || state == QLatin1String("switched")) && (checking || wasInstalling || announce)) {
+        } else if (waitsForRestart && (checking || wasInstalling || announce)) {
             Q_EMIT restartNeeded();
         }
     });

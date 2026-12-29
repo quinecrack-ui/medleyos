@@ -33,6 +33,7 @@ class UpdatesModule : public KQuickConfigModule
 
 public:
     UpdatesModule(QObject *parent, const KPluginMetaData &data);
+    ~UpdatesModule() override;
 
     QString state() const;
     QString date() const;

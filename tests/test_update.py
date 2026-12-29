@@ -51,6 +51,30 @@ class StateTest(unittest.TestCase):
         self.assertEqual(self.state(listed, "sha256:other"), ("available", "2026-12-28", False))
 
 
+class InstallingTest(unittest.TestCase):
+    def installing(self, unit, transaction):
+        with mock.patch.object(update.subprocess, "run",
+                               return_value=subprocess.CompletedProcess([], 0 if unit else 3)), \
+                mock.patch.object(update, "rpm_ostree_status",
+                                  return_value={"deployments": [], "transaction": transaction}):
+            return update.installing()
+
+    def test_unit_or_rpm_ostree(self):
+        self.assertTrue(self.installing(True, None))
+        self.assertTrue(self.installing(False, ["upgrade", ":1.5", "/a"]))
+        for nothing in (None, [], ["", "", ""]):
+            self.assertFalse(self.installing(False, nothing))
+
+    def test_output_does_not_depend_on_the_page(self):
+        for terminal in (True, False):
+            with mock.patch.object(update, "record_versions"), \
+                    mock.patch.object(update.sys, "stdout", mock.Mock(isatty=lambda: terminal)), \
+                    mock.patch.object(update.subprocess, "run",
+                                      return_value=subprocess.CompletedProcess([], 0)) as run:
+                self.assertTrue(update.run_unit(["true"]))
+            self.assertEqual("--pipe" in run.call_args[0][0], terminal)
+
+
 class VersionsTest(unittest.TestCase):
     def test_list(self):
         output = io.StringIO()
