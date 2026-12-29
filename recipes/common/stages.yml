@@ -22,3 +22,12 @@ stages:
       - type: script
         scripts:
           - build-wallpaper-engine.sh
+
+  # Compiles the part of Plasma that chooses the app for a file, so that
+  # downloads open without a question. Same base image and same tag as above.
+  - name: open-with
+    from: ghcr.io/ublue-os/kinoite-main:45
+    modules:
+      - type: script
+        scripts:
+          - build-open-with.sh
