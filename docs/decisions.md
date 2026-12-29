@@ -251,6 +251,19 @@ BlueBuild's `yafti` module says in its own README that yafti is unmaintained and
 - Each Android app opens in its own window (`persist.waydroid.multi_windows`), which is the goal of MedleyOS. Waydroid's default is a single window for all of Android.
 - The default is without Google Apps: they are proprietary, and Google asks to register each device by hand.
 
+### ARM apps: Teto, downloaded when the user asks (2026-12-29)
+
+Waydroid's official x86_64 image (checked: system `lineage-20.0-20260927`, vendor `20261022`) declares only `x86_64,x86` and has no ARM translator (`ro.dalvik.vm.native.bridge=0`). Android rejects any app whose native code is only for ARM. Apps without native code, or that include an x86 version, work. The Android version is not the cause.
+
+`medleyos-android arm on` installs [Teto](https://github.com/denialwm/teto), based on Google's Berberis, in its [adaptation to Android 13](https://github.com/YuryenUcahh/teto-waydroid-a13). It is under the Apache License 2.0. The version and SHA-256 are fixed in the command.
+
+- Rejected: `libndk_translation` (Google) and `libhoudini` (Intel), which Bazzite offers and which also cover 32-bit ARM. Both are proprietary, and the copies in circulation were taken from ChromeOS and Google Play Games. The license notice in the first allows redistribution only with the sale of a computer with an AMD processor, and the second has none. Taking Google's from the Android SDK is not allowed by the [SDK terms](https://developer.android.com/sdk/terms) (3.4) either.
+- Rejected for now: the Android 16 and 17 images of [WayDroid-ATV](https://github.com/WayDroid-ATV/waydroid-builds). They are not from the Waydroid project, they recommend erasing the data, and they do not say which translator they include.
+- It is off by default until it is tested on real computers, because a fault in the translator can stop Android from starting. Its author tested it on Fedora 45 with an AMD card. If the tests go well, `setup` can turn it on.
+- Risk: the adaptation comes from one person and includes binaries that this project did not build. They run only inside the Android container.
+- Known limits: only 64-bit ARM. Apps that use the camera from native code may fail, because Android 13 lacks a function that the translator's camera library asks for (`ACameraManager_openSharedCamera`).
+- It only works with Android 13. The command checks the version, and `setup` removes the translator if it downloads another one.
+
 ### WinBoat with Docker, in the image and turned off (2026-12-24)
 
 Checked on 2026-12-24 in [WinBoat's README](https://github.com/TibixDev/winboat) (version 0.9.0, beta, MIT license): it needs KVM, 4 GB of memory, 32 GB of disk, FreeRDP 3, and Docker with Compose v2 or Podman with podman-compose.

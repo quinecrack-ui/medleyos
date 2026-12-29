@@ -3,11 +3,16 @@
 
 Usage: medleyos-android status [--machine]
        sudo medleyos-android setup [--google] [--machine]
+       sudo medleyos-android arm on|off
 
   status     Say whether Android is set up. Does not need root.
   setup      Download Android (more than 1 GB) and turn on its service. If it
              fails, run it again. If Android is already set up, it changes to
              the chosen version; apps and data are kept.
+  arm on     Download Teto (8 MB), an open source translator, so that apps made
+             only for 64-bit ARM processors can be installed. Experimental:
+             some of them do not work. Restarts Android.
+  arm off    Remove it.
   --google   Include Google Apps (Play Store). Google asks to register each
              device: see https://docs.waydro.id/faq/google-play-certification
   --machine  Print key=value lines for programs (see below).
@@ -21,6 +26,7 @@ these names stable. status prints:
   android=yes|no        Android is set up
   google=yes|no         ... with Google Apps
   rendering=hardware|software   what this computer can use
+  arm=yes|no            the translator for 64-bit ARM apps is on
 setup prints, while it works:
   step=system|vendor|configure   the two downloads, then the configuration
   progress=0..100                of the current download
@@ -29,12 +35,16 @@ On failure, the last line explains why and the exit code is not 0.
 """
 
 import configparser
+import hashlib
+import io
 import os
 import pty
 import re
 import shutil
 import subprocess
 import sys
+import urllib.request
+import zipfile
 from pathlib import Path
 
 WORK = Path("/var/lib/waydroid")
@@ -57,6 +67,23 @@ SOFTWARE_RENDERING = {"ro.hardware.gralloc": "default",
                       "ro.hardware.egl": "swiftshader"}
 # https://docs.waydro.id/usage/waydroid-prop-options
 OWN_WINDOWS = "persist.waydroid.multi_windows"
+
+# Teto translates 64-bit ARM code (Apache License 2.0). This is its adaptation
+# to Waydroid's Android 13. To change the version, change both values and
+# compare ARM_PROPERTIES with waydroid.cfg.snippet, inside the file.
+ARM_URL = ("https://github.com/YuryenUcahh/teto-waydroid-a13/releases/download/"
+           "v1.0.0/teto-a13-files.zip")
+ARM_SHA256 = "8a70cd0129ab9a6fedc3c53088ae031e9e3db0797df41e99990463080b085030"
+ARM_ANDROID = "13"  # it crashes other versions of Android
+ARM_BRIDGE = "ro.dalvik.vm.native.bridge"
+ARM_PROPERTIES = {"ro.product.cpu.abilist": "x86_64,arm64-v8a,x86",
+                  "ro.product.cpu.abilist32": "x86",
+                  "ro.product.cpu.abilist64": "x86_64,arm64-v8a",
+                  ARM_BRIDGE: "libberberis_arm64.so",
+                  "ro.dalvik.vm.isa.arm64": "x86_64",
+                  "ro.enable.native.bridge.exec": "0",
+                  "ro.enable.native.bridge.exec64": "0",
+                  "ro.berberis.flags": "android-mmap-noreserve"}
 
 
 def fail(message):
@@ -119,6 +146,114 @@ def set_properties(mode, path=None):
     with open(path, "w", encoding="utf-8") as handle:
         config.write(handle)
     return True
+
+
+def android_version(config):
+    """The version of the downloaded Android, such as "13", or "" if unknown."""
+    images = config.get("waydroid", "images_path", fallback=str(WORK / "images"))
+    try:
+        # Reads the file from the disk image without mounting it.
+        output = subprocess.run(["debugfs", "-R", "cat /system/build.prop",
+                                 f"{images}/system.img"], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, check=False).stdout
+    except OSError:
+        return ""
+    found = re.search(r"^ro\.build\.version\.release=(\S+)", output.decode(errors="replace"), re.M)
+    return found.group(1) if found else ""
+
+
+def has_arm(config):
+    return config.get("properties", ARM_BRIDGE, fallback="") == ARM_PROPERTIES[ARM_BRIDGE]
+
+
+def set_arm_properties(on):
+    config = read_config()
+    if not config.has_section("properties"):
+        config.add_section("properties")
+    for key, value in ARM_PROPERTIES.items():
+        if on:
+            config["properties"][key] = value
+        elif config["properties"].get(key) == value:
+            del config["properties"][key]
+    with open(CONFIG, "w", encoding="utf-8") as handle:
+        config.write(handle)
+
+
+def install_arm_files(archive):
+    """Adds the translator to the folder that Waydroid lays over Android's files.
+
+    The list of files is written first, so that "arm off" can always undo it.
+    """
+    prefix = "teto-a13/"
+    names = [n for n in archive.namelist()
+             if n.startswith(prefix + "system/") and not n.endswith("/")]
+    targets = {name: WORK / "overlay" / name.removeprefix(prefix) for name in names}
+    if any(target.exists() for target in targets.values()):
+        fail("Android already has files of another translator. Remove it first.")
+    notes = WORK / "medleyos-arm"
+    notes.mkdir(mode=0o755, exist_ok=True)
+    (notes / "files").write_text(
+        "".join(f"{t.relative_to(WORK)}\n" for t in targets.values()), encoding="utf-8")
+    for name in ("LICENSE.teto", "NOTICE"):
+        (notes / name).write_bytes(archive.read(prefix + name))
+    for name, target in targets.items():
+        for folder in reversed(target.relative_to(WORK).parents):
+            if not (WORK / folder).is_dir():
+                (WORK / folder).mkdir()
+                (WORK / folder).chmod(0o755)
+        target.write_bytes(archive.read(name))
+        target.chmod(0o755 if "/bin/" in name else 0o644)
+
+
+def remove_arm_files():
+    notes = WORK / "medleyos-arm"
+    if not notes.is_dir():
+        return
+    folders = set()
+    for name in (notes / "files").read_text(encoding="utf-8").splitlines():
+        (WORK / name).unlink(missing_ok=True)
+        folders.add((WORK / name).parent)
+    for folder in folders:
+        if folder.name == "arm64" and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+    shutil.rmtree(notes)
+
+
+def arm(on):
+    config = read_config()
+    if not is_set_up():
+        fail("Android is not set up. Run: sudo medleyos-android setup")
+    if on:
+        if has_arm(config):
+            fail("The translator is already on.")
+        if config.get("properties", ARM_BRIDGE, fallback="0") != "0":
+            fail("Android already uses another translator. Remove it first.")
+        if config.get("waydroid", "mount_overlays", fallback="True") != "True":
+            fail("Waydroid's overlays are off (mount_overlays), and the translator needs them.")
+        if android_version(config) != ARM_ANDROID:
+            fail(f"The translator only works with Android {ARM_ANDROID}.")
+        try:
+            with urllib.request.urlopen(ARM_URL, timeout=60) as response:
+                data = response.read()
+        except OSError:
+            fail("Could not download the translator. Check the internet connection and try again.")
+        if hashlib.sha256(data).hexdigest() != ARM_SHA256:
+            fail("The download is damaged or is not the expected one. Nothing was installed.")
+    # Android must not be running while the files below it change.
+    if subprocess.run(["systemctl", "stop", "waydroid-container.service"],
+                      check=False).returncode != 0:
+        fail("Could not stop Android. Nothing was changed.")
+    remove_arm_files()  # also what an interrupted attempt left
+    if on:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            install_arm_files(archive)
+    set_arm_properties(on)
+    apply_configuration(Progress(False))
+    if on:
+        print("Done. Apps for 64-bit ARM can now be installed. If Android does not start,"
+              " run: sudo medleyos-android arm off")
+    else:
+        print("Done. The translator was removed.")
 
 
 class Progress:
@@ -206,20 +341,32 @@ def setup(google, machine):
     # Some errors end with exit code 0, so any error counts.
     if code != 0 or progress.error or not is_set_up():
         fail_download(progress)
+    if machine:
+        print("step=configure", flush=True)
+    changed = set_properties(rendering())
+    config = read_config()
+    if has_arm(config) and android_version(config) != ARM_ANDROID:
+        # A newer Android would not start with this translator.
+        remove_arm_files()
+        set_arm_properties(False)
+        changed = True
+    apply_configuration(progress, changed)
+    if not machine:
+        print("Done. Open Waydroid from the application menu.")
+
+
+def apply_configuration(progress, changed=True):
+    """Makes Waydroid read its configuration again, and starts its service."""
     # The SELinux policy of Waydroid needs its own labels on these files.
     if shutil.which("restorecon"):
         subprocess.run(["restorecon", "-R", "-x", str(WORK)], check=False)
-    if machine:
-        print("step=configure", flush=True)
-    if set_properties(rendering()) and run_waydroid(["upgrade", "--offline"], progress) != 0:
+    if changed and run_waydroid(["upgrade", "--offline"], progress) != 0:
         fail("Android was downloaded, but it could not be configured. Try again.")
     # Later boots do not need it: D-Bus starts it when an Android app opens.
     service = subprocess.run(["systemctl", "start", "waydroid-container.service"],
                              check=False)
     if service.returncode != 0:
         fail("Android was downloaded, but its service did not start. Restart the computer.")
-    if not machine:
-        print("Done. Open Waydroid from the application menu.")
 
 
 def main():
@@ -229,10 +376,16 @@ def main():
     if arguments in (["-h"], ["--help"]):
         print(__doc__)
         return
+    if actions in (["arm", "on"], ["arm", "off"]) and not options:
+        if os.geteuid() != 0:
+            os.execvp("pkexec", ["pkexec", os.path.realpath(__file__), *arguments])
+        arm(actions[1] == "on")
+        return
     if (actions not in (["status"], ["setup"]) or options - {"--google", "--machine"}
             or (actions == ["status"] and "--google" in options)):
         print("Usage: medleyos-android status [--machine]")
         print("       sudo medleyos-android setup [--google] [--machine]")
+        print("       sudo medleyos-android arm on|off")
         sys.exit(2)
     machine = "--machine" in options
     if actions == ["setup"]:
@@ -247,11 +400,14 @@ def main():
         print(f"android={'yes' if ready else 'no'}")
         print(f"google={'yes' if google else 'no'}")
         print(f"rendering={mode}")
+        print(f"arm={'yes' if ready and has_arm(read_config()) else 'no'}")
         return
     if ready:
         print("Android is set up" + (" with Google Apps." if google else " without Google Apps."))
     else:
         print("Android is not set up. Run: sudo medleyos-android setup")
+    if ready and has_arm(read_config()):
+        print("The translator for 64-bit ARM apps is on.")
     if mode == "software":
         print("This computer has no graphics card that Waydroid can use, so Android is slow.")
 
