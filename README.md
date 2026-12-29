@@ -371,6 +371,24 @@ sudo bootc switch --enforce-container-sigpolicy ghcr.io/quinecrack-ui/medleyos:l
 systemctl reboot
 ```
 
+## Using the computer from another one
+
+`medleyos-remote` lets you use this computer from anywhere, for example from a laptop during a trip. It is off in a new installation. Set it up in front of the computer, and try it, before you need it:
+
+1. Run `sudo medleyos-remote on`. The first time it prints a link: open it and sign in to [Tailscale](https://tailscale.com), or create an account, which is free for personal use. At the end it prints the address of the computer.
+2. On the other computer, install Tailscale and sign in with the same account.
+3. Connect to that address with a remote desktop (RDP) client, using the name and password of your MedleyOS account. The screen appears locked, and the same password unlocks it.
+
+Tailscale is a private network between your own devices. The remote desktop and SSH do not answer on any other network, not even your home network, and nothing has to be opened in the router. Whoever gets into your Tailscale account can try your password, so turn on two-step verification in the account you use for it, and use a good password.
+
+While it is on, the computer signs in by itself when it starts, because the remote desktop only works inside a session, and then locks the screen. It does not sleep. Do not shut it down or restart into Windows from far away: only somebody in front of it could bring it back. Restarting is fine; wait a few minutes and connect again.
+
+If the picture freezes, which KRdp can do with some clients, run `medleyos-remote repair` through SSH (`ssh USER@ADDRESS`) and connect again.
+
+**New versions are tried first.** After an update, MedleyOS asks whether everything works. If nobody answers in 20 minutes, the computer restarts into the version it had. It also goes back if it is turned off and on before the answer. You can answer through SSH with `medleyos-remote keep`. What it cannot solve alone is a computer that freezes while it starts: it needs somebody, or a smart plug, to cut the power and give it back, and the firmware setting that turns the computer on when power returns ("Restore on AC Power Loss" or similar). This needs a `/boot` partition that GRUB can write to, such as the ext4 one that the installer creates.
+
+`medleyos-remote status` shows the address, and `sudo medleyos-remote off` undoes everything.
+
 ## Games with anti-cheat
 
 Since 2 December 2026, Easy Anti-Cheat has a Linux version (EAC Linux v2), and Fortnite runs on Linux in beta through the Epic Games Launcher and Proton. EAC Linux v2 does not use a kernel module; instead, it requires a verifiable boot. According to [Epic's announcement](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2):
