@@ -170,6 +170,7 @@ The maintainer asked that what is characteristic of MedleyOS can be turned on fr
 Plasma saves the panels in each user's folder, and an update must not delete panels that somebody has arranged. They change only when the user asks, in System Settings > Look and Bars or with `medleyos-appearance desktop mosaic`. The command saves the panels first, and `desktop previous` puts them back.
 
 - The icons and the side of the window buttons are system defaults, so they do change with the update for those who never chose others. `desktop previous` also sets Breeze icons and buttons on the right.
+- The shape of the window buttons does not change with the update. Plasma copies the decoration of the global theme to `~/.config/kdedefaults` once for each user, and that copy goes before the system defaults (seen in a virtual machine with Plasma 6.8). `desktop mosaic` sets it, and so does `menu medleyos` in a Mosaic desktop that still has the buttons of Breeze, which is what the first version of Mosaic left.
 - The command runs the same layout file as new users. In a session that is already open, the dock does not show its pinned apps until Plasma starts again (seen with Plasma 6.6), so the command restarts `plasma-plasmashell.service`. Open windows are not affected.
 - To go back, the command stops Plasma, copies the files and starts it, because Plasma writes them when it closes.
 - With Mosaic, the assistant does not ask where the panel goes: there is already a bar at each edge.
