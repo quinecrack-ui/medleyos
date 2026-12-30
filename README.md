@@ -285,6 +285,7 @@ What to keep in mind:
 
 - Opening a file from the internet runs it, as on Windows. The programs can read and change your files: Windows programs, the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos; those from `.deb`, `.rpm` and AppImage files, your whole home folder. Open only files that you trust, and read [Viruses and malware](#viruses-and-malware).
 - Programs from `.deb` and `.rpm` files do not update by themselves. To update one, open its newer file.
+- If an installer has several files, keep them in a folder of their own. An `.exe` or `.msi` that is directly in your home folder cannot see the files next to it.
 - A few Windows programs need drivers or services of Windows, and do not work in Wine.
 
 Everything can also be done in a terminal, with `medleyos-open FILE`; `medleyos-open --help` explains the rest. What the programs print is in `~/.local/state/medleyos/open.log`.
@@ -295,7 +296,7 @@ Viruses made for Windows and Android can do harm in MedleyOS. They are programs,
 
 | Program | What it can reach |
 | --- | --- |
-| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords. If the file is directly in your home folder, it reaches the whole home folder |
+| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords. |
 | Windows game in Steam (Proton) | The folder of Steam, with its games and its session, and the disks and USB drives mounted in `/mnt`, `/media` or `/run/media`. It can read Pictures and Music, but not change them |
 | Windows program in WinBoat | That Windows and everything in it. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
 | Android app (Waydroid) | What you save in Android and the permissions you give the app. Waydroid does not share your home folder with Android |
@@ -303,17 +304,23 @@ Viruses made for Windows and Android can do harm in MedleyOS. They are programs,
 
 All of them can use the internet and your local network, so they can send out what they read.
 
-A Windows or Android virus does not normally damage MedleyOS itself: the system is read-only, and these programs do not run as administrator. There are exceptions. A program can use a security flaw to get out of where it runs, because Wine is not made to contain malware and Android shares the kernel of the system. With Docker turned on for WinBoat, a `.deb`, `.rpm` or AppImage program can become administrator without your password. A Windows program that can write to your whole home folder can also leave there something that runs later as a Linux program.
+A Windows or Android virus does not normally damage MedleyOS itself: the system is read-only, and these programs do not run as administrator. There are exceptions. A program can use a security flaw to get out of where it runs, because Wine is not made to contain malware and Android shares the kernel of the system. With Docker turned on for WinBoat, a `.deb`, `.rpm` or AppImage program can become administrator without your password. A Windows program in WinBoat that can write to your whole home folder can also leave there something that runs later as a Linux program.
 
 To reduce the risk:
 
 - Download programs from the page of their author, and Android apps from a store you trust. Avoid cracks and modified games or apps.
 - Keep a copy of your files on a disk that is not always connected. Going back to an earlier version of MedleyOS does not recover your files.
-- Do not open an `.exe` or `.msi` that is directly in your home folder. Leave it in Downloads or in a folder of its own.
+- Turn on the automatic copies of the next section if you open programs that you do not know well.
 - Leave home folder sharing off in WinBoat if you do not need it. Without it, "Open With > WinBoat" cannot open files of your computer.
 - Update MedleyOS and your apps, because updates fix security flaws.
 
 If you think that you opened a virus, disconnect the computer from the internet and close the program. Uninstalling it is not enough. For a Windows program, uninstall all the programs of the bottle and delete the bottle in System Settings > Installed Apps. For an Android app, uninstall it. If the program could reach your whole home folder, back up your documents and reinstall the system. In every case, change from another device the passwords that it could read, and recover damaged files from your copy.
+
+### Protection that you can turn on
+
+System Settings > Virus Protection, and a step of the first-boot assistant, can turn on automatic copies. They are off by default, and nothing runs while they are off. Once a day, MedleyOS copies the home folders of all users and keeps each copy for a week. To recover a file, open a copy in System Settings and drag the file to your folder. The copies are Btrfs snapshots: they take no space at first, but what you change or delete keeps taking up space until its copies are a week old. Games, containers, Android, Bottles and Steam are left out, and so is the `Games` folder. They need the Btrfs file system, which the installer uses by default. They are on the same disk, so they do not replace a backup on another one, and they do not stop a virus from reading your files.
+
+In a terminal, `sudo medleyos-protection copies on` and `medleyos-protection status`.
 
 ## MedleyOS in System Settings
 
@@ -327,6 +334,7 @@ What MedleyOS adds has its own group in System Settings:
 | Android Apps | Downloads Android, with or without Google Apps, and turns on the translator for ARM apps |
 | Games | Lists your Steam games that do not work on Linux, and restarts into Windows |
 | Anti-Cheat | Turns on the kernel settings of Easy Anti-Cheat |
+| Virus Protection | Copies your files once a day (see [Protection that you can turn on](#protection-that-you-can-turn-on)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
 
 ## First-boot assistant
@@ -338,6 +346,7 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 | Look | Dark or light colors, panel at the bottom or top | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
 | Android apps | Downloads Android for Waydroid (more than 1 GB), with or without Google Apps | `sudo medleyos-android setup [--google]` |
 | Windows programs that Wine cannot run | Turns on Docker and downloads WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
+| Protection against viruses | Copies your files once a day | `sudo medleyos-protection copies on` |
 | Games with Easy Anti-Cheat | Turns on the settings those games need and, after the restart, explains what else is missing | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
 | Games that do not work on Linux | Warns about your installed Steam games, and can restart into Windows | `medleyos-games`, `sudo medleyos-windows next` |
 

@@ -466,11 +466,21 @@ A package added with `rpm-ostree install` needs a restart, makes each update reb
 A double click runs the file, also when it was just downloaded and also if it is an AppImage without permission to run, which the launcher adds. The usual warning would appear for every file, so people would accept it without reading it, and this was asked to work without questions. What limits the damage:
 
 - Nothing runs as root on the system. Package scripts run as root only inside the container, which is the user's own outside of it. They can read and change the files of the user, because the home folder is shared so that the programs can open documents.
-- Windows programs see some folders, not the whole home folder, unless the file is directly in it: the launcher gives access to the folder of the file.
+- Windows programs see some folders, not the whole home folder. If the file is directly in the home folder, they get only the file (2026-12-30; before, they got the whole folder).
 - A program whose name pretends to be a document (`invoice.pdf.exe`, or with characters that reverse the text) is the only one that asks before running.
 - Packages are not checked against any signature: a `.deb` or `.rpm` downloaded from a web page seldom has a known one.
 
 This is the same risk as on Windows without SmartScreen, or as double clicking an installer on any system. A malicious program can take the user's files. Both READMEs warn about it at the top and explain in "Viruses and malware" what each kind of program can reach (2026-12-30). That table comes from the launcher, the Flathub permissions of Bottles and Steam, the compose file of WinBoat 0.9.0 and the container configuration of Waydroid: check it when any of them changes.
+
+### Optional daily copies against viruses (2026-12-30)
+
+`medleyos-protection` keeps daily copies of the home folders. It is off by default because the maintainer does not want everyone to pay for it in space.
+
+Isolating the Windows programs, so that they could only write in their bottle and in an exchange folder, was written and then left out by decision of the maintainer.
+
+The copies are Btrfs snapshots of `/var/home`, a subvolume of its own in the default partitioning of Fedora Atomic. The alternatives were Snapper and btrbk, which need another package and a configuration for each computer, and cannot leave out folders unless they are turned into subvolumes, which means moving the user's games. Here root makes a snapshot in a folder closed to users, deletes from it what is left out, and makes it read-only. It never follows links while deleting, because users could point them to files of others. A copy expires by age and never because of a full disk, so a program cannot make the good copies disappear by filling it; new copies stop at 5 % of free space instead. A systemd timer starts the command once a day with the lowest priority, and no process stays. Users cannot change or delete a copy. An administrator can, and so can programs that use Docker.
+
+WinBoat 0.9 can only share the whole home folder or nothing, and it is nothing by default. Waydroid shares nothing. So neither has an option here. Linux programs from `.deb`, `.rpm` and AppImage files keep the whole home folder, by decision of the maintainer: malware for them is rare, and their users expect it.
 
 ### When a program does not work (2026-12-29)
 

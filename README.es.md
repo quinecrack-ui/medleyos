@@ -287,6 +287,7 @@ Qué tener en cuenta:
 
 - Abrir un archivo de internet lo ejecuta, igual que en Windows. Los programas pueden leer y cambiar tus archivos: los de Windows, la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos; los de archivos `.deb`, `.rpm` y AppImage, toda tu carpeta personal. Abre solo archivos de confianza y lee [Virus y malware](#virus-y-malware).
 - Los programas de archivos `.deb` y `.rpm` no se actualizan solos. Para actualizar uno, abre su archivo más nuevo.
+- Si un instalador tiene varios archivos, guárdalos en una carpeta propia. Un `.exe` o `.msi` que está directamente en tu carpeta personal no ve los archivos que tiene al lado.
 - Algunos programas de Windows necesitan drivers o servicios de Windows y no funcionan en Wine.
 
 Todo se puede hacer también en una terminal, con `medleyos-open ARCHIVO`; `medleyos-open --help` explica el resto. Lo que muestran los programas queda en `~/.local/state/medleyos/open.log`.
@@ -297,7 +298,7 @@ Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son prog
 
 | Programa | A qué puede llegar |
 | --- | --- |
-| `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas. Si el archivo está directamente en tu carpeta personal, llega a toda la carpeta personal |
+| `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas. |
 | Juego de Windows en Steam (Proton) | La carpeta de Steam, con sus juegos y su sesión, y los discos y memorias USB montados en `/mnt`, `/media` o `/run/media`. Puede leer Imágenes y Música, pero no cambiarlas |
 | Programa de Windows en WinBoat | Ese Windows y todo lo que contiene. Si al preparar WinBoat activaste compartir la carpeta personal, también toda tu carpeta personal |
 | App de Android (Waydroid) | Lo que guardes en Android y los permisos que des a la app. Waydroid no comparte tu carpeta personal con Android |
@@ -305,17 +306,23 @@ Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son prog
 
 Todos pueden usar internet y tu red local, así que pueden enviar fuera lo que lean.
 
-Un virus de Windows o Android normalmente no daña MedleyOS en sí: el sistema es de solo lectura y estos programas no se ejecutan como administrador. Hay excepciones. Un programa puede aprovechar un fallo de seguridad para salir de donde se ejecuta, porque Wine no está hecho para contener malware y Android comparte el kernel del sistema. Con Docker activado para WinBoat, un programa `.deb`, `.rpm` o AppImage puede convertirse en administrador sin tu contraseña. Un programa de Windows que pueda escribir en toda tu carpeta personal también puede dejar en ella algo que se ejecute después como programa de Linux.
+Un virus de Windows o Android normalmente no daña MedleyOS en sí: el sistema es de solo lectura y estos programas no se ejecutan como administrador. Hay excepciones. Un programa puede aprovechar un fallo de seguridad para salir de donde se ejecuta, porque Wine no está hecho para contener malware y Android comparte el kernel del sistema. Con Docker activado para WinBoat, un programa `.deb`, `.rpm` o AppImage puede convertirse en administrador sin tu contraseña. Un programa de Windows en WinBoat que pueda escribir en toda tu carpeta personal también puede dejar en ella algo que se ejecute después como programa de Linux.
 
 Para reducir el riesgo:
 
 - Descarga los programas de la página de su autor, y las apps de Android de una tienda de confianza. Evita los cracks y los juegos o apps modificados.
 - Guarda una copia de tus archivos en un disco que no esté siempre conectado. Volver a una versión anterior de MedleyOS no recupera tus archivos.
-- No abras un `.exe` o `.msi` que esté directamente en tu carpeta personal. Déjalo en Descargas o en una carpeta propia.
+- Activa las copias automáticas del apartado siguiente si abres programas que no conoces bien.
 - Deja sin activar en WinBoat la opción de compartir la carpeta personal si no la necesitas. Sin ella, "Abrir con > WinBoat" no puede abrir archivos de tu ordenador.
 - Actualiza MedleyOS y tus apps, porque las actualizaciones corrigen fallos de seguridad.
 
 Si crees que has abierto un virus, desconecta el ordenador de internet y cierra el programa. No basta con desinstalarlo. Si es un programa de Windows, desinstala todos los programas de la botella y borra la botella en Preferencias del sistema > Aplicaciones instaladas. Si es una app de Android, desinstálala. Si el programa podía llegar a toda tu carpeta personal, copia tus documentos y reinstala el sistema. En todos los casos, cambia desde otro dispositivo las contraseñas que haya podido leer y recupera los archivos dañados de tu copia.
+
+### Protección que puedes activar
+
+En Preferencias del sistema > Protección contra virus, y en un paso del asistente de primer arranque, puedes activar las copias automáticas. Vienen desactivadas, y mientras lo están no hay nada en marcha. Una vez al día, MedleyOS copia las carpetas personales de todos los usuarios y guarda cada copia una semana. Para recuperar un archivo, abre una copia en Preferencias del sistema y arrastra el archivo a tu carpeta. Las copias son instantáneas de Btrfs: al principio no ocupan espacio, pero lo que cambies o borres sigue ocupándolo hasta que sus copias tengan una semana. Quedan fuera los juegos, los contenedores, Android, Bottles y Steam, y también la carpeta `Games`. Necesitan el sistema de archivos Btrfs, que el instalador usa por defecto. Están en el mismo disco, así que no sustituyen a una copia de seguridad en otro, y no impiden que un virus lea tus archivos.
+
+En una terminal, `sudo medleyos-protection copies on` y `medleyos-protection status`.
 
 ## MedleyOS en Preferencias del sistema
 
@@ -329,6 +336,7 @@ Lo que añade MedleyOS tiene su propio grupo en Preferencias del sistema:
 | Aplicaciones de Android | Descarga Android, con o sin las aplicaciones de Google, y activa el traductor de aplicaciones ARM |
 | Juegos | Muestra tus juegos de Steam que no funcionan en Linux y reinicia en Windows |
 | Antitrampas | Activa los ajustes del kernel de Easy Anti-Cheat |
+| Protección contra virus | Copia tus archivos una vez al día (ver [Protección que puedes activar](#protección-que-puedes-activar)) |
 | Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
 
 ## Asistente de primer arranque
@@ -340,6 +348,7 @@ La primera vez que cada usuario inicia sesión se abre el Asistente de MedleyOS.
 | Aspecto | Colores oscuros o claros, panel abajo o arriba | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
 | Aplicaciones de Android | Descarga Android para Waydroid (más de 1 GB), con o sin las apps de Google | `sudo medleyos-android setup [--google]` |
 | Programas de Windows que Wine no abre | Activa Docker y descarga WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
+| Protección contra virus | Copia tus archivos una vez al día | `sudo medleyos-protection copies on` |
 | Juegos con Easy Anti-Cheat | Activa los ajustes que necesitan esos juegos y, tras reiniciar, explica qué más falta | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
 | Juegos que no funcionan en Linux | Avisa sobre los juegos de Steam que tienes instalados y permite reiniciar en Windows | `medleyos-games`, `sudo medleyos-windows next` |
 
