@@ -313,6 +313,16 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Wallpaper Engine: the switch agrees with `medleyos-wallpaper-engine status`.
 - [ ] Closing the password window leaves every switch as it was.
 
+### App icons
+
+- [ ] App Icons opens from the application menu and from System Settings, and lists the apps of Linux, Windows and Android.
+- [ ] "Generate 3 Icons" shows three; the chosen one appears in the page, the menu, the panel and the title of the window without logging out.
+- [ ] "Search the Internet" finds the logo of Firefox, Steam and VLC. Without a connection, it says so.
+- [ ] "Generate for All" changes all the apps. The switch goes back to the original icons and shows the chosen ones again.
+- [ ] After starting Android again, its apps keep the chosen icons.
+- [ ] Changing between dark and light colors keeps the chosen icons and changes the rest.
+- [ ] An app uninstalled afterwards leaves no entry in the menu.
+
 ### Virus protection
 
 - [ ] The assistant and System Settings > Virus Protection show the three options off, and `systemctl is-enabled medleyos-protection-copy.timer` says `disabled`.

@@ -1,0 +1,106 @@
+# Spanish translation of the "App Icons" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_icons\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 of %2"
+msgstr "%1 de %2"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Amber"
+msgstr "Ámbar"
+
+msgid "Blue"
+msgstr "Azul"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Choose an app to give it an icon in the style of MedleyOS. Its logo stays the same; what changes is the background, the light and the shadow."
+msgstr "Elige una aplicación para darle un icono con el estilo de MedleyOS. Su logo sigue igual; lo que cambia es el fondo, la luz y la sombra."
+
+msgid "Choose the one that you want:"
+msgstr "Elige el que quieras:"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Could not connect to the icon catalogs."
+msgstr "No se pudo conectar con los catálogos de iconos."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Each app without a chosen icon gets the generated one that is seen best. You can change any of them later, or go back to its own icon."
+msgstr "Cada aplicación sin icono elegido recibe el generado que mejor se ve. Después puedes cambiar cualquiera o volver a su icono de siempre."
+
+msgid "Generate"
+msgstr "Generar"
+
+msgid "Generate 3 Icons"
+msgstr "Generar 3 iconos"
+
+msgid "Generate for All"
+msgstr "Generar para todas"
+
+msgid "Generate for All…"
+msgstr "Generar para todas…"
+
+msgid "Generate or search for icons first."
+msgstr "Primero genera o busca iconos."
+
+msgid "Icons are generated on this computer. A search sends the words that you see to Iconify, Flathub and GitHub. The logos belong to their owners."
+msgstr "Los iconos se generan en este ordenador. Al buscar se envían las palabras que ves a Iconify, Flathub y GitHub. Los logos son de sus propietarios."
+
+msgid "It has a chosen icon"
+msgstr "Tiene un icono elegido"
+
+msgid "It has its own icon"
+msgstr "Tiene su icono de siempre"
+
+msgid "Its own background"
+msgstr "Su propio fondo"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "No icons were found with that name."
+msgstr "No se han encontrado iconos con ese nombre."
+
+msgid "Plasma did not change the icons."
+msgstr "Plasma no ha cambiado los iconos."
+
+msgid "Run this command as your own user, without sudo."
+msgstr "Ejecuta esta orden con tu usuario, sin sudo."
+
+msgid "Search the Internet"
+msgstr "Buscar en internet"
+
+msgid "Show the chosen icons"
+msgstr "Mostrar los iconos elegidos"
+
+msgid "That app is not in the application menu."
+msgstr "Esa aplicación no está en el menú."
+
+msgid "There are no apps in the menu"
+msgstr "No hay aplicaciones en el menú"
+
+msgid "Use Its Own Icon"
+msgstr "Usar su icono de siempre"
+
+msgid "With its color"
+msgstr "Con su color"
+
+msgid "Words to search for"
+msgstr "Palabras que buscar"

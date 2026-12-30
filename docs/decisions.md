@@ -586,6 +586,17 @@ The pages of MedleyOS were spread over the groups of Plasma, and Docker, Android
 
 The pages have no logic. Five of them have no C++ of their own either: they share `files/src/common`, with the class that the assistant already used to run the `medleyos-*` commands.
 
+### App icons: the original logo on a tile, chosen by the user (2026-12-30)
+
+`medleyos-icons` gives the installed apps icons in the style of the Mosaic look. The maintainer asked for two ways, generating about three icons and searching for them, with the user choosing in both, and for icons that nobody can mistake for another app.
+
+- No AI. Image models deform logos, and they need a download of several gigabytes and a powerful graphics card, or an external service. Instead, the logo is only scaled and placed on the tile, with a shadow. The first of the three tiles is the one that differs most from the border of the logo (distance in CIELAB); a tile that is too similar is replaced by another one or gets a halo. An icon that already is a full square or circle fills the tile with its own background. An app without an icon gets its initials.
+- The search uses Iconify (sets of logos in color), Flathub and Papirus: they are free and need no account. SteamGridDB, for games, needs a personal key, so it is not used; Steam games already have an icon to generate from. Iconify asks not to abuse its public server, so there is one search for each press of the button. The page says what is sent and shows the license that each catalog gives.
+- No logo of others is in the image. What is generated or found stays in the user's folder. Trademarks belong to their owners, whatever the license of the drawing.
+- The icons are in a theme of the user, `medleyos-apps`, that inherits from the one in use. Turning them off is going back to that theme. Some menu entries have the path of a file (Android, Windows) or a general icon that other places also use; those entries get a name of their own and keep the original in `X-MedleyOS-Icon`. For an entry of the system, that is a copy in the user's folder, made again when the original changes.
+- Waydroid writes its entries again each time that it starts. `medleyos-icons.path` notices it, and only runs while the icons are on. systemd watches the folders, so no process waits.
+- PNG and not SVG: Qt does not apply `clipPath`, and the logos of others use more of SVG than Qt draws.
+
 ## License
 
 ### Apache License 2.0 for everything in the repository (2026-12-19)

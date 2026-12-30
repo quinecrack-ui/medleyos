@@ -57,6 +57,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/system/` | Files copied as-is into the image root |
 | `files/scripts/apply-theme-defaults.py` | Build-time script that makes the MedleyOS theme the default for new users |
 | `files/system/usr/bin/medleyos-open`, `files/system/usr/lib/medleyos/launcher/` | The launcher that opens Windows, Android and Linux files, and its modules |
+| `files/system/usr/bin/medleyos-icons`, `files/system/usr/lib/medleyos/icons/` | The icons of the installed apps in the style of MedleyOS: `draw.py` draws them, `search.py` looks for logos, `theme.py` puts them on the desktop |
 | `files/scripts/set-file-associations.py` | Build-time script that makes the launcher the default application of those files |
 | `files/src/kcm_medleyos_*/`, `files/src/common/` | Source of the MedleyOS pages in System Settings (C++ and QML), and what they share, compiled in a build stage (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
@@ -359,12 +360,24 @@ What MedleyOS adds has its own group in System Settings:
 | --- | --- |
 | MedleyOS Updates | Looks for system updates, installs them and goes back to earlier versions |
 | Installed Apps | Lists what you installed by opening a file, and uninstalls it |
+| App Icons | Gives your apps icons in the style of MedleyOS (see [App icons](#app-icons)) |
 | Windows Programs | Opens Bottles, turns Docker on or off, and downloads or removes WinBoat |
 | Android Apps | Downloads Android, with or without Google Apps, and turns on the translator for ARM apps |
 | Games | Lists your Steam games that do not work on Linux, and restarts into Windows |
 | Anti-Cheat | Turns on the kernel settings of Easy Anti-Cheat |
 | Virus Protection | Turns on an antivirus, the isolation of Windows programs and automatic copies of your files (see [Protection that you can turn on](#protection-that-you-can-turn-on)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
+
+### App icons
+
+App Icons, in System Settings or in the application menu, shows the apps of your menu: Linux, Windows and Android. Choose one and pick its new icon in one of two ways:
+
+- Generate: draws three icons on your computer from the logo that the app already has. The logo is not redrawn or recolored; the background, the light and the shadow change.
+- Search the Internet: looks for the logo in Iconify, Flathub and Papirus, and shows what it finds, with its source and license, on the same background. You can change the words. It connects only when you press the button, and sends only those words.
+
+"Generate for All" gives an icon at once to every app that has none chosen, and you can change them one by one later. "Use Its Own Icon" goes back to the original, and the switch does it for all without losing what you chose. The apps themselves are not modified. The logos belong to their owners.
+
+In a terminal, `medleyos-icons` does the same.
 
 ## First-boot assistant
 

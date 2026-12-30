@@ -1,0 +1,19 @@
+[Unit]
+Description=Keep the chosen icons in the application menu
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=%h/.local/share/medleyos/app-icons.json
+# Installing several apps in a row is normal.
+StartLimitIntervalSec=0
+
+# Started by medleyos-icons.path, and once at login for the changes that a
+# system update made. It ends after about a second.
+[Service]
+Type=oneshot
+# An installation writes several files: wait for all of them.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/bin/medleyos-icons sync
+
+[Install]
+WantedBy=graphical-session.target
