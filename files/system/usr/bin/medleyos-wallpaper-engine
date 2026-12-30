@@ -70,7 +70,7 @@ PLUGIN = "com.github.catsout.wallpaperEngineKde"
 PACKAGE_SOURCE = Path("/usr/share/medleyos/wallpaper-engine-image")
 PACKAGE = (Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
            / "wallpapers/medleyos-wallpaper-engine")
-DEFAULT_IMAGE = "file:///usr/share/wallpapers/MedleyOS/"
+DEFAULT_IMAGE = "file:///usr/share/wallpapers/MedleyOSMosaic/"
 
 SCRIPT_NAME = "medleyos-selection.js"
 ANCHOR = '<script src="scripts/scripts.js"></script>'

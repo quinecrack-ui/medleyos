@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generates the MedleyOS wallpaper and the theme previews.
+"""Generates the hexagon wallpaper ("MedleyOS").
+
+It was the default until the Mosaic desktop, and users can still choose it.
+The default one is in generate_mosaic_wallpaper.py.
 
 The wallpaper is a hexagon mosaic with a dark gradient and a few accent
 colored tiles. Everything comes from this script: there are no third-party
@@ -37,8 +40,6 @@ ACCENTS = [
 
 ROOT = Path(__file__).resolve().parent.parent
 WALLPAPER_DIR = ROOT / "files/system/usr/share/wallpapers/MedleyOS/contents/images"
-PREVIEW_DIR = (ROOT / "files/system/usr/share/plasma/look-and-feel/"
-               "org.medleyos.desktop/contents/previews")
 OUTPUT_SIZES = [(3840, 2160), (2560, 1440), (1920, 1080)]
 
 
@@ -106,18 +107,14 @@ def render():
 def main():
     image = render()
     WALLPAPER_DIR.mkdir(parents=True, exist_ok=True)
-    PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
     for width, height in OUTPUT_SIZES:
         resized = image if (width, height) == image.size else image.resize((width, height), Image.LANCZOS)
         resized.save(WALLPAPER_DIR / f"{width}x{height}.png")
 
-    image.resize((1920, 1080), Image.LANCZOS).save(
-        PREVIEW_DIR / "fullscreenpreview.jpg", quality=88)
-    image.resize((640, 360), Image.LANCZOS).save(PREVIEW_DIR / "preview.png")
     image.resize((640, 360), Image.LANCZOS).save(
         WALLPAPER_DIR.parent / "screenshot.png")
-    print("Images written to", WALLPAPER_DIR, "and", PREVIEW_DIR)
+    print("Images written to", WALLPAPER_DIR)
 
 
 if __name__ == "__main__":
