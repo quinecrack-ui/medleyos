@@ -486,12 +486,14 @@ WinBoat 0.9 can only share the whole home folder or nothing, and it is nothing b
 
 An antivirus of our own would need new virus samples every day, people who study them and servers to distribute the signatures. ClamAV has all that and is free. It detects less than commercial products, and the page says so. Scanning each file when it is opened was left out: loading the signatures takes 6 seconds on a fast server and more on a hard disk.
 
-Measured on Fedora 45 with ClamAV 1.4.7 (GitHub Actions, one core): 985 MB of memory, 6 seconds to load the signatures, and 2 minutes and 10 seconds for 13,000 files of 2.1 GB, about 16 MB per second. For that reason:
+On Fedora 45 with ClamAV 1.4.7 (measured in GitHub Actions, one core), `clamscan` uses 985 MB of memory, 5 to 6 seconds to load the signatures, and about 2 minutes for 13,000 files of 2.1 GB, about 16 MB per second. For that reason:
 
-- `clamd`, which keeps the signatures in memory, is not installed. `clamscan` runs for each scan and ends.
+- `clamscan`, which runs for each scan and ends, is the default. The user can choose `clamd`, which keeps the signatures in memory.
 - The daily scan only takes the files whose change time is newer than the last scan, and ClamAV does not start if there are none. Once a week it takes all, because new signatures can recognize old files.
 - It leaves out Steam, media files and the data files of some game engines, which would take hours and which no system runs.
 - It has the lowest priority of processor and disk, and waits until the computer has been on for ten minutes.
+
+`clamd` takes 7 seconds to load the signatures and then keeps 950 MB of memory. With it, scanning a small file takes 0.1 seconds instead of 5. It finds the same, because the engine, the signatures and the limits are the same. Scanning many files takes about the same time the first time: 13.6 seconds and 14.2 seconds for 1,200 files on one computer. `medleyos-antivirus-clamd.service` runs it in the user's session with the lowest priority, not the system service of Fedora. It waits until two minutes after the computer starts. While it is not ready, or if it fails, `clamscan` does the work. After an update it drops the old signatures before loading the new ones, so it never needs 2 GB.
 
 Everything belongs to the user, also the signatures and the timers, so no part of it runs as root and it asks for no password. The cost is 110 MB for each user who turns it on. ClamAV reads hostile files, so running it as root would be a risk.
 

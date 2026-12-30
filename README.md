@@ -327,7 +327,15 @@ The antivirus uses [ClamAV](https://www.clamav.net), which is free and open sour
 - It updates its list of viruses every 2 days, or as often as you choose.
 - It never deletes or moves a file by itself. In System Settings you choose what to do with each one: move it to quarantine, where it cannot be opened, ignore it or delete it.
 
-ClamAV does not check files when you open them, and does not look inside files larger than 400 MB. It only runs during a scan, when it uses about 1 GB of memory. Turning the antivirus on downloads about 110 MB. If the computer was off at the chosen time, the scan is done after you log in, ten minutes after the computer started.
+You choose how ClamAV works. Both ways find the same viruses, and take about the same time to scan all your files:
+
+| | Save memory (`clamscan`), by default | Scan at once (`clamd`) |
+|---|---|---|
+| Memory | About 1 GB during a scan, nothing the rest of the time | About 1 GB all the time, from two minutes after the computer starts |
+| Scanning one small file | About 6 seconds, more with a hard disk | Less than a second |
+| Good for | Computers with little memory, or if you scan few files by hand | Computers with memory to spare, if you scan files by hand often |
+
+ClamAV does not check files when you open them, and does not look inside files larger than 400 MB. Turning the antivirus on downloads about 110 MB. If the computer was off at the chosen time, the scan is done after you log in, ten minutes after the computer started.
 
 The isolation limits the programs that you open with a double click. They can only change their own space and the folder "Windows" of your home folder, which they see as drive W:. Put there the documents that you want to open with them, and the portable programs that save files next to themselves. They can still read the folder of the file that you open, and use the internet. Steam games and WinBoat do not change.
 

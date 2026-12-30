@@ -306,7 +306,8 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Turning on the antivirus downloads the signatures without a password, and "Scan for Viruses" appears with a right click in Dolphin. Turning it off removes both.
 - [ ] Scanning the [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/), which is harmless, shows a notification whose button opens the page. Quarantine, Restore, Ignore and Delete work.
 - [ ] Scanning a clean folder shows the progress and says how many files it scanned.
-- [ ] `systemctl --user list-timers` shows the times chosen in the page. At the time of the daily scan nothing is shown if there are no viruses, and `ps aux | grep clam` shows nothing after it.
+- [ ] `systemctl --user list-timers` shows the times chosen in the page. At the time of the daily scan nothing is shown if there are no viruses, and with `clamscan` `ps aux | grep clam` shows nothing after it.
+- [ ] After choosing "Scan at once (clamd)", the page says that it is loading and then stops saying it, and scanning a small file takes less than a second. `systemctl --user status medleyos-antivirus-clamd.service` shows about 1 GB of memory. It works again two minutes after a restart. Choosing "Save memory (clamscan)" or turning off the antivirus stops it.
 - [ ] While the daily scan runs, a game and the desktop stay smooth, also with a hard disk.
 - [ ] Turning on the copies asks for the password and makes the first one. "Open" shows the home folder of that moment, and a file dragged from there can be edited.
 - [ ] Changing the frequency, the duration and the free space asks for the password, and `systemctl list-timers medleyos-protection-copy.timer` shows the new time. Deleting one copy removes only that one.

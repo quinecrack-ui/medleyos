@@ -329,7 +329,15 @@ El antivirus usa [ClamAV](https://www.clamav.net), que es libre y de código abi
 - Actualiza su lista de virus cada 2 días, o con la frecuencia que elijas.
 - Nunca borra ni mueve un archivo por su cuenta. En Preferencias del sistema eliges qué hacer con cada uno: moverlo a la cuarentena, donde no se puede abrir, ignorarlo o borrarlo.
 
-ClamAV no comprueba los archivos al abrirlos ni mira dentro de los que pasan de 400 MB. Solo funciona durante un análisis, y entonces usa cerca de 1 GB de memoria. Activar el antivirus descarga unos 110 MB. Si el ordenador estaba apagado a la hora elegida, el análisis se hace después de iniciar sesión, cuando el ordenador lleva diez minutos encendido.
+Tú eliges cómo funciona ClamAV. Las dos formas encuentran los mismos virus y tardan más o menos lo mismo en analizar todos tus archivos:
+
+| | Ahorrar memoria (`clamscan`), de serie | Analizar al instante (`clamd`) |
+|---|---|---|
+| Memoria | Cerca de 1 GB durante un análisis, nada el resto del tiempo | Cerca de 1 GB todo el tiempo, desde dos minutos después de encender el ordenador |
+| Analizar un archivo pequeño | Unos 6 segundos, más con un disco duro | Menos de un segundo |
+| Conviene | En ordenadores con poca memoria, o si analizas pocos archivos a mano | En ordenadores con memoria de sobra, si analizas archivos a mano a menudo |
+
+ClamAV no comprueba los archivos al abrirlos ni mira dentro de los que pasan de 400 MB. Activar el antivirus descarga unos 110 MB. Si el ordenador estaba apagado a la hora elegida, el análisis se hace después de iniciar sesión, cuando el ordenador lleva diez minutos encendido.
 
 El aislamiento limita los programas que abres con doble clic. Solo pueden cambiar su propio espacio y la carpeta "Windows" de tu carpeta personal, que ven como la unidad W:. Pon ahí los documentos que quieras abrir con ellos y los programas portables que guardan archivos a su lado. Pueden seguir leyendo la carpeta del archivo que abras y usando internet. Los juegos de Steam y WinBoat no cambian.
 

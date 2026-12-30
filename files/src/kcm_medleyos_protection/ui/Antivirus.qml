@@ -143,7 +143,7 @@ ColumnLayout {
 
     Paragraph {
         Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
-        text: i18n("It loads the list of viruses for each scan. Each one takes some seconds to start, 6 or more, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing.")
+        text: i18n("It loads the list of viruses for each scan. Each one takes about 6 seconds to start, more with a hard disk, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing.")
     }
 
     QQC2.RadioButton {
