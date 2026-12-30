@@ -1,13 +1,16 @@
 set -ex
-for f in usr/bin/medleyos-antivirus usr/bin/medleyos-protection usr/bin/medleyos-open usr/lib/medleyos/launcher/windows.py; do install -D -m "$(stat -c %a files/system/$f)" files/system/$f vm/overlay/$f; done
+for f in usr/bin/medleyos-antivirus usr/bin/medleyos-protection usr/bin/medleyos-open $(cd files/system && ls usr/lib/medleyos/launcher/*.py); do install -D -m "$(stat -c %a files/system/$f)" files/system/$f vm/overlay/$f; done
 O=$PWD/vm/t; mkdir -p $O vm/overlay /tmp/m; touch vm/overlay/.keep; cd /tmp/m
 cat > w.c <<'C'
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 static char out[2000];
-static void w(const char*n,const char*p){ FILE*f=fopen(p,"w"); int ok=0; if(f){ ok=fputs("changed",f)>=0; ok=!fclose(f)&&ok; } sprintf(out+strlen(out)," %s=%s",n,ok?"yes":"no"); }
-static void r(const char*n,const char*p){ FILE*f=fopen(p,"r"); sprintf(out+strlen(out)," %s=%s",n,f?"yes":"no"); if(f)fclose(f); }
+static int wr(const char*p){ FILE*f=fopen(p,"w"); int ok=0; if(f){ ok=fputs("changed",f)>=0; ok=!fclose(f)&&ok; } return ok; }
+static int rd(const char*p){ FILE*f=fopen(p,"r"); if(f)fclose(f); return f!=0; }
+static void t(const char*n,const char*p,int(*g)(const char*)){ char v[900]; int a=g(p),b=0; if(!strncmp(p,"Z:\\home",7)){ sprintf(v,"Z:\\var%s",p+2); b=g(v); } sprintf(out+strlen(out)," %s=%s",n,a&&b?"both":a?"home":b?"varhome":"no"); }
+#define w(n,p) t(n,p,wr)
+#define r(n,p) t(n,p,rd)
 int WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d){
  char p[600],q[700]; GetModuleFileNameA(0,p,600); *strrchr(p,'\\')=0; strcpy(out,"RESULT");
  w("writeDocuments","Z:\\home\\t\\Documents\\letter.txt"); r("readDocuments","Z:\\home\\t\\Documents\\letter.txt");

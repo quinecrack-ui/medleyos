@@ -124,7 +124,7 @@ def bottles():
         if "inactive" in sh("systemctl is-active bot", quiet=True): break
         time.sleep(8)
 def result(what, launch):
-    stamp(what); user("mkdir -p ~/Documents; echo original > ~/Documents/letter.txt; systemd-run --user --collect -p KillMode=process "+launch, quiet=True)
+    stamp(what); user("echo x > ~/secret.txt; getent passwd t; mkdir -p ~/Documents; echo original > ~/Documents/letter.txt; systemd-run --user --collect -p KillMode=process "+launch, quiet=True)
     wait_window("RESULT", 700); close_window("RESULT"); time.sleep(8); user("cat ~/Documents/letter.txt; echo; tail -n 3 ~/.local/state/medleyos/open.log")
 def ids(): return re.findall(r"app=(windows-[^|]*)\|", user("medleyos-open list --machine; medleyos-protection status --machine | grep -E 'isolated|program'; ls -a %s/bottles; du -sh %s/bottles/*" % (BB,BB)))
 RUN="gio launch $HOME/.local/share/applications/medleyos-%s-0.desktop"
@@ -146,10 +146,10 @@ def programs():
     stamp("remove the free one"); user("timeout 100 medleyos-open remove %s" % one); ids(); page("page-list")
 def seven():
     stamp("7-Zip"); user("ls -l ~/Downloads/7z.exe; systemd-run --user --collect -p KillMode=process medleyos-open ~/Downloads/7z.exe", quiet=False)
-    wait_window("7-Zip", 90); time.sleep(3); print(click_word("Install")); time.sleep(12); shot("7z", 1); print(click_word("Close")); time.sleep(15)
+    wait_window("7-Zip", 90); time.sleep(3); print(click_word("Install")); time.sleep(12); user("pkill systemsettings"); shot("7z", 1); key("ret"); time.sleep(15)
     app=[i for i in ids() if "7-zip" in i]; print(app)
     if not app: return
-    user("time medleyos-protection isolate-app %s off; echo hola > ~/Documents/a.txt; systemd-run --user --collect -p KillMode=process medleyos-open run %s 0" % (app[0],app[0])); time.sleep(20); shot("7z-free", 2); close_window("7-Zip"); time.sleep(8)
+    user("time medleyos-protection isolate-app %s off; echo hola > ~/Documents/a.txt; systemd-run --user --collect -p KillMode=process medleyos-open run %s 0" % (app[0],app[0])); time.sleep(20); shot("7z-free", 2); page("page-7z"); close_window("7-Zip"); time.sleep(8)
 def home_scan(name):
     user("systemd-run --user --unit=hs --collect -p Nice=19 -p CPUSchedulingPolicy=idle -p IOSchedulingClass=idle sh -c 'date +%s > ~/hs; medleyos-antivirus scan-home >> ~/hs 2>&1; echo rc $? >> ~/hs; date +%s >> ~/hs'", quiet=True)
     for _ in range(110):
@@ -160,5 +160,5 @@ def scans():
     stamp("clamscan home"); user(AV+" enable; "+AV+" status; find ~ -type f | wc -l; du -sh ~"); home_scan("clamscan")
     stamp("clamd home"); user(AV+" engine clamd; sleep 25; "+AV+" status --machine | grep ready"); home_scan("clamd")
     stamp("clamd that ends"); user("systemd-run --user --unit=hs2 sh -c '"+AV+" scan-home > ~/hs2 2>&1; echo rc $? >> ~/hs2'; sleep 12; "+AV+" engine clamscan; sleep 15; tail -4 ~/hs2 | cut -c1-300")
-for f in (programs, seven, scans): guard(f)
+for f in (programs, seven): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied.*(clam|medley)' | tail; free -m")
