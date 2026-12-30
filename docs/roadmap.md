@@ -55,6 +55,7 @@ Status: implemented, and not yet confirmed by the maintainer on a real computer.
 - Installers leave the installed app in the application menu. It can be uninstalled from there or from System Settings, without a terminal.
 - Windows programs can also be opened with WinBoat or with another bottle, from "Open With".
 - A MedleyOS group in System Settings with everything specific to MedleyOS: updates, installed apps, Windows programs, Android, games, anti-cheat and Wallpaper Engine. The first-boot assistant stays.
+- App Icons: gives the installed apps icons in the style of the new look, generated from their logo or found on the internet.
 - Tests of the launcher in GitHub Actions, with installers made by the tests.
 
 The reasons for each choice, and what was learned from blendOS, are in [decisions.md](decisions.md), "Universal launcher".
