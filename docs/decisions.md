@@ -241,6 +241,10 @@ On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphic
 
 The boot loader reads the whole initramfs before Linux starts, which took 15 s on the same computer. In the Nvidia edition it was 331 MB, and 103 MB of them were firmware of nouveau, a driver that this edition blocks. `files/scripts/omit-nouveau.sh` leaves it out: 225 MB. The Nvidia driver and its own firmware stay, because without them there would be no picture until the disk is mounted, not even to type the password of an encrypted disk. `check-nvidia-initramfs.sh` stops the build if they are missing.
 
+### One kernel in the Nvidia edition (2026-12-30)
+
+When the kernel of the base image is older than the one the Nvidia driver was built for, the Nvidia installer replaces it. Until v3.6 this left a folder of the old kernel in `/usr/lib/modules`, with no kernel in it, and the build made an initramfs for it that nothing used. The kernel in use was complete. `files/scripts/keep-one-kernel.sh` removes such folders before the initramfs is made, and stops the build unless exactly one kernel is left, because an image with two could start the one without the Nvidia driver.
+
 ### A game controller keeps the screen on (2026-12-28)
 
 Plasma on Wayland does not count a game controller as activity, so the screen turned off in the middle of a game played only with one. `medleyos-controller-activity` reads the controller, and while it is used asks Plasma to keep the screen on, with the same request that video players make (`org.freedesktop.ScreenSaver`). It takes the request back 60 seconds after the last use, and Plasma's own timeouts for the screen and the lock start then. A stick at rest does not count: it has to move an eighth of its range.

@@ -33,6 +33,11 @@ modules:
   - type: akmods
     nvidia-driver: nvidia-open
 
+  # The installer above can replace the kernel and leave a folder of the old one.
+  - type: script
+    scripts:
+      - keep-one-kernel.sh
+
   # Makes the initramfs smaller, so that the boot loader reads it sooner.
   - type: script
     scripts:
