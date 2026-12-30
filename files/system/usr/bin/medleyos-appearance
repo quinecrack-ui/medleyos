@@ -5,6 +5,7 @@ Usage: medleyos-appearance status [--machine]
        medleyos-appearance theme dark|light
        medleyos-appearance panel bottom|top
        medleyos-appearance desktop mosaic|previous
+       medleyos-appearance menu medleyos|plasma
 
   theme   Color scheme (MedleyOSDark or MedleyOSLight) and matching icons. The
           wallpaper and the panel do not change.
@@ -13,7 +14,10 @@ Usage: medleyos-appearance status [--machine]
           and dock), with their wallpaper, icons and window buttons. The
           panels that the user had are saved first.
   desktop previous  Goes back to the saved panels, with Breeze icons and the
-          window buttons at the right.
+          window buttons of Breeze at the right.
+  menu    Changes the application menu of the panels, and leaves the rest as it
+          is: "medleyos" has an area for Linux, Windows and Android, and
+          "plasma" is Plasma's own menu.
 
 It runs as the user, inside the Plasma session, and changes only that user's
 settings. The same can be done by hand in System Settings > Colors & Themes
@@ -24,11 +28,13 @@ and in the panel's edit mode.
   panel=bottom|top|other
   desktop=mosaic|other|unknown   unknown: Plasma did not answer
   previous=yes|no   "desktop previous" has something to go back to
+  menu=medleyos|plasma|other   other: there is no menu that "menu" can change
 Keep these names stable: the assistant and the page of System Settings depend on them.
 """
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -48,6 +54,7 @@ LAYOUT = Path("/usr/share/plasma/look-and-feel/org.medleyos.desktop/contents/lay
               "/org.kde.plasma.desktop-layout.js")
 # Only the panels of Mosaic have this widget.
 MOSAIC_WIDGET = "org.medleyos.activeapp"
+MENUS = {"medleyos": "org.medleyos.menu", "plasma": "org.kde.plasma.kickoff"}
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 # Where Plasma keeps the panels, their widgets and the wallpaper.
@@ -56,14 +63,15 @@ SAVED = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
          / "medleyos/desktop-before-mosaic")
 SHELL_SERVICE = "plasma-plasmashell.service"
 
-# Finds the panel with the application menu (any of Plasma's three menus).
+# Finds the panel with the application menu (that of MedleyOS or any of Plasma's).
 FIND_PANEL = """
-var menus = ["org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];
-var found = null;
+var menus = ["org.medleyos.menu", "org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"];
+var found = null, foundMenu = "";
 panels().forEach(function (panel) {
     menus.forEach(function (menu) {
         if (!found && panel.widgets(menu).length > 0) {
             found = panel;
+            foundMenu = menu;
         }
     });
 });
@@ -149,10 +157,16 @@ def current_desktop():
     return answer if answer in ("mosaic", "other") else "unknown"
 
 
-def set_buttons(left, right):
-    """Buttons of the windows, with KWin's letters: X close, I minimize,
-    A maximize, H help, M menu, S on all desktops."""
-    for key, value in (("ButtonsOnLeft", left), ("ButtonsOnRight", right)):
+def current_menu():
+    answer = plasma_script(FIND_PANEL + "print(foundMenu);")
+    return next((name for name, menu in MENUS.items() if menu == answer), "other")
+
+
+def set_buttons(left, right, library, theme):
+    """Window decoration and its buttons, with KWin's letters: X close,
+    I minimize, A maximize, H help, M menu, S on all desktops."""
+    for key, value in (("ButtonsOnLeft", left), ("ButtonsOnRight", right),
+                       ("library", library), ("theme", theme)):
         run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
              "--key", key, value])
     run(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"])
@@ -193,7 +207,7 @@ def set_mosaic():
     # The dock of a session that is already open does not read the apps that
     # the layout pins to it until Plasma starts again.
     run(["systemctl", "--user", "restart", SHELL_SERVICE])
-    set_buttons("XIA", "")
+    set_buttons("XIA", "", "org.medleyos.decoration", "MedleyOS")
     set_icons(THEMES.get(current_theme(), THEMES["dark"])[1])
 
 
@@ -209,8 +223,43 @@ def set_previous():
                 shutil.copy2(SAVED / name, CONFIG / name)
     finally:
         run(["systemctl", "--user", "start", SHELL_SERVICE])
-    set_buttons("MS", "HIAX")
+    set_buttons("MS", "HIAX", "org.kde.breeze", "Breeze")
     set_icons(BREEZE.get(current_theme(), "breeze-dark"))
+
+
+def replace_menu(content, old, new):
+    """The file of the panels with another menu in the place of the old one."""
+    groups = set(re.findall(rf"(?m)^(\[.+\])\n(?:[^\[\n].*\n)*?plugin={re.escape(old)}$", content))
+    group, lines = "", []
+    for line in content.split("\n"):
+        if line.startswith("["):
+            group = line
+        if group in groups and line == f"plugin={old}":
+            line = f"plugin={new}"
+        # The size of the window of the old menu.
+        if (line.startswith(("popupWidth=", "popupHeight="))
+                and group.removesuffix("[Configuration]") in groups):
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def set_menu(name):
+    menu = current_menu()
+    if menu == name:
+        return
+    if menu == "other":
+        fail("There is no panel with the application menu.")
+    # In the file and not with a script, so that the menu keeps its place in
+    # the panel. Plasma writes the file when it closes.
+    if run(["systemctl", "--user", "stop", SHELL_SERVICE]) is None:
+        fail("Could not talk to the Plasma desktop.")
+    try:
+        path = CONFIG / PLASMA_FILES[0]
+        content = path.read_text(encoding="utf-8")
+        path.write_text(replace_menu(content, MENUS[menu], MENUS[name]), encoding="utf-8")
+    finally:
+        run(["systemctl", "--user", "start", SHELL_SERVICE])
 
 
 def set_icons(name):
@@ -229,10 +278,12 @@ def main():
         print(f"panel={current_panel()}")
         print(f"desktop={current_desktop()}")
         print(f"previous={'yes' if SAVED.is_dir() else 'no'}")
+        print(f"menu={current_menu()}")
     elif arguments == ["status"]:
         print(f"Theme: {current_theme()}")
         print(f"Panel: {current_panel()}")
         print(f"Desktop: {current_desktop()}")
+        print(f"Menu: {current_menu()}")
     elif len(arguments) == 2 and arguments[0] == "theme" and arguments[1] in THEMES:
         set_theme(arguments[1])
     elif len(arguments) == 2 and arguments[0] == "panel" and arguments[1] in ("bottom", "top"):
@@ -241,11 +292,14 @@ def main():
         set_mosaic()
     elif arguments == ["desktop", "previous"]:
         set_previous()
+    elif len(arguments) == 2 and arguments[0] == "menu" and arguments[1] in MENUS:
+        set_menu(arguments[1])
     else:
         print("Usage: medleyos-appearance status [--machine]")
         print("       medleyos-appearance theme dark|light")
         print("       medleyos-appearance panel bottom|top")
         print("       medleyos-appearance desktop mosaic|previous")
+        print("       medleyos-appearance menu medleyos|plasma")
         sys.exit(2)
 
 

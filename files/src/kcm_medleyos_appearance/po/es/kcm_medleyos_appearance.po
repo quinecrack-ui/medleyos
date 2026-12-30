@@ -12,62 +12,74 @@ msgstr ""
 msgid "%1 stopped without an explanation."
 msgstr "%1 se detuvo sin dar una explicación."
 
-msgid "Could not run %1."
-msgstr "No se pudo ejecutar %1."
+msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and the window buttons go to the left, with the shape of the tiles of the logo."
+msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo. También cambia el fondo y los iconos, y los botones de las ventanas pasan a la izquierda, con la forma de las piezas del logotipo."
+
+msgid "Application menu"
+msgstr "Menú de aplicaciones"
 
 msgid "Colors"
 msgstr "Colores"
 
+msgid "Could not change the colors."
+msgstr "No se pudieron cambiar los colores."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Could not talk to the Plasma desktop."
+msgstr "No se pudo hablar con el escritorio Plasma."
+
 msgid "Dark"
 msgstr "Oscuro"
-
-msgid "Light"
-msgstr "Claro"
-
-msgid "Mosaic desktop"
-msgstr "Escritorio Mosaico"
-
-msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and moves the window buttons to the left."
-msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo. También cambia el fondo y los iconos, y pone los botones de las ventanas a la izquierda."
-
-msgid "It replaces the panels that you have now. They are saved, and you can go back to them from here."
-msgstr "Sustituye los paneles que tienes ahora. Se guardan, y puedes volver a ellos desde aquí."
-
-msgid "Use the Mosaic Desktop"
-msgstr "Usar el escritorio Mosaico"
 
 msgid "Go Back to the Previous Desktop"
 msgstr "Volver al escritorio anterior"
 
-msgid "You are using it. To move or change the bars, right-click one of them."
-msgstr "Lo estás usando. Para mover o cambiar las barras, haz clic derecho en una de ellas."
+msgid "It replaces the panels that you have now. They are saved, and you can go back to them from here."
+msgstr "Sustituye los paneles que tienes ahora. Se guardan, y puedes volver a ellos desde aquí."
 
-msgid "Could not change the colors."
-msgstr "No se pudieron cambiar los colores."
+msgid "Light"
+msgstr "Claro"
 
-msgid "The colors changed, but the icons did not."
-msgstr "Los colores han cambiado, pero los iconos no."
+msgid "Menu with an area for Linux, Windows and Android"
+msgstr "Menú con una zona para Linux, otra para Windows y otra para Android"
 
-msgid "Could not talk to the Plasma desktop."
-msgstr "No se pudo comunicar con el escritorio Plasma."
+msgid "Mosaic desktop"
+msgstr "Escritorio Mosaico"
 
-msgid "There is no panel with the application menu."
-msgstr "No hay ningún panel con el menú de aplicaciones."
+msgid "No bar has an application menu that can be changed here."
+msgstr "Ninguna barra tiene un menú de aplicaciones que se pueda cambiar aquí."
 
 msgid "Run this command as your own user, without sudo."
 msgstr "Ejecuta esta orden con tu usuario, sin sudo."
 
-msgid "The files of the desktop are missing."
-msgstr "Faltan los archivos del escritorio."
+msgid "The colors changed, but the icons did not."
+msgstr "Se han cambiado los colores, pero no los iconos."
 
 msgid "The current desktop could not be saved, so nothing was changed."
 msgstr "No se pudo guardar el escritorio actual, así que no se ha cambiado nada."
 
+msgid "The desktop changed, but the icons did not."
+msgstr "El escritorio ha cambiado, pero los iconos no."
+
 msgid "The desktop could not be changed."
 msgstr "No se pudo cambiar el escritorio."
+
+msgid "The files of the desktop are missing."
+msgstr "Faltan los archivos del escritorio."
+
+msgid "There is no panel with the application menu."
+msgstr "No hay ningún panel con el menú de aplicaciones."
 
 msgid "There is no previous desktop to go back to."
 msgstr "No hay ningún escritorio anterior al que volver."
 
-msgid "The desktop changed, but the icons did not."
-msgstr "El escritorio ha cambiado, pero los iconos no."
+msgid "Turned off, the menu is the one of Plasma. The bars close for a moment when you change it."
+msgstr "Desactivado, el menú es el de Plasma. Las barras se cierran un momento al cambiarlo."
+
+msgid "Use the Mosaic Desktop"
+msgstr "Usar el escritorio Mosaico"
+
+msgid "You are using it. To move or change the bars, right-click one of them."
+msgstr "Lo estás usando. Para mover o cambiar las barras, haz clic derecho en una de ellas."
