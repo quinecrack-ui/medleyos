@@ -20,6 +20,7 @@ MESSAGES = {
     "medleyos_welcome": ["medleyos-android", "medleyos-antivirus", "medleyos-appearance", "medleyos-protection",
                          "medleyos-winboat", "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
+    "kcm_medleyos_appearance": ["medleyos-appearance"],
     "kcm_medleyos_games": ["medleyos-windows"],
     "kcm_medleyos_protection": ["medleyos-antivirus", "medleyos-protection"],
     "kcm_medleyos_wallpaper": ["medleyos-wallpaper-engine"],

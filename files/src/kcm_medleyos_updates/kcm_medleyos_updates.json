@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Look for MedleyOS updates and install them",
         "Description[es]": "Buscar actualizaciones de MedleyOS e instalarlas",
-        "Icon": "system-software-update",
+        "Icon": "medleyos-updates",
         "Name": "MedleyOS Updates",
         "Name[es]": "Actualizaciones de MedleyOS"
     },

@@ -1,0 +1,131 @@
+"""Changing to the Mosaic desktop and back, and the icon themes."""
+
+import configparser
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+from unittest import mock
+
+from helpers import BIN, ROOT, load
+
+appearance = load(BIN / "medleyos-appearance")
+
+ICONS = ROOT / "files/system/usr/share/icons"
+LAYOUT = ROOT / "files/system" / str(appearance.LAYOUT).lstrip("/")
+
+
+class DesktopTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.config = Path(folder.name) / "config"
+        self.saved = Path(folder.name) / "state/medleyos/desktop-before-mosaic"
+        self.config.mkdir()
+        self.write("old panels")
+        self.desktop = "other"
+        self.commands = []
+        for name, value in (("CONFIG", self.config), ("SAVED", self.saved), ("LAYOUT", LAYOUT),
+                            ("run", self.run_command), ("plasma_script", self.plasma)):
+            patch = mock.patch.object(appearance, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    @property
+    def panels(self):
+        return self.config / appearance.PLASMA_FILES[0]
+
+    def write(self, text):
+        self.panels.write_text(text, encoding="utf-8")
+
+    def run_command(self, command):
+        self.commands.append(command)
+        if command[:3] == ["systemctl", "--user", "stop"]:
+            self.write("written when Plasma closes")
+        return ""
+
+    def plasma(self, script):
+        if "new Panel" in script:
+            self.assertLess(script.index("var before = panels()"), script.index("new Panel"))
+            self.write("mosaic panels")
+            self.desktop = "mosaic"
+            return ""
+        return self.desktop
+
+    def buttons(self):
+        return [command[-1] for command in self.commands if command[0] == "kwriteconfig6"]
+
+    def test_there_and_back(self):
+        appearance.set_mosaic()
+        self.assertEqual(self.panels.read_text(encoding="utf-8"), "mosaic panels")
+        self.assertEqual(self.buttons(), ["XIA", ""])
+        self.assertIn(["systemctl", "--user", "restart", appearance.SHELL_SERVICE], self.commands)
+        self.commands.clear()
+        appearance.set_previous()
+        self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
+        self.assertEqual(self.buttons(), ["MS", "HIAX"])
+        self.assertIn(["systemctl", "--user", "start", appearance.SHELL_SERVICE], self.commands)
+
+    def test_mosaic_again_keeps_the_first_copy(self):
+        appearance.set_mosaic()
+        appearance.set_mosaic()
+        self.assertEqual((self.saved / self.panels.name).read_text(encoding="utf-8"), "old panels")
+
+    def test_nothing_changes_if_plasma_does_not_answer(self):
+        self.desktop = None
+        with self.assertRaises(SystemExit), mock.patch("builtins.print"):
+            appearance.set_mosaic()
+        self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
+        self.assertFalse(self.saved.exists())
+
+    def test_nothing_to_go_back_to(self):
+        with self.assertRaises(SystemExit), mock.patch("builtins.print"):
+            appearance.set_previous()
+        self.assertEqual(self.commands, [])
+
+    def test_the_layout_has_the_widget_that_identifies_mosaic(self):
+        self.assertIn(f'addWidget("{appearance.MOSAIC_WIDGET}")', LAYOUT.read_text(encoding="utf-8"))
+        metadata = ROOT / "files/src/plasmoid_medleyos_activeapp/package/metadata.json"
+        self.assertIn(f'"{appearance.MOSAIC_WIDGET}"', metadata.read_text(encoding="utf-8"))
+
+
+class IconsTest(unittest.TestCase):
+    def test_files(self):
+        for theme in ("MedleyOS", "MedleyOS-Light"):
+            index = configparser.ConfigParser(interpolation=None)
+            index.optionxform = str
+            index.read(ICONS / theme / "index.theme", encoding="utf-8")
+            for folder in index["Icon Theme"]["Directories"].split(","):
+                self.assertIn(folder, index)
+                icons = list((ICONS / theme / folder).iterdir())
+                self.assertTrue(icons)
+                for icon in icons:
+                    text = icon.read_text(encoding="utf-8")  # fails on a broken link
+                    ElementTree.fromstring(text)
+                    # Qt ignores these, so the icon would look different.
+                    self.assertNotRegex(text, r"<(clipPath|mask|filter|image)\b", icon)
+                    self.assertLessEqual(set(re.findall(r"url\(#([^)]+)\)", text)),
+                                         set(re.findall(r'id="([^"]+)"', text)), icon)
+
+    def test_every_page_has_its_icon(self):
+        for page in (ROOT / "files/src").glob("kcm_medleyos_*/kcm_medleyos_*.json"):
+            name = re.search(r'"Icon": "([^"]+)"', page.read_text(encoding="utf-8"))[1]
+            self.assertTrue((ICONS / f"hicolor/scalable/apps/{name}.svg").is_file(), name)
+
+    def test_committed_icons_are_those_of_the_script(self):
+        # The script writes over the repository, so it runs on a copy.
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder)
+            subprocess.run(["cp", "-r", "--parents", "tools/generate_icons.py",
+                            "files/system/usr/share/icons", copy], cwd=ROOT, check=True)
+            subprocess.run([sys.executable, copy / "tools/generate_icons.py"], check=True,
+                           stdout=subprocess.DEVNULL)
+            subprocess.run(["diff", "-r", "--no-dereference", ICONS,
+                            copy / "files/system/usr/share/icons"], check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

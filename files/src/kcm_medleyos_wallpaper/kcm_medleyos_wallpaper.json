@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Show on the desktop the wallpapers chosen in Wallpaper Engine",
         "Description[es]": "Mostrar en el escritorio los fondos elegidos en Wallpaper Engine",
-        "Icon": "preferences-desktop-wallpaper",
+        "Icon": "medleyos-wallpaper",
         "Name": "Wallpaper Engine",
         "Name[es]": "Wallpaper Engine"
     },

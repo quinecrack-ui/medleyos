@@ -12,6 +12,8 @@ QQC2.AbstractButton {
 
     property bool dark: true
     property bool panelOnTop: false
+    // The Mosaic desktop: a thin bar at the top and a dock.
+    property bool mosaic: false
 
     checkable: false
     Accessible.role: Accessible.RadioButton
@@ -75,6 +77,24 @@ QQC2.AbstractButton {
             }
 
             Rectangle {
+                visible: root.mosaic
+                width: parent.width
+                height: parent.height * 0.08
+                color: root.dark ? "#1c2128" : "#eef1f3"
+            }
+
+            Rectangle {
+                visible: root.mosaic
+                x: parent.width * 0.31
+                y: parent.height * 0.83
+                width: parent.width * 0.38
+                height: parent.height * 0.12
+                radius: 3
+                color: root.dark ? "#1c2128" : "#eef1f3"
+            }
+
+            Rectangle {
+                visible: !root.mosaic
                 x: parent.width * 0.04
                 y: root.panelOnTop ? parent.height * 0.05 : parent.height * 0.83
                 width: parent.width * 0.92

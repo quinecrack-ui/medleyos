@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Kernel settings for games with Easy Anti-Cheat",
         "Description[es]": "Ajustes del kernel para juegos con Easy Anti-Cheat",
-        "Icon": "security-high",
+        "Icon": "medleyos-anticheat",
         "Name": "Anti-Cheat",
         "Name[es]": "Antitrampas"
     },

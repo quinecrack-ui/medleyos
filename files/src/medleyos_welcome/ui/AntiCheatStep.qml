@@ -88,7 +88,7 @@ Step {
         }
     }
 
-    iconName: "security-high"
+    iconName: "medleyos-anticheat"
     heading: root.resumed ? i18n("Is this computer ready for Easy Anti-Cheat?") : i18n("Games with Easy Anti-Cheat")
     readonly property bool resumed: Assistant.resumeAntiCheat
 

@@ -60,7 +60,7 @@ Step {
         onFinished: antivirusStatus.run(["status", "--machine"])
     }
 
-    iconName: "security-high"
+    iconName: "medleyos-protection"
     heading: i18n("Protection against viruses")
 
     Paragraph {

@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Uninstall the apps that you installed by opening a file",
         "Description[es]": "Desinstalar lo que has instalado abriendo un archivo",
-        "Icon": "application-x-executable",
+        "Icon": "medleyos-apps",
         "Name": "Installed Apps",
         "Name[es]": "Aplicaciones instaladas"
     },

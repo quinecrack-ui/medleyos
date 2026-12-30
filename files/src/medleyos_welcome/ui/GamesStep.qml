@@ -24,7 +24,7 @@ Step {
         }
     }
 
-    iconName: "applications-games"
+    iconName: "medleyos-games"
     heading: i18n("Games that do not work on Linux")
 
     Command {
