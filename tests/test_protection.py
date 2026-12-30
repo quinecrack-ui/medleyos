@@ -24,6 +24,9 @@ class CopiesTest(unittest.TestCase):
         self.free = 50
         for target, name, value in (
                 (protection, "HOMES", self.homes), (protection, "run", self.run_btrfs),
+                (protection, "SETTINGS", self.homes.parent / "settings.json"),
+                (protection, "SCHEDULE", self.homes.parent / "timer.d/schedule.conf"),
+                (protection, "turned_on", lambda: True),
                 (protection.shutil, "disk_usage",
                  lambda _path: mock.Mock(free=self.free, total=100))):
             patcher = mock.patch.object(target, name, value)
@@ -40,6 +43,7 @@ class CopiesTest(unittest.TestCase):
         return True
 
     def copy(self, days=0):
+        protection.moment("")  # strptime needs the real strftime the first time
         name = time.strftime(protection.FORMAT, time.localtime(time.time() - days * 86400))
         with mock.patch.object(protection.time, "strftime", lambda _format: name):
             protection.make_copy()
@@ -79,6 +83,30 @@ class CopiesTest(unittest.TestCase):
         with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
             self.copy()
         self.assertEqual(protection.all_copies(), kept)
+
+    def test_settings(self):
+        for values in ((5, 7, 5), (24, 0, 5), (24, 7, 90)):
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                protection.change_settings(*values)
+        for days in (1, 3, 5):
+            self.copy(days)
+        self.assertTrue(protection.is_time())
+        protection.change_settings(48, 2, 20)
+        self.assertFalse(protection.is_time())
+        self.assertIn("OnCalendar=daily", protection.SCHEDULE.read_text())
+        self.assertEqual(len(protection.all_copies()), 2)  # the newest ones stay
+        self.free = 19
+        self.assertFalse(protection.enough_space())
+
+    def test_delete_by_hand(self):
+        names = [self.copy(days).name for days in (1, 2, 3)]
+        with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+            protection.delete_copies("../ana")
+        protection.delete_copies(names[1])
+        self.assertEqual(protection.all_copies(), [names[0], names[2]])
+        protection.delete_copies("all")
+        self.assertEqual(protection.all_copies(), [])
+        self.assertTrue((self.homes / "ana/Documents/a.txt").exists())
 
     def test_only_opens_copies(self):
         self.copy()

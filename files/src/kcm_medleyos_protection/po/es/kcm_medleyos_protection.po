@@ -24,8 +24,8 @@ msgstr "Copias automáticas"
 msgid "This can take a minute…"
 msgstr "Puede tardar un minuto…"
 
-msgid "Copy your files once a day and keep each copy for a week"
-msgstr "Copiar tus archivos una vez al día y guardar cada copia una semana"
+msgid "Copy your files from time to time"
+msgstr "Copiar tus archivos cada cierto tiempo"
 
 msgid "This computer cannot make these copies, because its home folder does not use the Btrfs file system."
 msgstr "Este ordenador no puede hacer estas copias, porque su carpeta personal no usa el sistema de archivos Btrfs."
@@ -33,8 +33,8 @@ msgstr "Este ordenador no puede hacer estas copias, porque su carpeta personal n
 msgid "The disk is almost full. New copies are not made until there is more free space."
 msgstr "El disco está casi lleno. No se hacen copias nuevas hasta que haya más espacio libre."
 
-msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies are a week old. Games, Android and Windows programs are not copied."
-msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias tengan una semana. No se copian los juegos, Android ni los programas de Windows."
+msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. Games, Android and Windows programs are not copied."
+msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias caduquen. No se copian los juegos, Android ni los programas de Windows."
 
 msgid "The copies are on the same disk, so they do not replace a backup on another one."
 msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro."
@@ -83,3 +83,57 @@ msgstr "Abrir la copia de %1"
 
 msgid "To recover a file, open a copy and drag the file to your folder."
 msgstr "Para recuperar un archivo, abre una copia y arrastra el archivo a tu carpeta."
+
+msgid "Those values are not valid."
+msgstr "Esos valores no son válidos."
+
+msgid "Could not change the schedule."
+msgstr "No se pudo cambiar el horario."
+
+msgid "Make a copy:"
+msgstr "Hacer una copia:"
+
+msgid "Every 6 hours"
+msgstr "Cada 6 horas"
+
+msgid "Every 12 hours"
+msgstr "Cada 12 horas"
+
+msgid "Every day"
+msgstr "Cada día"
+
+msgid "Every 2 days"
+msgstr "Cada 2 días"
+
+msgid "Every week"
+msgstr "Cada semana"
+
+msgid "Keep each copy (days):"
+msgstr "Guardar cada copia (días):"
+
+msgid "Free disk space needed to make one (%):"
+msgstr "Espacio libre necesario para hacerla (%):"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "The two newest copies are never deleted by themselves, even if they are older."
+msgstr "Las dos copias más nuevas nunca se borran solas, aunque sean más antiguas."
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Delete the copy of %1"
+msgstr "Borrar la copia de %1"
+
+msgid "Delete All Copies"
+msgstr "Borrar todas las copias"
+
+msgid "Delete All Copies?"
+msgstr "¿Borrar todas las copias?"
+
+msgid "Delete This Copy?"
+msgstr "¿Borrar esta copia?"
+
+msgid "It is deleted for all the users of this computer, and cannot be recovered. Your current files do not change."
+msgstr "Se borra para todos los usuarios de este ordenador y no se puede recuperar. Tus archivos actuales no cambian."

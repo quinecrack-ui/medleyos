@@ -35,6 +35,9 @@ KCM.SimpleKCM {
         onFinished: {
             copiesSwitch.checked = Qt.binding(() => root.copiesOn);
             root.found = status.all("copy");
+            everyBox.currentIndex = everyBox.indexOfValue(Number(status.values.every));
+            keepBox.value = Number(status.values.keep);
+            freeBox.value = Number(status.values.minfree);
         }
     }
 
@@ -48,6 +51,16 @@ KCM.SimpleKCM {
     Command {
         id: show
         program: "medleyos-protection"
+    }
+
+    function changed() {
+        return Number(everyBox.currentValue) !== Number(status.values.every)
+            || keepBox.value !== Number(status.values.keep) || freeBox.value !== Number(status.values.minfree);
+    }
+
+    function askToDelete(name) {
+        deleteDialog.name = name;
+        deleteDialog.open();
     }
 
     ColumnLayout {
@@ -83,7 +96,7 @@ KCM.SimpleKCM {
 
             Paragraph {
                 id: copiesLabel
-                text: copies.running ? i18n("This can take a minute…") : i18n("Copy your files once a day and keep each copy for a week")
+                text: copies.running ? i18n("This can take a minute…") : i18n("Copy your files from time to time")
             }
         }
 
@@ -102,11 +115,73 @@ KCM.SimpleKCM {
         }
 
         Paragraph {
-            text: i18n("If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies are a week old. Games, Android and Windows programs are not copied.")
+            text: i18n("If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. Games, Android and Windows programs are not copied.")
         }
 
         Paragraph {
             text: i18n("The copies are on the same disk, so they do not replace a backup on another one.")
+        }
+
+        GridLayout {
+            columns: 2
+            columnSpacing: Kirigami.Units.largeSpacing
+            enabled: root.loaded && !root.busy && status.values.supported === "yes"
+
+            QQC2.Label {
+                text: i18n("Make a copy:")
+            }
+
+            QQC2.ComboBox {
+                id: everyBox
+                textRole: "text"
+                valueRole: "value"
+                Accessible.name: i18n("Make a copy:")
+                model: [
+                    { value: 6, text: i18n("Every 6 hours") },
+                    { value: 12, text: i18n("Every 12 hours") },
+                    { value: 24, text: i18n("Every day") },
+                    { value: 48, text: i18n("Every 2 days") },
+                    { value: 168, text: i18n("Every week") }
+                ]
+            }
+
+            QQC2.Label {
+                text: i18n("Keep each copy (days):")
+            }
+
+            QQC2.SpinBox {
+                id: keepBox
+                from: 1
+                to: 365
+                editable: true
+                Accessible.name: i18n("Keep each copy (days):")
+            }
+
+            QQC2.Label {
+                text: i18n("Free disk space needed to make one (%):")
+            }
+
+            QQC2.SpinBox {
+                id: freeBox
+                from: 1
+                to: 50
+                editable: true
+                Accessible.name: i18n("Free disk space needed to make one (%):")
+            }
+
+            Item {}
+
+            QQC2.Button {
+                text: i18n("Apply")
+                icon.name: "dialog-ok-apply"
+                enabled: root.changed()
+                onClicked: copies.run(["copies", "set", everyBox.currentValue, keepBox.value, freeBox.value])
+            }
+        }
+
+        Paragraph {
+            opacity: 0.75
+            text: i18n("The two newest copies are never deleted by themselves, even if they are older.")
         }
 
         Repeater {
@@ -127,6 +202,14 @@ KCM.SimpleKCM {
                     Accessible.name: i18n("Open the copy of %1", modelData)
                     onClicked: show.run(["open", modelData])
                 }
+
+                QQC2.Button {
+                    text: i18n("Delete")
+                    icon.name: "edit-delete"
+                    enabled: !root.busy
+                    Accessible.name: i18n("Delete the copy of %1", modelData)
+                    onClicked: root.askToDelete(modelData)
+                }
             }
         }
 
@@ -135,6 +218,39 @@ KCM.SimpleKCM {
             opacity: 0.75
             text: i18n("To recover a file, open a copy and drag the file to your folder.")
         }
+
+        QQC2.Button {
+            visible: root.found.length > 1
+            enabled: !root.busy
+            text: i18n("Delete All Copies")
+            icon.name: "edit-delete"
+            onClicked: root.askToDelete("all")
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: deleteDialog
+
+        property string name
+
+        title: name === "all" ? i18n("Delete All Copies?") : i18n("Delete This Copy?")
+        subtitle: i18n("It is deleted for all the users of this computer, and cannot be recovered. Your current files do not change.")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: i18n("Delete")
+                icon.name: "edit-delete"
+                onTriggered: {
+                    deleteDialog.close();
+                    copies.run(["copies", "delete", deleteDialog.name]);
+                }
+            },
+            Kirigami.Action {
+                text: i18n("Cancel")
+                icon.name: "dialog-cancel"
+                onTriggered: deleteDialog.close()
+            }
+        ]
     }
 
     Kirigami.PromptDialog {

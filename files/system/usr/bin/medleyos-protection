@@ -1,12 +1,18 @@
 #!/usr/bin/python3
-"""Keeps daily copies of your files, in case a virus damages them. Off by default.
+"""Keeps copies of your files, in case a virus damages them. Off by default.
 
 Usage: medleyos-protection status [--machine]
        sudo medleyos-protection copies on|off
+       sudo medleyos-protection copies set HOURS DAYS PERCENT
+       sudo medleyos-protection copies delete COPY|all
        medleyos-protection open [COPY]
 
-  copies   Once a day, keep a copy of the home folders of all users for a
-           week. Only administrators can change a copy. "off" deletes them.
+  copies   Keep copies of the home folders of all users. Only administrators
+           can change or delete a copy. "off" deletes them.
+    set    Make a copy every HOURS (6, 12, 24, 48 or 168), keep each one for
+           DAYS, and make no new ones if less than PERCENT of the disk is
+           free. By default, 24 hours, 7 days and 5 %.
+    delete Delete one copy, or all without turning them off.
   open     Show your files as they were in a copy, the newest one by default.
   --machine  Print key=value lines for programs (see below).
 
@@ -18,11 +24,13 @@ again or changes a lot (EXCLUDED).
 The assistant and System Settings use `status --machine`. Keep the names:
   supported=yes|no (copies need Btrfs)   copies=yes|no
   space=yes|no      no: the disk is too full to make new copies
+  every=HOURS   keep=DAYS   minfree=PERCENT
   copy=NAME         one line for each copy that can be opened, newest first
 
 medleyos-protection-copy.timer runs `medleyos-protection copy` as root.
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -34,9 +42,15 @@ HOMES = Path("/var/home")
 TIMER = "medleyos-protection-copy.timer"
 SERVICE = "medleyos-protection-copy.service"
 FORMAT = "%Y-%m-%d %H.%M"
-DAYS = 7         # how long a copy is kept
-KEEP = 2         # copies that stay even if they are older
-FREE = 0.05      # part of the disk that has to be free to make a copy
+SETTINGS = Path("/var/lib/medleyos/protection.json")
+SCHEDULE = Path(f"/etc/systemd/system/{TIMER}.d/schedule.conf")
+# every: hours between copies. keep: days that a copy lasts. free: percentage
+# of the disk that has to be free to make one.
+DEFAULTS = {"every": 24, "keep": 7, "free": 5}
+# When the timer starts for each value of "every". systemd has no "every two
+# days": the command looks at the age of the newest copy.
+TIMES = {6: "*-*-* 00/6:00:00", 12: "*-*-* 00/12:00:00", 24: "daily", 48: "daily", 168: "daily"}
+NEWEST = 2       # copies that stay even if they are older than "keep"
 BTRFS_MAGIC = "btrfs"
 SUBVOLUME_INODE = 256  # the root folder of every Btrfs subvolume
 
@@ -69,6 +83,30 @@ def run(*command):
     return True
 
 
+# --- Settings ---
+
+def settings():
+    try:
+        return DEFAULTS | json.loads(SETTINGS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(DEFAULTS)
+
+
+def change_settings(every, keep, free):
+    if every not in TIMES or not 1 <= keep <= 365 or not 1 <= free <= 50:
+        fail("Those values are not valid.")
+    SETTINGS.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps({"every": every, "keep": keep, "free": free}),
+                        encoding="utf-8")
+    SCHEDULE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    # The empty line removes the time that the unit has.
+    SCHEDULE.write_text(f"[Timer]\nOnCalendar=\nOnCalendar={TIMES[every]}\n", encoding="utf-8")
+    if not run("systemctl", "daemon-reload") or (
+            turned_on() and not run("systemctl", "restart", TIMER)):
+        fail("Could not change the schedule.")
+    delete_old()
+
+
 # --- Copies ---
 
 def supported():
@@ -88,7 +126,7 @@ def turned_on():
 
 def enough_space():
     usage = shutil.disk_usage(HOMES)
-    return usage.free >= usage.total * FREE
+    return usage.free * 100 >= usage.total * settings()["free"]
 
 
 def moment(name):
@@ -150,19 +188,37 @@ def make_copy():
             delete(final)
             fail("Could not make a copy of the home folder.")
         made = True
-    # By age and not by space: a program that fills the disk cannot make the
-    # good copies disappear.
-    limit = time.time() - DAYS * 24 * 3600
-    for name in all_copies()[KEEP:]:
-        if moment(name) < limit:
-            delete(folder / name)
+    delete_old()
     if not made:
         fail("The disk is almost full, so no new copy was made.")
 
 
+def delete_old():
+    """By age and not by space: a program that fills the disk cannot make the
+    good copies disappear."""
+    limit = time.time() - settings()["keep"] * 24 * 3600
+    for name in all_copies()[NEWEST:]:
+        if moment(name) < limit:
+            delete(copies_folder() / name)
+
+
+def is_time():
+    """The newest copy is as old as the user wants, minus the timer's margin."""
+    found = all_copies()
+    return not found or time.time() - moment(found[0]) > settings()["every"] * 3600 - 1800
+
+
+def delete_copies(name):
+    names = all_copies()
+    if name != "all":
+        if name not in names:
+            fail("That copy no longer exists.")
+        names = [name]
+    if not all([delete(copies_folder() / copy) for copy in names]):
+        fail("Some copies could not be deleted.")
+
+
 def set_copies(turn_on):
-    if os.geteuid() != 0:
-        fail("Run it with sudo.")
     if turn_on:
         if not supported():
             fail("Copies need the Btrfs file system in the home folder, and this computer uses another one.")
@@ -212,6 +268,8 @@ def show_status(machine):
         print(f"supported={word(supported())}")
         print(f"copies={word(on)}")
         print(f"space={word(enough_space())}")
+        values = settings()
+        print(f"every={values['every']}\nkeep={values['keep']}\nminfree={values['free']}")
         for name in copies:
             print(f"copy={name}")
         return
@@ -223,17 +281,23 @@ def show_status(machine):
 
 
 def main(arguments):
+    if arguments[:1] in (["copies"], ["copy"]) and os.geteuid() != 0:
+        fail("Run it with sudo.")
     match arguments:
         case ["status"] | ["status", "--machine"]:
             show_status(len(arguments) == 2)
         case ["copies", ("on" | "off") as value]:
             set_copies(value == "on")
+        case ["copies", "set", *values] if len(values) == 3 and all(
+                value.isdecimal() for value in values):
+            change_settings(*map(int, values))
+        case ["copies", "delete", name]:
+            delete_copies(name)
         case ["open"] | ["open", _]:
             open_copy(*arguments[1:])
         case ["copy"]:
-            if os.geteuid() != 0:
-                fail("Run it with sudo.")
-            make_copy()
+            if is_time():
+                make_copy()
         case [] | ["-h"] | ["--help"]:
             print(__doc__)
         case _:

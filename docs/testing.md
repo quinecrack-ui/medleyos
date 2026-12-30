@@ -303,6 +303,7 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] The assistant and System Settings > Virus Protection show the copies off, and `systemctl is-enabled medleyos-protection-copy.timer` says `disabled`.
 - [ ] An `.exe` directly in the home folder opens.
 - [ ] Turning on the copies asks for the password and makes the first one. "Open" shows the home folder of that moment, and a file dragged from there can be edited.
+- [ ] Changing the frequency, the duration and the free space asks for the password, and `systemctl list-timers medleyos-protection-copy.timer` shows the new time. Deleting one copy removes only that one.
 - [ ] Turning off the copies asks first, and Cancel leaves the switch on. After accepting, `/var/home/.medleyos-copies` does not exist.
 - [ ] The option stays as it was after an update.
 

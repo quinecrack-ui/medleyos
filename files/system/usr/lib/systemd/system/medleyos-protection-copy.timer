@@ -1,7 +1,8 @@
 [Unit]
-Description=Copy the home folders once a day
+Description=Copy the home folders from time to time
 
-# Off until the user turns it on (medleyos-protection copies on).
+# Off until the user turns it on (medleyos-protection copies on), which
+# can choose another schedule. It is written in a drop-in in /etc.
 [Timer]
 OnCalendar=daily
 # If the computer was off at that time, soon after the next start.

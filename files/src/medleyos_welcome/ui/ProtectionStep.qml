@@ -90,7 +90,7 @@ Step {
     }
 
     Paragraph {
-        text: i18n("If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies are a week old. Games, Android and Windows programs are not copied.")
+        text: i18n("If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. In System Settings you can choose how often to copy and for how long. Games, Android and Windows programs are not copied.")
     }
 
     Paragraph {

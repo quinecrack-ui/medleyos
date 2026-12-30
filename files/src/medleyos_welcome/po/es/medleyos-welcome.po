@@ -532,8 +532,8 @@ msgstr "Este ordenador no puede hacer estas copias, porque su carpeta personal n
 msgid "The disk is almost full. New copies are not made until there is more free space."
 msgstr "El disco está casi lleno. No se hacen copias nuevas hasta que haya más espacio libre."
 
-msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies are a week old. Games, Android and Windows programs are not copied."
-msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias tengan una semana. No se copian los juegos, Android ni los programas de Windows."
+msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. In System Settings you can choose how often to copy and for how long. Games, Android and Windows programs are not copied."
+msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias caduquen. En Preferencias del sistema puedes elegir cada cuánto se copia y cuánto dura cada copia. No se copian los juegos, Android ni los programas de Windows."
 
 msgid "The copies are on the same disk, so they do not replace a backup on another one."
 msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro."
@@ -576,3 +576,9 @@ msgstr "Protección contra virus"
 
 msgid "This is optional, and off unless you turn it on. You can change it later in System Settings > MedleyOS > Virus Protection."
 msgstr "Es opcional y solo se activa si tú quieres. Puedes cambiarlo después en Preferencias del sistema > MedleyOS > Protección contra virus."
+
+msgid "Those values are not valid."
+msgstr "Esos valores no son válidos."
+
+msgid "Could not change the schedule."
+msgstr "No se pudo cambiar el horario."

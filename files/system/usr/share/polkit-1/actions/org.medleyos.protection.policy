@@ -2,16 +2,16 @@
 <!DOCTYPE policyconfig PUBLIC
  "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
-<!-- Used by pkexec when System Settings or the first-boot assistant turn the
-     automatic copies of the home folders on or off. -->
+<!-- Used by pkexec when System Settings or the first-boot assistant change the
+     automatic copies of the home folders. -->
 <policyconfig>
   <vendor>MedleyOS</vendor>
   <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
   <action id="org.medleyos.protection.copies">
-    <description>Turn the automatic copies of the home folders on or off</description>
-    <description xml:lang="es">Activar o desactivar las copias automáticas de las carpetas personales</description>
-    <message>Authentication is required to turn the automatic copies of the home folders on or off.</message>
-    <message xml:lang="es">Se necesita autenticación para activar o desactivar las copias automáticas de las carpetas personales.</message>
+    <description>Change the automatic copies of the home folders</description>
+    <description xml:lang="es">Cambiar las copias automáticas de las carpetas personales</description>
+    <message>Authentication is required to turn on, turn off, change or delete the automatic copies of the home folders.</message>
+    <message xml:lang="es">Se necesita autenticación para activar, desactivar, cambiar o borrar las copias automáticas de las carpetas personales.</message>
     <icon_name>security-high</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
