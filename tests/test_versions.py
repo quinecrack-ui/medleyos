@@ -43,8 +43,9 @@ class OldVersionsTest(unittest.TestCase):
             return numbers.built_at(datetime.datetime.fromisoformat(text).timestamp())
         self.assertEqual(at("2026-12-26T18:50:00+00:00"), "2.4")
         self.assertEqual(at("2026-12-26T19:30:00+00:00"), "")
-        # The first image with a number inside.
-        self.assertEqual(at("2026-12-29T16:22:30+00:00"), "")
+        # The last image with the number badly written, and the next one.
+        self.assertEqual(at("2026-12-29T23:35:00+00:00"), "3.1")
+        self.assertEqual(at("2026-12-30T00:00:00+00:00"), "")
         self.assertEqual(at("2030-01-01T00:00:00+00:00"), "")
 
 
