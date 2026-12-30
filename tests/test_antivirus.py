@@ -6,6 +6,7 @@ import hashlib
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -33,6 +34,8 @@ class AntivirusTest(unittest.TestCase):
                 (antivirus, "QUARANTINE", data / "quarantine"),
                 (antivirus, "STATE", data / "state.json"), (antivirus, "LOCK", data / "scan.lock"),
                 (antivirus, "MENU", self.home / "menu.desktop"),
+                (antivirus, "CLAMD_CONFIG", data / "clamd.conf"),
+                (antivirus, "SOCKET", self.home / "clamd.socket"),
                 (antivirus, "MENU_SOURCE", ROOT / "files/system/usr/share/medleyos/antivirus-menu.desktop"),
                 (antivirus, "UNITS", self.home / ".config/systemd/user"),
                 (antivirus, "systemctl", lambda *a: self.units.append(a) or True),
@@ -167,8 +170,8 @@ sys.exit(bad)
         self.patch(antivirus, "wait_after_boot", lambda: None)
         self.file("a", b"x")
         seen = []
-        scan = antivirus.run_clamscan
-        self.patch(antivirus, "run_clamscan",
+        scan = antivirus.run_clamav
+        self.patch(antivirus, "run_clamav",
                    lambda files, progress: seen.append(len(files)) or scan(files, progress))
         with contextlib.redirect_stdout(io.StringIO()):
             antivirus.scheduled("scan")  # off: nothing
@@ -227,6 +230,54 @@ sys.exit(bad)
         self.file("d/ñ ok.txt")
         self.file("d/empty", b"")
         self.scan(self.home / "d")
+        [entry] = self.found()
+        self.assertEqual((entry["path"], entry["virus"]), (str(bad), "Test.Virus.UNOFFICIAL"))
+
+    def test_clamd_only_runs_if_the_user_chooses_it(self):
+        self.patch(antivirus, "update", lambda: None)
+        antivirus.change_engine("clamd")
+        self.assertEqual(self.units, [])  # the antivirus is off
+        antivirus.enable()
+        self.assertIn(("restart", antivirus.CLAMD), self.units)
+        antivirus.change_engine("clamscan")
+        self.assertEqual(self.units[-1], ("disable", "--now", antivirus.CLAMD))
+        antivirus.change_engine("clamd")
+        self.units.clear()
+        antivirus.disable()
+        self.assertIn(("disable", "--now", antivirus.CLAMD), self.units)
+
+    def test_clamscan_does_the_work_while_clamd_is_not_ready(self):
+        self.false_clamscan()
+        antivirus.change_state(engine="clamd")
+        self.scan(self.file("a.exe", BAD))
+        self.assertEqual(len(self.found()), 1)
+
+    @unittest.skipIf(not (shutil.which("clamd") and shutil.which("clamdscan")), "not installed: clamd")
+    def test_real_clamd(self):
+        for file in antivirus.SIGNATURES.iterdir():
+            file.unlink()
+        (antivirus.SIGNATURES / "test.hdb").write_text(
+            f"{hashlib.md5(BAD).hexdigest()}:{len(BAD)}:Test.Virus\n")
+        self.patch(antivirus, "has_signatures", lambda: True)
+        self.patch(antivirus, "wait_after_boot", lambda _seconds: None)
+        with mock.patch.object(os, "execvp") as start:
+            antivirus.run_clamd()
+        process = subprocess.Popen(start.call_args.args[1], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        deadline = time.time() + 30
+        while not antivirus.clamd_is_ready() and time.time() < deadline:
+            time.sleep(0.1)
+        antivirus.change_state(engine="clamd")
+        bad = self.file("d/a: b.exe", BAD)
+        self.file("d/ñ ok.txt")
+        self.file("d/empty", b"")
+        closed = self.file("d/closed")
+        closed.chmod(0)
+        with mock.patch.object(antivirus.subprocess, "Popen", wraps=subprocess.Popen) as run:
+            self.scan(self.home / "d")
+        self.assertEqual(run.call_args.args[0][0], "clamdscan")
         [entry] = self.found()
         self.assertEqual((entry["path"], entry["virus"]), (str(bad), "Test.Virus.UNOFFICIAL"))
 

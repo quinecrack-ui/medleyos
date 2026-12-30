@@ -7,6 +7,7 @@ Usage: medleyos-antivirus enable|disable
        medleyos-antivirus scan FILE...
        medleyos-antivirus scan-home
        medleyos-antivirus stop
+       medleyos-antivirus engine clamscan|clamd
        medleyos-antivirus schedule updates DAYS HH:MM
        medleyos-antivirus schedule scans on|off HH:MM
        medleyos-antivirus quarantine|delete|restore|ignore ID
@@ -19,6 +20,11 @@ Usage: medleyos-antivirus enable|disable
   scan-home   The same in the home folder, without games, music, video and
               what is only a cache.
   stop        Stop the scan that is running.
+  engine      How ClamAV works. Both find the same viruses.
+              clamscan  Loads the signatures for each scan. It uses no memory
+                        between scans. This is the default.
+              clamd     Keeps them loaded, with about 1 GB of memory in use all
+                        the time, so a scan starts at once.
   schedule    updates: every how many DAYS (0: never) and when.
               scans: once a day at that time, or off. If the computer was off,
               it is done after the next login.
@@ -28,8 +34,7 @@ Usage: medleyos-antivirus enable|disable
   --machine   Print key=value lines for programs (see below).
 
 Do not use sudo: everything belongs to the user, also the signatures, so no
-part of it runs as administrator. ClamAV only runs during a scan, because its
-signatures take about 1 GB of memory. Nothing is ever deleted or moved
+part of it runs as administrator. Nothing is ever deleted or moved
 unless the user asks.
 
 The scheduled scan looks only at the files that changed since the last one,
@@ -38,9 +43,12 @@ file.
 
 System Settings and the assistant use `status --machine`. Keep the names:
   enabled=yes|no   scanning=yes|no   updated=DATE   scanned=DATE (or empty)
+  engine=clamscan|clamd   ready=yes|no (clamd has loaded the signatures)
   updatedays=N     updatetime=HH:MM  scans=yes|no   scantime=HH:MM
   found=ID|found or quarantined|VIRUS|PATH          one line for each file
 "scan", "scan-home" and "update" print progress=N, from 0 to 100.
+
+medleyos-antivirus-clamd.service runs `medleyos-antivirus clamd`.
 """
 
 import fcntl
@@ -52,6 +60,7 @@ import re
 import secrets
 import shutil
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -79,13 +88,17 @@ MENU_SOURCE = Path("/usr/share/medleyos/antivirus-menu.desktop")
 UNITS = CONFIG / "systemd/user"
 UPDATE_TIMER = "medleyos-antivirus-update.timer"
 SCAN_TIMER = "medleyos-antivirus-scan.timer"
+CLAMD = "medleyos-antivirus-clamd.service"
+CLAMD_CONFIG = DATA / "clamd.conf"
+SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR") or DATA) / "medleyos-clamd.socket"
 
 DEFAULTS = {"enabled": False, "updated": 0, "scanned": 0, "scanned_all": 0,
             "update_days": 2, "update_time": "12:00", "scans": True, "scan_time": "13:00",
-            "found": [], "ignored": []}
+            "engine": "clamscan", "found": [], "ignored": []}
 
 LARGEST = 400     # MB: ClamAV does not look inside larger files
 AFTER_BOOT = 600  # seconds that a scheduled task waits after the computer starts
+CLAMD_AFTER_BOOT = 120  # the same for clamd, which the user may need sooner
 WEEK = 7 * 24 * 3600
 
 # What scan-home leaves out, inside the home folder.
@@ -164,17 +177,38 @@ def apply_schedules(state):
             fail("Could not change the schedule.")
 
 
+def apply_engine(state):
+    """Starts clamd, or stops it to give its memory back."""
+    if state["enabled"] and state["engine"] == "clamd":
+        done = systemctl("enable", CLAMD) and systemctl("restart", CLAMD)
+    else:
+        done = systemctl("disable", "--now", CLAMD)
+    if not done:
+        fail("Could not change how ClamAV works.")
+
+
+def change_engine(engine):
+    state = change_state(engine=engine)
+    if state["enabled"]:
+        apply_engine(state)
+
+
 def enable():
     update()
     MENU.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(MENU_SOURCE, MENU)
     MENU.chmod(0o755)  # Dolphin only trusts the menus of the user that can run
-    apply_schedules(change_state(enabled=True))
+    state = change_state(enabled=True)
+    apply_schedules(state)
+    apply_engine(state)
 
 
 def disable():
     stop()
-    apply_schedules(change_state(enabled=False, updated=0, scanned=0, scanned_all=0))
+    state = change_state(enabled=False, updated=0, scanned=0, scanned_all=0)
+    apply_engine(state)
+    apply_schedules(state)
+    CLAMD_CONFIG.unlink(missing_ok=True)
     MENU.unlink(missing_ok=True)
     for timer in (UPDATE_TIMER, SCAN_TIMER):
         shutil.rmtree(UNITS / f"{timer}.d", ignore_errors=True)
@@ -207,11 +241,40 @@ def update():
     if result.returncode != 0 or not has_signatures():
         print(result.stdout[-2000:], file=sys.stderr)
         fail("Could not download the virus signatures. Check the internet connection and try again.")
-    change_state(updated=time.time())
+    if change_state(updated=time.time())["engine"] == "clamd":
+        systemctl("reload", CLAMD)  # does nothing if it is not running
 
 
 def has_signatures():
     return any(SIGNATURES.glob("main.c[lv]d")) and any(SIGNATURES.glob("daily.c[lv]d"))
+
+
+# --- clamd ---
+
+def run_clamd():
+    """Becomes clamd, with the signatures and a socket of this user."""
+    if not has_signatures():
+        fail("Turn on the antivirus first, in System Settings > Virus Protection.")
+    wait_after_boot(CLAMD_AFTER_BOOT)
+    CLAMD_CONFIG.write_text(
+        f"Foreground yes\nDatabaseDirectory {SIGNATURES}\n"
+        f"LocalSocket {SOCKET}\nLocalSocketMode 600\nFixStaleSocket yes\n"
+        f"MaxFileSize {LARGEST}M\nMaxScanSize {LARGEST}M\nMaxThreads 2\n"
+        # Two copies of the signatures while it reloads them would be 2 GB.
+        # update() tells it to reload, so it does not need to look by itself.
+        "ConcurrentDatabaseReload no\nSelfCheck 0\n", encoding="utf-8")
+    os.execvp("clamd", ["clamd", f"--config-file={CLAMD_CONFIG}"])
+
+
+def clamd_is_ready():
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.settimeout(5)
+            connection.connect(str(SOCKET))
+            connection.sendall(b"zPING\0")
+            return connection.recv(16).startswith(b"PONG")
+    except OSError:
+        return False
 
 
 # --- Scanning ---
@@ -250,7 +313,7 @@ def files_of(paths):
             yield path
 
 
-def run_clamscan(files, on_progress):
+def run_clamav(files, on_progress):
     """Returns ({path: virus}, files that could not be scanned)."""
     # ClamAV reads one name in each line.
     wanted = [file for file in files if "\n" not in file]
@@ -270,9 +333,13 @@ def run_clamscan(files, on_progress):
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", errors="surrogateescape") as names:
         names.write("".join(f"{file}\n" for file in wanted))
         names.flush()
-        command = ["clamscan", "--stdout", "--no-summary", f"--database={SIGNATURES}",
-                   f"--file-list={names.name}", f"--max-filesize={LARGEST}M",
-                   f"--max-scansize={LARGEST}M"]
+        command = ["--stdout", "--no-summary", f"--file-list={names.name}"]
+        # While clamd is not ready, for example after login, clamscan does it.
+        if read_state()["engine"] == "clamd" and clamd_is_ready():
+            command = ["clamdscan", f"--config-file={CLAMD_CONFIG}", *command]
+        else:
+            command = ["clamscan", f"--database={SIGNATURES}", *command,
+                       f"--max-filesize={LARGEST}M", f"--max-scansize={LARGEST}M"]
         try:
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                        text=True, errors="surrogateescape")
@@ -326,7 +393,7 @@ def scan(files, title, quiet=False):
 
         try:
             files = list(files)
-            found, skipped = run_clamscan(files, progress) if files else ({}, 0)
+            found, skipped = run_clamav(files, progress) if files else ({}, 0)
         finally:
             if view:
                 view.close()
@@ -408,10 +475,10 @@ def stop():
 
 # --- Scheduled tasks ---
 
-def wait_after_boot():
+def wait_after_boot(seconds=AFTER_BOOT):
     """The disk is busy while the desktop loads."""
     with open("/proc/uptime", encoding="utf-8") as file:
-        time.sleep(max(0, AFTER_BOOT - float(file.read().split()[0])))
+        time.sleep(max(0, seconds - float(file.read().split()[0])))
 
 
 def scheduled(task):
@@ -522,6 +589,7 @@ def show_status(machine):
     if machine:
         print(f"enabled={word(state['enabled'])}\nscanning={word(scanning())}\n"
               f"updated={moment(state['updated'])}\nscanned={moment(state['scanned'])}\n"
+              f"engine={state['engine']}\nready={word(state['enabled'] and state['engine'] == 'clamd' and clamd_is_ready())}\n"
               f"updatedays={state['update_days']}\nupdatetime={state['update_time']}\n"
               f"scans={word(state['scans'])}\nscantime={state['scan_time']}")
         for entry in state["found"]:
@@ -529,6 +597,7 @@ def show_status(machine):
             print(f"found={entry['id']}|{entry['state']}|{entry['virus'].replace('|', ' ')}|{path}")
         return
     print(f"Antivirus:   {'on' if state['enabled'] else 'off'}")
+    print(f"Works with:  {state['engine']}")
     print(f"Signatures:  {moment(state['updated']) or 'never downloaded'}")
     print(f"Last scan:   {moment(state['scanned']) or 'never'}")
     for entry in state["found"]:
@@ -566,6 +635,10 @@ def main(arguments):
             stop()
         case ["scheduled", ("scan" | "update") as task]:
             scheduled(task)
+        case ["engine", ("clamscan" | "clamd") as engine]:
+            change_engine(engine)
+        case ["clamd"]:
+            run_clamd()
         case ["schedule", "updates", days, hour] if re.fullmatch(r"\d{1,2}", days):
             schedule(update_days=int(days), update_time=hour)
         case ["schedule", "scans", ("on" | "off") as value, hour]:

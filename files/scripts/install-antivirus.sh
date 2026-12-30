@@ -6,5 +6,5 @@
 # them with the system.
 set -euo pipefail
 
-dnf5 -y install --setopt=install_weak_deps=False clamav clamav-freshclam
+dnf5 -y install --setopt=install_weak_deps=False clamav clamav-freshclam clamd
 rm -f /var/lib/clamav/*.cvd /var/lib/clamav/*.cld
