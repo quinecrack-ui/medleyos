@@ -30,9 +30,9 @@ X
 t() { timeout 200 python3 /tmp/w.py "$1" $2 2>&1 | tail -3; ls ~/Documents; ls -l $BB/bottles/*/dosdevices | grep -E "[hw]: "; }
 ID() { python3 $P status --machine | grep "|$1" | head -1 | cut -d= -f2 | cut -d'|' -f1; }
 echo "#### isolated"; t PuTTY putty-isolated
-for n in PuTTY "Mi bloc"; do echo "#### free $n"; time python3 $P isolate-app $(ID "$n") off; echo rc $?; done
+for n in PuTTY "Mi bloc"; do echo "#### free $n"; sleep 12; flatpak ps; time python3 $P isolate-app $(ID "$n") off; echo rc $?; done
 t PuTTY putty-free; t "Mi bloc" npp-free
 python3 $P status --machine | head -9; head -20 ~/.local/share/applications/*npp* ~/.local/share/applications/*bottle*; ls ~/.local/share/applications
 echo "#### run"; timeout 100 python3 $O run $(ID "Mi bloc") 0 >/tmp/o2 2>&1 & win "Notepad"; import -window root /tmp/n.png; closeall
-timeout 100 python3 $O run $(ID "PuTTY") 1 >/tmp/o2 2>&1 & win "PuTTY"; closeall
-echo "#### back"; python3 $P isolate-app $(ID "Mi bloc") on; python3 $P isolate-app $(ID "PuTTY") on; python3 $P status --machine | head -9; t PuTTY putty-again; ls ~/.local/share/applications; python3 $O list --machine
+timeout 100 python3 $O run $(ID "PuTTY") 2 >/tmp/o2 2>&1 & win "PuTTY"; closeall
+echo "#### back"; sleep 10; python3 $P isolate-app $(ID "Mi bloc") on; python3 $P isolate-app $(ID "PuTTY") on; python3 $P status --machine | head -9; t PuTTY putty-again; ls ~/.local/share/applications; python3 $O list --machine
