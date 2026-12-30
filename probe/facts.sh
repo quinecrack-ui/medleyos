@@ -8,7 +8,7 @@ echo "#### mine"; $C new --bottle-name 'Mis cosas' --environment application 2>&
 timeout 200 flatpak run --filesystem=$HOME/Downloads --command=bottles-cli $B run -b 'Mis cosas' -e $HOME/Downloads/npp.exe -- /S >/dev/null 2>&1; sleep 5
 $C add -b 'Mis cosas' -n 'Mi bloc de notas con un nombre bastante largo' -p "$BB/bottles/Mis-cosas/drive_c/Program Files/Notepad++/notepad++.exe" >/dev/null 2>&1
 echo "#### putty"; timeout 700 python3 $O $HOME/Downloads/putty.msi >/tmp/o 2>&1 & 
-win "PuTTY.*Setup" 200; sleep 25; import -window root -resize 700 /tmp/s.jpg; echo "IMG $(base64 -w0 /tmp/s.jpg)"; pkill -f putty.msi; pkill -f wine; sleep 5; kill %1
+win "PuTTY.*Setup" 200; sleep 25; import -window root -resize 700 /tmp/s.jpg; echo "IMG $(base64 -w0 /tmp/s.jpg)"; flatpak kill com.usebottles.bottles; sleep 5; kill %1
 sed -n '/kind == "msi"/,/+12p/p' files/system/usr/lib/medleyos/launcher/windows.py | head -5
 python3 -c '
 import sys, os; sys.path.insert(0, "files/system/usr/lib/medleyos")
