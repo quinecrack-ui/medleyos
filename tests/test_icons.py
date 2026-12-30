@@ -180,7 +180,10 @@ class AppsTest(unittest.TestCase):
 
     def run_command(self, arguments):
         if arguments[0].endswith("plasma-changeicons"):
-            self.theme = arguments[1]
+            # As Plasma does: its default theme is deleted instead of written.
+            self.theme = arguments[1] if arguments[1] != "breeze" else ""
+        if arguments[0] == "kwriteconfig6":
+            self.theme = arguments[-1]
         return self.theme if arguments[0] == "kreadconfig6" else ""
 
     def write(self, path, content):

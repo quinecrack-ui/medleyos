@@ -370,7 +370,13 @@ def reload():
 
 
 def apply_theme(name):
-    return run(["/usr/libexec/plasma-changeicons", name]) is not None and current() == name
+    if run(["/usr/libexec/plasma-changeicons", name]) is None:
+        return False
+    # It deletes the key for the default theme of Plasma, and then the one of
+    # the system (/etc/xdg) would be in use.
+    if current() != name:
+        run(["kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", name])
+    return current() == name
 
 
 def change_base(name):
