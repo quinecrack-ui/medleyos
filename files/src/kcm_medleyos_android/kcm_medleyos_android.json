@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Set up Android and choose which apps can be installed",
         "Description[es]": "Preparar Android y elegir qué aplicaciones se pueden instalar",
-        "Icon": "waydroid",
+        "Icon": "medleyos-android",
         "Name": "Android Apps",
         "Name[es]": "Aplicaciones de Android"
     },

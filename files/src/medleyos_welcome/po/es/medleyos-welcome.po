@@ -669,3 +669,18 @@ msgstr "Ese programa ya no está instalado."
 
 msgid "Could not copy the Windows programs. Check the free space of the disk."
 msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
+
+msgid "The files of the desktop are missing."
+msgstr "Faltan los archivos del escritorio."
+
+msgid "The current desktop could not be saved, so nothing was changed."
+msgstr "No se pudo guardar el escritorio actual, así que no se ha cambiado nada."
+
+msgid "The desktop could not be changed."
+msgstr "No se pudo cambiar el escritorio."
+
+msgid "There is no previous desktop to go back to."
+msgstr "No hay ningún escritorio anterior al que volver."
+
+msgid "The desktop changed, but the icons did not."
+msgstr "El escritorio ha cambiado, pero los iconos no."

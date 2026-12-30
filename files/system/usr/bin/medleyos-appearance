@@ -4,10 +4,16 @@
 Usage: medleyos-appearance status [--machine]
        medleyos-appearance theme dark|light
        medleyos-appearance panel bottom|top
+       medleyos-appearance desktop mosaic|previous
 
   theme   Color scheme (MedleyOSDark or MedleyOSLight) and matching icons. The
           wallpaper and the panel do not change.
   panel   Moves the panel that has the application menu.
+  desktop mosaic    Replaces the user's panels with those of new users (top bar
+          and dock), with their wallpaper, icons and window buttons. The
+          panels that the user had are saved first.
+  desktop previous  Goes back to the saved panels, with Breeze icons and the
+          window buttons at the right.
 
 It runs as the user, inside the Plasma session, and changes only that user's
 settings. The same can be done by hand in System Settings > Colors & Themes
@@ -16,19 +22,39 @@ and in the panel's edit mode.
 `status --machine` prints, for the first-boot assistant:
   theme=dark|light|other
   panel=bottom|top|other
-Keep these names stable: the assistant depends on them.
+  desktop=mosaic|other|unknown   unknown: Plasma did not answer
+  previous=yes|no   "desktop previous" has something to go back to
+Keep these names stable: the assistant and the page of System Settings depend on them.
 """
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 THEMES = {
     # name: (color scheme, icon theme, global theme)
-    "dark": ("MedleyOSDark", "breeze-dark", "org.medleyos.desktop"),
-    "light": ("MedleyOSLight", "breeze", "org.medleyos.light"),
+    "dark": ("MedleyOSDark", "MedleyOS", "org.medleyos.desktop"),
+    "light": ("MedleyOSLight", "MedleyOS-Light", "org.medleyos.light"),
 }
+
+# What `desktop previous` uses in place of the icons of MedleyOS.
+BREEZE = {"dark": "breeze-dark", "light": "breeze"}
+
+# The layout of new users. It adds the panels of Mosaic and sets its wallpaper.
+LAYOUT = Path("/usr/share/plasma/look-and-feel/org.medleyos.desktop/contents/layouts"
+              "/org.kde.plasma.desktop-layout.js")
+# Only the panels of Mosaic have this widget.
+MOSAIC_WIDGET = "org.medleyos.activeapp"
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+# Where Plasma keeps the panels, their widgets and the wallpaper.
+PLASMA_FILES = ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")
+SAVED = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+         / "medleyos/desktop-before-mosaic")
+SHELL_SERVICE = "plasma-plasmashell.service"
 
 # Finds the panel with the application menu (any of Plasma's three menus).
 FIND_PANEL = """
@@ -85,16 +111,20 @@ def current_panel():
     return location if location in ("bottom", "top") else "other"
 
 
-def set_theme(name):
-    scheme, icons, global_theme = THEMES[name]
-    if run(["plasma-apply-colorscheme", scheme]) is None or current_theme() != name:
-        fail("Could not change the colors.")
+def change_icons(name):
     # With icons chosen in App Icons, the theme is medleyos-apps, on top of this one.
     theme = (run(["kreadconfig6", "--file", "kdeglobals", "--group", "Icons",
                   "--key", "Theme"]) or "").strip()
     command = (["medleyos-icons", "base"] if theme == "medleyos-apps"
                else ["/usr/libexec/plasma-changeicons"])
-    if run([*command, icons]) is None:
+    return run([*command, name]) is not None
+
+
+def set_theme(name):
+    scheme, icons, global_theme = THEMES[name]
+    if run(["plasma-apply-colorscheme", scheme]) is None or current_theme() != name:
+        fail("Could not change the colors.")
+    if not change_icons(icons):
         fail("The colors changed, but the icons did not.")
     # So that System Settings shows the matching global theme as selected.
     # Applying the global theme itself would also replace the wallpaper.
@@ -111,6 +141,83 @@ def set_panel(location):
         fail("There is no panel with the application menu.")
 
 
+def current_desktop():
+    """"mosaic", "other", or "unknown" if Plasma did not answer."""
+    answer = plasma_script(
+        f"print(panels().some(function (p) {{ return p.widgets('{MOSAIC_WIDGET}').length > 0; }})"
+        " ? 'mosaic' : 'other');")
+    return answer if answer in ("mosaic", "other") else "unknown"
+
+
+def set_buttons(left, right):
+    """Buttons of the windows, with KWin's letters: X close, I minimize,
+    A maximize, H help, M menu, S on all desktops."""
+    for key, value in (("ButtonsOnLeft", left), ("ButtonsOnRight", right)):
+        run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
+             "--key", key, value])
+    run(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"])
+
+
+def save_desktop():
+    """Copies the files of the panels. The copy is complete or it is not there."""
+    unfinished = SAVED.with_name(SAVED.name + ".new")
+    shutil.rmtree(unfinished, ignore_errors=True)
+    unfinished.mkdir(parents=True)
+    for name in PLASMA_FILES:
+        if (CONFIG / name).exists():
+            shutil.copy2(CONFIG / name, unfinished / name)
+    shutil.rmtree(SAVED, ignore_errors=True)
+    unfinished.rename(SAVED)
+
+
+def set_mosaic():
+    try:
+        layout = LAYOUT.read_text(encoding="utf-8")
+    except OSError:
+        fail("The files of the desktop are missing.")
+    desktop = current_desktop()
+    if desktop == "unknown":
+        fail("Could not talk to the Plasma desktop.")
+    # Again on top of itself, it repairs the panels. The copy to go back to
+    # stays the one of the first time.
+    if desktop == "other":
+        try:
+            save_desktop()
+        except OSError:
+            fail("The current desktop could not be saved, so nothing was changed.")
+    # The old panels go last: if the layout fails, the user still has them.
+    plasma_script("var before = panels();\n" + layout
+                  + "\nbefore.forEach(function (panel) { panel.remove(); });")
+    if current_desktop() != "mosaic":
+        fail("The desktop could not be changed.")
+    # The dock of a session that is already open does not read the apps that
+    # the layout pins to it until Plasma starts again.
+    run(["systemctl", "--user", "restart", SHELL_SERVICE])
+    set_buttons("XIA", "")
+    set_icons(THEMES.get(current_theme(), THEMES["dark"])[1])
+
+
+def set_previous():
+    if not SAVED.is_dir():
+        fail("There is no previous desktop to go back to.")
+    # Plasma writes its files when it closes, so it has to be closed first.
+    if run(["systemctl", "--user", "stop", SHELL_SERVICE]) is None:
+        fail("Could not talk to the Plasma desktop.")
+    try:
+        for name in PLASMA_FILES:
+            if (SAVED / name).exists():
+                shutil.copy2(SAVED / name, CONFIG / name)
+    finally:
+        run(["systemctl", "--user", "start", SHELL_SERVICE])
+    set_buttons("MS", "HIAX")
+    set_icons(BREEZE.get(current_theme(), "breeze-dark"))
+
+
+def set_icons(name):
+    if not change_icons(name):
+        fail("The desktop changed, but the icons did not.")
+
+
 def main():
     arguments = sys.argv[1:]
     if arguments in (["-h"], ["--help"]):
@@ -120,17 +227,25 @@ def main():
     elif arguments == ["status", "--machine"]:
         print(f"theme={current_theme()}")
         print(f"panel={current_panel()}")
+        print(f"desktop={current_desktop()}")
+        print(f"previous={'yes' if SAVED.is_dir() else 'no'}")
     elif arguments == ["status"]:
         print(f"Theme: {current_theme()}")
         print(f"Panel: {current_panel()}")
+        print(f"Desktop: {current_desktop()}")
     elif len(arguments) == 2 and arguments[0] == "theme" and arguments[1] in THEMES:
         set_theme(arguments[1])
     elif len(arguments) == 2 and arguments[0] == "panel" and arguments[1] in ("bottom", "top"):
         set_panel(arguments[1])
+    elif arguments == ["desktop", "mosaic"]:
+        set_mosaic()
+    elif arguments == ["desktop", "previous"]:
+        set_previous()
     else:
         print("Usage: medleyos-appearance status [--machine]")
         print("       medleyos-appearance theme dark|light")
         print("       medleyos-appearance panel bottom|top")
+        print("       medleyos-appearance desktop mosaic|previous")
         sys.exit(2)
 
 

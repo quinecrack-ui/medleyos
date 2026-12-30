@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "See which of your games do not work, and restart into Windows",
         "Description[es]": "Ver qué juegos tuyos no funcionan y reiniciar en Windows",
-        "Icon": "applications-games",
+        "Icon": "medleyos-games",
         "Name": "Games",
         "Name[es]": "Juegos"
     },

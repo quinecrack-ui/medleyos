@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Set up WinBoat for the programs that Wine cannot run",
         "Description[es]": "Preparar WinBoat para los programas que Wine no abre",
-        "Icon": "preferences-desktop-virtualization",
+        "Icon": "medleyos-windows",
         "Name": "Windows Programs",
         "Name[es]": "Programas de Windows"
     },

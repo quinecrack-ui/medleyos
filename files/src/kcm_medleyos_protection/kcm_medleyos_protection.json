@@ -2,7 +2,7 @@
     "KPlugin": {
         "Description": "Find viruses and limit what they can do to your files",
         "Description[es]": "Encontrar virus y limitar lo que pueden hacer con tus archivos",
-        "Icon": "security-high",
+        "Icon": "medleyos-protection",
         "Name": "Virus Protection",
         "Name[es]": "Protección contra virus"
     },

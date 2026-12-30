@@ -11,7 +11,7 @@ widgetStyle=Breeze
 ColorScheme=MedleyOSLight
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=MedleyOS-Light
 
 [plasmarc][Theme]
 name=default
@@ -22,6 +22,8 @@ cursorTheme=breeze_cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
+ButtonsOnLeft=XIA
+ButtonsOnRight=
 
 [ksplashrc][KSplash]
 Theme=org.kde.Breeze

@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Colors of MedleyOS, top bar and dock",
+        "Description[es]": "Colores de MedleyOS, barra superior y dock",
+        "Icon": "medleyos-appearance",
+        "Name": "Look and Bars",
+        "Name[es]": "Apariencia y barra"
+    },
+    "X-KDE-Keywords": "look,theme,dark,light,colors,panel,bar,dock,mosaic,icons,MedleyOS",
+    "X-KDE-Keywords[es]": "apariencia,aspecto,tema,oscuro,claro,colores,panel,barra,dock,mosaico,iconos,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 5
+}

@@ -1,0 +1,13 @@
+# Spanish translation of the name of the active app in the top bar.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma_applet_org.medleyos.activeapp\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "Desktop"
+msgstr "Escritorio"

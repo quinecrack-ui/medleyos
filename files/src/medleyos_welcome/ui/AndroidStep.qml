@@ -11,7 +11,7 @@ Step {
 
     readonly property bool ready: status.values.android === "yes"
 
-    iconName: "waydroid"
+    iconName: "medleyos-android"
     heading: i18n("Android apps")
 
     Command {

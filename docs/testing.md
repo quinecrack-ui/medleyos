@@ -78,8 +78,11 @@ Measure on the second boot of a version, because the first one does more work.
 ## Theme (with a newly created user, before changing anything)
 
 - [ ] Dark colors with a teal accent (selections, active buttons).
-- [ ] A single floating panel at the bottom with: menu, Firefox, Dolphin, Steam, Bottles, Discover and Konsole pinned, system tray, clock and show desktop.
-- [ ] The wallpaper is the hexagon mosaic.
+- [ ] A bar at the top with the logo, the name of the app in use, the system tray and the clock with the date. The name changes with the window, and is "Desktop" without any.
+- [ ] A dock at the bottom, in the middle, with: menu, Firefox, Dolphin, Steam, Bottles, Discover, Konsole and System Settings. It grows when other apps open.
+- [ ] Close, minimize and maximize are at the left of each window.
+- [ ] Folders, KDE's apps, the system tray and the MedleyOS pages of System Settings have the MedleyOS icons.
+- [ ] The wallpaper has large rounded tiles.
 - [ ] The lock screen (Meta+L) shows the same wallpaper.
 - [ ] System Settings > Colors & Themes > Global Theme shows "MedleyOS" selected, with its preview.
 - [ ] Create a second user (System Settings > Users), log in as that user and check that it gets the theme too.
@@ -136,7 +139,8 @@ Start with "Assistant", with a newly created user: it is what every user sees fi
 ### Look
 
 - [ ] "Light" changes the colors and icons at once, in open windows too. Text is readable in Dolphin, System Settings and the panel. "Dark" goes back. The wallpaper does not change.
-- [ ] "Top" moves the panel to the top and "Bottom" moves it back, with the same widgets.
+- [ ] With the Mosaic desktop the step only asks for the colors. With another layout, "Top" moves the panel to the top and "Bottom" moves it back, with the same widgets.
+- [ ] With the light colors, the four tiles of the logo can be seen in the bar and in the dock.
 - [ ] After logging out and in, the choice is kept.
 - [ ] System Settings > Global Theme shows "MedleyOS" and "MedleyOS Light".
 
@@ -298,12 +302,14 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Settings
 
-- [ ] System Settings has a MedleyOS group with nine pages, also in Spanish. The first-boot assistant still works.
+- [ ] System Settings has a MedleyOS group with ten pages, also in Spanish. The first-boot assistant still works.
 - [ ] Android Apps: turning Google Apps on or off shows a warning first. Cancel leaves the switch as it was.
 - [ ] With an app open that has data, turn Google Apps on. When it ends, the app is still in the menu, opens with its data, and the Play Store is there. The same when turning them off, now without the Play Store.
 - [ ] Android Apps > "Download Again" downloads Android again and keeps the apps.
 - [ ] Changing the Anti-Cheat switch and going to another page before it ends does not freeze System Settings.
 - [ ] Windows Programs: turning Docker on shows the same warning as the assistant and offers a restart.
+- [ ] Look and Bars, with a user who had MedleyOS before Mosaic: after the update the panels are the same as before. "Use the Mosaic Desktop" changes them, with the pinned apps in the dock. "Go Back to the Previous Desktop" brings back the same panels, widgets and wallpaper, with the window buttons at the right.
+- [ ] The same with two monitors and with a wallpaper of Wallpaper Engine.
 - [ ] Wallpaper Engine: the switch agrees with `medleyos-wallpaper-engine status`.
 - [ ] Closing the password window leaves every switch as it was.
 

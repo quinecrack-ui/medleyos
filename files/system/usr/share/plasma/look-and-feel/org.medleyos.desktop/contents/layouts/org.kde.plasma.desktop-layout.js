@@ -1,6 +1,7 @@
-// MedleyOS desktop layout for Plasma 6.
-// Plasma runs this script the first time a user logs in (and when the
-// layout is reset from the global theme).
+// MedleyOS desktop layout for Plasma 6 ("Mosaic").
+// Plasma runs this script the first time a user logs in and when the layout
+// is reset from the global theme. `medleyos-appearance desktop mosaic` runs it
+// too, after removing the panels that the user has.
 // API reference: https://develop.kde.org/docs/plasma/scripting/
 
 // Wallpaper on every desktop of the current activity.
@@ -8,35 +9,43 @@ var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].wallpaperPlugin = "org.kde.image";
     desktopsArray[j].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    desktopsArray[j].writeConfig("Image", "file:///usr/share/wallpapers/MedleyOS/");
+    desktopsArray[j].writeConfig("Image", "file:///usr/share/wallpapers/MedleyOSMosaic/");
 }
 
-// A single floating panel at the bottom.
-var panel = new Panel;
-panel.location = "bottom";
-panel.floating = true;
-panel.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
+// Top bar: the app in use, system tray and clock.
+var bar = new Panel;
+bar.location = "top";
+bar.floating = false;
+bar.opacity = "opaque"; // easier to read, and nothing to blur
+bar.height = 2 * Math.ceil(gridUnit * 1.7 / 2);
 
-// On very wide monitors the panel is no wider than a 21:9 screen.
-var maximumAspectRatio = 21 / 9;
-if (panel.formFactor === "horizontal") {
-    var geo = screenGeometry(panel.screen);
-    var maximumWidth = Math.ceil(geo.height * maximumAspectRatio);
-    if (geo.width > maximumWidth) {
-        panel.alignment = "center";
-        panel.minimumLength = maximumWidth;
-        panel.maximumLength = maximumWidth;
-    }
-}
+bar.addWidget("org.medleyos.activeapp");
+bar.addWidget("org.kde.plasma.panelspacer");
+bar.addWidget("org.kde.plasma.systemtray");
+var clock = bar.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", true);
+clock.writeConfig("dateDisplayFormat", 1); // beside the time
+clock.writeConfig("dateFormat", "custom");
+clock.writeConfig("customDateFormat", "ddd d MMM");
+
+// Dock: as wide as what it holds, in the middle of the bottom edge.
+var dock = new Panel;
+dock.location = "bottom";
+dock.floating = true;
+dock.opacity = "opaque";
+dock.alignment = "center";
+dock.lengthMode = "fit";
+dock.height = 2 * Math.ceil(gridUnit * 3.4 / 2);
 
 // Application menu with the MedleyOS logo.
-var kickoff = panel.addWidget("org.kde.plasma.kickoff");
+var kickoff = dock.addWidget("org.kde.plasma.kickoff");
 kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("icon", "medleyos-logo");
 
 // Icons-only task manager with pinned basics:
-// browser, files, Steam, Bottles, Discover and terminal.
-var tasks = panel.addWidget("org.kde.plasma.icontasks");
+// browser, files, Steam, Bottles, Discover, terminal and settings.
+var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "preferred://browser",
@@ -44,10 +53,6 @@ tasks.writeConfig("launchers", [
     "applications:com.valvesoftware.Steam.desktop",
     "applications:com.usebottles.bottles.desktop",
     "applications:org.kde.discover.desktop",
-    "applications:org.kde.konsole.desktop"
+    "applications:org.kde.konsole.desktop",
+    "applications:systemsettings.desktop"
 ].join(","));
-
-panel.addWidget("org.kde.plasma.marginsseparator");
-panel.addWidget("org.kde.plasma.systemtray");
-panel.addWidget("org.kde.plasma.digitalclock");
-panel.addWidget("org.kde.plasma.showdesktop");

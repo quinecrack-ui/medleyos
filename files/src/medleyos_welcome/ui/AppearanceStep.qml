@@ -11,8 +11,9 @@ Step {
 
     readonly property string theme: status.values.theme ?? ""
     readonly property string panel: status.values.panel ?? ""
+    readonly property bool mosaic: status.values.desktop === "mosaic"
 
-    iconName: "preferences-desktop-theme-global"
+    iconName: "medleyos-appearance"
     heading: i18n("Look")
 
     Command {
@@ -51,6 +52,7 @@ Step {
             text: i18n("Dark")
             dark: true
             panelOnTop: root.panel === "top"
+            mosaic: root.mosaic
             checked: root.theme === "dark"
             enabled: !change.running
             onClicked: change.run(["theme", "dark"])
@@ -60,18 +62,22 @@ Step {
             text: i18n("Light")
             dark: false
             panelOnTop: root.panel === "top"
+            mosaic: root.mosaic
             checked: root.theme === "light"
             enabled: !change.running
             onClicked: change.run(["theme", "light"])
         }
     }
 
+    // Mosaic already has a bar at each edge, so there is nothing to choose.
     Kirigami.Heading {
+        visible: !root.mosaic
         level: 3
         text: i18n("Panel")
     }
 
     Flow {
+        visible: !root.mosaic
         Layout.fillWidth: true
         spacing: Kirigami.Units.largeSpacing
 
