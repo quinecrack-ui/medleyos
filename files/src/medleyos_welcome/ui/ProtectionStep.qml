@@ -168,7 +168,7 @@ Step {
     }
 
     Paragraph {
-        text: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
+        text: i18n("Programs that are already open keep their access until you close them. Steam games do not change. In System Settings you can choose which programs are not isolated.")
     }
 
     Kirigami.Heading {

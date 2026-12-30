@@ -523,8 +523,8 @@ msgstr "Los programas de Windows no pueden cambiar tus documentos"
 msgid "It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open."
 msgstr "Afecta a los programas que abres con doble clic. Solo pueden guardar en su propio espacio y en la carpeta \"Windows\" de tu carpeta personal, que ven como la unidad W:. Pon ahí los documentos que quieras abrir con ellos. Pueden seguir leyendo la carpeta del archivo que abras."
 
-msgid "Programs that are already open keep their access until you close them. Steam games do not change."
-msgstr "Los programas que ya están abiertos conservan su acceso hasta que los cierres. Los juegos de Steam no cambian."
+msgid "Programs that are already open keep their access until you close them. Steam games do not change. In System Settings you can choose which programs are not isolated."
+msgstr "Los programas que ya están abiertos conservan su acceso hasta que los cierres. Los juegos de Steam no cambian. En Preferencias del sistema puedes elegir qué programas no se aíslan."
 
 msgid "Automatic copies"
 msgstr "Copias automáticas"
@@ -660,3 +660,12 @@ msgstr "Los dos encuentran los mismos virus y tardan más o menos lo mismo en an
 
 msgid "Could not change how ClamAV works."
 msgstr "No se pudo cambiar cómo funciona ClamAV."
+
+msgid "Close Bottles and the Windows programs that are open first."
+msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+msgid "That program is no longer installed."
+msgstr "Ese programa ya no está instalado."
+
+msgid "Could not copy the Windows programs. Check the free space of the disk."
+msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."

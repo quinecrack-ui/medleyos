@@ -308,3 +308,24 @@ msgstr "No se pudo cambiar cómo funciona ClamAV."
 
 msgid "clamd is loading the list of viruses. Until it finishes, scans use clamscan."
 msgstr "clamd está cargando la lista de virus. Mientras tanto, los análisis usan clamscan."
+
+msgid "Close Bottles and the Windows programs that are open first."
+msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+msgid "That program is no longer installed."
+msgstr "Ese programa ya no está instalado."
+
+msgid "Could not copy the Windows programs. Check the free space of the disk."
+msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
+
+msgid "These programs are installed. Turn off the isolation of the ones that need your documents, such as 7-Zip, and that you trust."
+msgstr "Estos programas están instalados. Desactiva el aislamiento de los que necesiten tus documentos, como 7-Zip, y en los que confíes."
+
+msgid "MedleyOS makes a copy of the Windows folders for each of them, so that the isolated programs cannot change it. It protects them from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated."
+msgstr "MedleyOS hace para cada uno una copia de las carpetas de Windows, así que los programas aislados no pueden cambiarla. Los protege desde ese momento: si ya había un virus, también se copia. Los programas que abres sin instalarlos siempre están aislados."
+
+msgid "%1: isolated"
+msgstr "%1: aislado"
+
+msgid "%1: works normally"
+msgstr "%1: funciona de forma normal"
