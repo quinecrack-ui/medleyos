@@ -117,54 +117,48 @@ login(); wait_plasma(); prepare_session()
 
 def page(name, wait=7):
     user("pkill systemsettings; sleep 1; systemd-run --user --collect systemsettings kcm_medleyos_protection", quiet=True); shot(name, wait)
-def off():
-    stamp("everything off"); user(f"{AV} status --machine; medleyos-protection status --machine; systemctl --user list-unit-files 'medleyos-antivirus*'; systemctl --user list-timers --all | grep medley; pgrep -a clam"); page("page-off")
-def antivirus():
-    stamp("antivirus on"); user("pkill systemsettings; time " + AV + " enable; " + AV + " status --machine; ls -l ~/.local/share/kio/servicemenus; systemctl --user list-timers --all | grep medley")
-    user(r"""mkdir -p ~/Downloads ~/clean; echo hello > ~/clean/a.txt; printf '%s%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > ~/Downloads/eicar.com""")
-    stamp("right click"); dolphin("eicar.com")
-    f=[w for w in words() if "eicar" in w[0].lower() and w[2] > 150]; print(f)
-    if f: click(f[0][1], f[0][2]-45, button="right"); shot("menu", 2); print("clicked", click_word("(?i)viruses\\.?"))
-    shot("scanning", 3); shot("scanned", 12); user(AV+" status --machine")
-    user("I=$(%s status --machine | grep -m1 ^found= | sed 's/found=//;s/|.*//'); %s quarantine $I; ls -la ~/f ~/.local/share/medleyos/antivirus/quarantine; %s status --machine | grep found; time %s scan ~/clean" % (AV,AV,AV,AV)); shot("clean", 1)
-def clamd(first=True):
-    stamp("clamd"); 
-    if first: page("page-on"); print(click_word(r"\(clamd\).*")); shot("page-clamd", 2)
-    else: user(AV+" status --machine; uptime")
-    for n in range(80):
-        if "ready=yes" in user(AV+" status --machine", quiet=True): print("READY after", n*3); break
-        time.sleep(3)
-    user(AV+" status --machine; systemctl --user status medleyos-antivirus-clamd.service --no-pager | head -20; ls -lZ $XDG_RUNTIME_DIR/medleyos-clamd.socket; time "+AV+" scan ~/clean; rm -rf ~/v; mkdir ~/v; cp ~/Downloads/eicar.com ~/v/other.com; "+AV+" scan ~/v; "+AV+" status --machine | grep found; journalctl --user -u medleyos-antivirus-clamd --no-pager | grep -vi 'limit\\|support' | tail; ps -o pid,ni,cls,rss,args -C clamd")
-    if first:
-        user(AV+" update; sleep 25; "+AV+" status --machine | grep ready; journalctl --user -u medleyos-antivirus-clamd --no-pager | grep -vi 'limit\\|support' | tail -5"); shot("page-ready", 3)
-def probe(what, where="Downloads"):
-    stamp("probe: "+what); user("echo original > ~/Documents/letter.txt; echo x > ~/secret.txt; echo near > ~/%s/near.txt; rm -f ~/.bashrc_virus ~/Windows/saved.txt; cp /usr/share/t/probe.exe ~/%s/; systemd-run --user --collect -p KillMode=process medleyos-open ~/%s/probe.exe" % (where, where, where), quiet=True)
-    wait_window("RESULT", 700); shot("probe", 1); close_window("RESULT"); time.sleep(8)
-    user("cat ~/Documents/letter.txt; ls -la ~/Windows ~/.bashrc_virus; cat ~/%s/near.txt; tail -n 5 ~/.local/state/medleyos/open.log" % where)
-def windows_programs():
-    stamp("Bottles")
+
+BB="/home/t/.var/app/com.usebottles.bottles/data/bottles"
+def bottles():
     for _ in range(80):
         if "inactive" in sh("systemctl is-active bot", quiet=True): break
         time.sleep(8)
-    user("mkdir -p ~/Documents ~/Downloads"); probe("not isolated"); probe("not isolated, in the home folder", ".")
-    user("medleyos-protection isolate on; medleyos-protection status"); probe("isolated"); probe("isolated, in the home folder", ".")
-    stamp("installer, isolated"); user("cp /usr/share/t/installer.exe ~/Downloads/; systemd-run --user --collect -p KillMode=process medleyos-open ~/Downloads/installer.exe; sleep 40; medleyos-open list --machine; ls ~/.local/share/applications", quiet=False); shot("installed", 1)
-    user("systemd-run --user --collect -p KillMode=process gio launch ~/.local/share/applications/medleyos-windows-ejemplo*.desktop", quiet=True); wait_window("RESULT", 120); close_window("RESULT"); time.sleep(6)
-    user("medleyos-protection isolate off"); probe("isolation off again"); user("medleyos-protection isolate on")
-def copies():
-    stamp("copies"); sh("medleyos-protection copies on; medleyos-protection copies set 12 9 4; systemctl list-timers --all | grep medley; ls -la /var/home/.medleyos-copies")
-    user("medleyos-protection status --machine; C=$(ls /var/home/.medleyos-copies | head -1); cat \"/var/home/.medleyos-copies/$C/t/Documents/letter.txt\"; rm -rf \"/var/home/.medleyos-copies/$C\" 2>&1 | head -2; echo x > \"/var/home/.medleyos-copies/$C/t/Documents/letter.txt\"")
-    page("page-all"); user("pkill systemsettings; systemd-run --user --collect medleyos-welcome", quiet=True); shot("welcome", 6); user("pkill -f medleyos-welcome", quiet=True)
-def reboot():
-    stamp("reboot"); As.sendall(json.dumps("systemctl --no-block reboot").encode()+b"\n"); hello(); time.sleep(5); wait_plasma(); prepare_session()
-    user("uptime; systemd-analyze --user | head -2; medleyos-protection status --machine; systemctl --user list-timers --all | grep medley; systemctl list-timers --all | grep medley; pgrep -a clam")
-    clamd(False)
-    stamp("scheduled scan"); user("touch ~/clean/new; cp ~/Downloads/eicar.com ~/clean/new.com; systemctl --user start --no-block medleyos-antivirus-scan.service")
-    for _ in range(90):
-        time.sleep(10); windows("x")
-        if "inactive" in user("systemctl --user is-active medleyos-antivirus-scan.service", quiet=True): break
-    user("uptime; "+AV+" status --machine; systemctl --user status medleyos-antivirus-scan.service --no-pager | tail -8"); shot("scheduled", 1)
-    stamp("back to clamscan, and off"); user(AV+" engine clamscan; sleep 3; pgrep -a clam; systemctl --user is-enabled medleyos-antivirus-clamd.service; time "+AV+" scan ~/clean; "+AV+" disable; ls ~/.local/share/kio/servicemenus ~/.config/systemd/user ~/.local/share/medleyos/antivirus; systemctl --user list-timers --all | grep medley")
-    sh("medleyos-protection copies off; ls -a /var/home; systemctl is-enabled medleyos-protection-copy.timer; medleyos-protection status")
-for f in (off, antivirus, clamd, windows_programs, copies, reboot): guard(f)
+def result(what, launch):
+    stamp(what); user("mkdir -p ~/Documents; echo original > ~/Documents/letter.txt; systemd-run --user --collect -p KillMode=process "+launch, quiet=True)
+    wait_window("RESULT", 700); close_window("RESULT"); time.sleep(8); user("cat ~/Documents/letter.txt; echo; tail -n 3 ~/.local/state/medleyos/open.log")
+def ids(): return re.findall(r"app=(windows-[^|]*)\|", user("medleyos-open list --machine; medleyos-protection status --machine | grep -E 'isolated|program'; ls -a %s/bottles; du -sh %s/bottles/*" % (BB,BB)))
+RUN="gio launch $HOME/.local/share/applications/medleyos-%s-0.desktop"
+def programs():
+    bottles(); user("mkdir -p ~/Downloads; cp /usr/share/t/* ~/Downloads/; medleyos-protection isolate on")
+    stamp("installer"); user("systemd-run --user --collect -p KillMode=process medleyos-open ~/Downloads/installer.exe", quiet=True)
+    for _ in range(80):
+        time.sleep(8); windows("x")
+        if "app=windows" in user("medleyos-open list --machine", quiet=True): break
+    time.sleep(15); one=ids()[0]
+    result("isolated program", RUN % one)
+    stamp("take it out"); user("sync; df -m /var | tail -1; time medleyos-protection isolate-app %s off; sync; df -m /var | tail -1; head -40 %s/bottles/MedleyOS-*/bottle.yml | grep -E '^(Name|Path)'" % (one,BB)); ids()
+    result("free program: documents", RUN % one)
+    result("isolated file: cannot write in the other bottle", "medleyos-open $HOME/Downloads/probe.exe")
+    user("ls %s/bottles/MedleyOS-*/drive_c %s/runners; ls %s/bottles/MedleyOS/drive_c" % (BB,BB,BB))
+    user("medleyos-protection isolate-app %s on" % one); result("isolated again", RUN % one)
+    user("medleyos-protection isolate-app %s off" % one)
+    stamp("installed again"); user("systemd-run --user --collect -p KillMode=process medleyos-open ~/Downloads/installer.exe; sleep 45", quiet=True); ids()
+    stamp("remove the free one"); user("timeout 100 medleyos-open remove %s" % one); ids(); page("page-list")
+def seven():
+    stamp("7-Zip"); user("ls -l ~/Downloads/7z.exe; systemd-run --user --collect -p KillMode=process medleyos-open ~/Downloads/7z.exe", quiet=False)
+    wait_window("7-Zip", 90); time.sleep(3); print(click_word("Install")); time.sleep(12); shot("7z", 1); print(click_word("Close")); time.sleep(15)
+    app=[i for i in ids() if "7-zip" in i]; print(app)
+    if not app: return
+    user("time medleyos-protection isolate-app %s off; echo hola > ~/Documents/a.txt; systemd-run --user --collect -p KillMode=process medleyos-open run %s 0" % (app[0],app[0])); time.sleep(20); shot("7z-free", 2); close_window("7-Zip"); time.sleep(8)
+def home_scan(name):
+    user("systemd-run --user --unit=hs --collect -p Nice=19 -p CPUSchedulingPolicy=idle -p IOSchedulingClass=idle sh -c 'date +%s > ~/hs; medleyos-antivirus scan-home >> ~/hs 2>&1; echo rc $? >> ~/hs; date +%s >> ~/hs'", quiet=True)
+    for _ in range(110):
+        time.sleep(8); windows("x")
+        if "rc " in user("tail -2 ~/hs", quiet=True): break
+    user("grep -v progress ~/hs; tail -1 ~/hs; "+AV+" status --machine | grep -E 'scann|engine|ready|found'"); shot("hs-"+name, 1)
+def scans():
+    stamp("clamscan home"); user(AV+" enable; "+AV+" status; find ~ -type f | wc -l; du -sh ~"); home_scan("clamscan")
+    stamp("clamd home"); user(AV+" engine clamd; sleep 25; "+AV+" status --machine | grep ready"); home_scan("clamd")
+    stamp("clamd that ends"); user("systemd-run --user --unit=hs2 sh -c '"+AV+" scan-home > ~/hs2 2>&1; echo rc $? >> ~/hs2'; sleep 12; "+AV+" engine clamscan; sleep 15; tail -4 ~/hs2 | cut -c1-300")
+for f in (programs, seven, scans): guard(f)
 stamp("end"); sh("journalctl -b --no-pager | grep -iE 'dumped core|denied.*(clam|medley)' | tail; free -m")

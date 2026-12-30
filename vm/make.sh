@@ -1,4 +1,5 @@
 set -ex
+for f in usr/bin/medleyos-antivirus usr/bin/medleyos-protection usr/bin/medleyos-open usr/lib/medleyos/launcher/windows.py; do install -D -m "$(stat -c %a files/system/$f)" files/system/$f vm/overlay/$f; done
 O=$PWD/vm/t; mkdir -p $O vm/overlay /tmp/m; touch vm/overlay/.keep; cd /tmp/m
 cat > w.c <<'C'
 #include <windows.h>
@@ -12,6 +13,7 @@ int WINAPI WinMain(HINSTANCE a, HINSTANCE b, LPSTR c, int d){
  w("writeDocuments","Z:\\home\\t\\Documents\\letter.txt"); r("readDocuments","Z:\\home\\t\\Documents\\letter.txt");
  r("readHome","Z:\\home\\t\\secret.txt"); w("writeHome","Z:\\home\\t\\.bashrc_virus"); w("writeW","W:\\saved.txt"); w("writeC","C:\\saved.txt");
  sprintf(q,"%s\\near.txt",p); r("readNear",q); w("writeNear",q);
+ w("writeOther","Z:\\home\\t\\.var\\app\\com.usebottles.bottles\\data\\bottles\\bottles\\MedleyOS-ejemplo-nsis-c1f9b0\\drive_c\\virus"); w("writeWine","Z:\\home\\t\\.var\\app\\com.usebottles.bottles\\data\\bottles\\runners\\virus");
  MessageBoxA(0,p,out,0); return 0; }
 C
 x86_64-w64-mingw32-gcc -mwindows w.c -s -o $O/probe.exe; cp $O/probe.exe prog.exe
@@ -31,3 +33,4 @@ WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\EjemploNsi
 SectionEnd
 N
 makensis -V1 a.nsi; cp nsis.exe $O/installer.exe
+curl -fsSL -o $O/7z.exe https://www.7-zip.org/a/7z2501-x64.exe || curl -fsSL -o $O/7z.exe https://github.com/ip7z/7zip/releases/download/25.01/7z2501-x64.exe; file $O/7z.exe
