@@ -93,7 +93,7 @@ Step {
     }
 
     Paragraph {
-        text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses more than 1 GB of memory.")
+        text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory.")
     }
 
     Kirigami.Heading {

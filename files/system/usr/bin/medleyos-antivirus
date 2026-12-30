@@ -29,7 +29,7 @@ Usage: medleyos-antivirus enable|disable
 
 Do not use sudo: everything belongs to the user, also the signatures, so no
 part of it runs as administrator. ClamAV only runs during a scan, because its
-signatures take more than 1 GB of memory. Nothing is ever deleted or moved
+signatures take about 1 GB of memory. Nothing is ever deleted or moved
 unless the user asks.
 
 The scheduled scan looks only at the files that changed since the last one,

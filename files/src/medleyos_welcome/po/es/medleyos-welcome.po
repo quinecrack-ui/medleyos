@@ -625,5 +625,5 @@ msgstr "Ejecútalo con tu propio usuario, sin sudo."
 msgid "Both are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection."
 msgstr "Los dos son opcionales y solo se activan si tú quieres. Puedes cambiarlos después en Preferencias del sistema > MedleyOS > Protección contra virus."
 
-msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses more than 1 GB of memory."
-msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema. Solo funciona durante un análisis, y entonces usa más de 1 GB de memoria."
+msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory."
+msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema. Solo funciona durante un análisis, y entonces usa cerca de 1 GB de memoria."

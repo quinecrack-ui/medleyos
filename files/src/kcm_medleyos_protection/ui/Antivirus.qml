@@ -124,7 +124,7 @@ ColumnLayout {
     }
 
     Paragraph {
-        text: i18n("It only runs during a scan, when it uses more than 1 GB of memory. It does not check files when you open them.")
+        text: i18n("It only runs during a scan, when it uses about 1 GB of memory. It does not check files when you open them.")
     }
 
     // --- Schedules ---
@@ -260,7 +260,7 @@ ColumnLayout {
                     visible: !quarantined
                     enabled: !root.busy
                     text: i18n("Move to Quarantine")
-                    icon.name: "folder-locked"
+                    icon.name: "object-locked"
                     onClicked: change.run(["quarantine", modelData.id])
                 }
 

@@ -56,10 +56,6 @@ modules:
         - krdp
         - openssh-server
         - kdialog
-        # For medleyos-antivirus. Off until the user turns it on, and without
-        # signatures: freshclam downloads them.
-        - clamav
-        - clamav-freshclam
         # Text to speech for apps such as Firefox (configure-services.sh).
         - speech-dispatcher
         # What wallpaper-engine-kde-plugin needs at run time.
@@ -107,6 +103,11 @@ modules:
   - type: script
     scripts:
       - update-anticheat-list.py
+
+  # ClamAV for medleyos-antivirus, without its signatures.
+  - type: script
+    scripts:
+      - install-antivirus.sh
 
   # Docker off, daily update notice on, Wallpaper Engine in the "Image" type of
   # Plasma wallpapers, and a check that the programs the

@@ -482,6 +482,23 @@ The copies are Btrfs snapshots of `/var/home`, a subvolume of its own in the def
 
 WinBoat 0.9 can only share the whole home folder or nothing, and it is nothing by default. Waydroid shares nothing. So neither has an option here. Linux programs from `.deb`, `.rpm` and AppImage files keep the whole home folder, by decision of the maintainer: malware for them is rare, and their users expect it.
 
+### Optional antivirus with ClamAV (2026-12-30)
+
+An antivirus of our own would need new virus samples every day, people who study them and servers to distribute the signatures. ClamAV has all that and is free. It detects less than commercial products, and the page says so. Scanning each file when it is opened was left out: loading the signatures takes 6 seconds on a fast server and more on a hard disk.
+
+Measured on Fedora 45 with ClamAV 1.4.7 (GitHub Actions, one core): 985 MB of memory, 6 seconds to load the signatures, and 2 minutes and 10 seconds for 13,000 files of 2.1 GB, about 16 MB per second. For that reason:
+
+- `clamd`, which keeps the signatures in memory, is not installed. `clamscan` runs for each scan and ends.
+- The daily scan only takes the files whose change time is newer than the last scan, and ClamAV does not start if there are none. Once a week it takes all, because new signatures can recognize old files.
+- It leaves out Steam, media files and the data files of some game engines, which would take hours and which no system runs.
+- It has the lowest priority of processor and disk, and waits until the computer has been on for ten minutes.
+
+Everything belongs to the user, also the signatures and the timers, so no part of it runs as root and it asks for no password. The cost is 110 MB for each user who turns it on. ClamAV reads hostile files, so running it as root would be a risk.
+
+The programs take 30 MB in the image. The Fedora package `clamav-freshclam` also has more than 100 MB of signatures, which `install-antivirus.sh` deletes in the same layer.
+
+Nothing is deleted or moved without asking, because ClamAV can be wrong. Before acting on a file, the command checks that its content is the one that was scanned. A file that the user restores or ignores is remembered by its content and is not reported again.
+
 ### When a program does not work (2026-12-29)
 
 Wine does not say if a program worked. The launcher reads the file first and explains the cases that can never work: programs for ARM processors or for Windows 3, Android apps for other processors, packages for other architectures and damaged files. Otherwise, it takes as a failure that the program ends in less than 20 seconds, that Wine printed one of its known errors, and that nothing was installed. Then the notification offers WinBoat, if its Windows is installed. A program that opens a window with its own error is not detected.
