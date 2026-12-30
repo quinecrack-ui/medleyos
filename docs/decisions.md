@@ -135,7 +135,7 @@ The maintainer wanted a desktop as cared for as that of macOS, with a look of it
 
 `files/src/plasmoid_medleyos_menu/` is a widget written in QML on top of the models of Plasma's own menus (`org.kde.plasma.private.kicker`): apps, favorites, search and session buttons are the same as in Kickoff, and only the window is new.
 
-- That module is private, so KDE can change it. It was checked against Plasma 6.6 and 6.8. If a new version breaks the menu, `medleyos-appearance menu plasma` or the switch in Look and Bars puts Kickoff in its place, and the Meta key opens whichever is there.
+- That module is private, so KDE can change it. It was tried with Plasma 6.6, and compared with the source of 6.8. If a new version breaks the menu, `medleyos-appearance menu plasma` or the switch in Look and Bars puts Kickoff in its place, and the Meta key opens whichever is there.
 - The area of each app comes from the name of its menu entry: `medleyos-windows-*` (written by `medleyos-open`) and `waydroid.*`. No list has to be kept. Steam games are in the Linux area, because Steam does not say in the entry which ones use Proton.
 - The models are created with the window and not with the panel, so they take no time at login.
 - `medleyos-appearance menu` changes the identifier in Plasma's file while Plasma is closed. Plasma's scripting can add a widget, but not in the place of another one.

@@ -76,6 +76,7 @@ dnf5 -y install --setopt=install_weak_deps=False \
     'cmake(KF6GuiAddons)' \
     'cmake(KF6I18n)' \
     'cmake(KF6IconThemes)' \
+    'cmake(KF6ItemModels)' \
     'cmake(KF6KCMUtils)' \
     'cmake(KF6KIO)' \
     'cmake(KF6Notifications)' \
@@ -89,6 +90,8 @@ dnf5 -y install --setopt=install_weak_deps=False \
     'cmake(PlasmaActivitiesStats)' \
     'cmake(Qt6Quick)' \
     'cmake(Qt6Svg)' \
+    'pkgconfig(x11)' \
+    'pkgconfig(xcb)' \
     cmake \
     extra-cmake-modules \
     gcc-c++ \
