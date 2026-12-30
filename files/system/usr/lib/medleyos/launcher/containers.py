@@ -35,9 +35,11 @@ BIN = Path.home() / ".local/bin"
 # first package installs it, so that there is only one round.
 BASE = {
     "deb": "ca-certificates curl dbus-bin fontconfig gnupg libegl-mesa0 libegl1 libgl1 "
-           "libglx-mesa0 libnss-myhostname libvulkan1 locales lsb-release mesa-vulkan-drivers "
+           "libgles2 libglx-mesa0 libnss-myhostname libvulkan1 locales lsb-release mesa-vulkan-drivers "
            "python3 sudo tzdata wget xdg-utils",
-    "rpm": "glibc-locale-source mesa-dri-drivers mesa-vulkan-drivers nss-mdns vulkan-loader",
+    "rpm": "default-fonts-core-sans glibc-locale-source libglvnd-egl libglvnd-gles libglvnd-glx "
+           "mesa-dri-drivers mesa-libEGL mesa-libGL mesa-vulkan-drivers nss-mdns vulkan-loader "
+           "xdg-utils",
 }
 SHOWN = r"grep -E '^/usr/(local/)?(share/applications/[^/]+\.desktop|(bin|games)/[^/]+)$'"
 INSTALL = {
