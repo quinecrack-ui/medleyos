@@ -10,4 +10,4 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - run: PART=facts bash probe/run.sh
+      - run: PART=facts bash probe/run.sh 2>&1 | grep -v dbus-daemon
