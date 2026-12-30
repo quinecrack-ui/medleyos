@@ -47,7 +47,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 - Un complemento de Plasma que reproduce fondos de Wallpaper Engine (ver [Wallpaper Engine](#wallpaper-engine)).
 - Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque.
 - Soporte opcional para Easy Anti-Cheat Linux v2: una orden que activa los ajustes del kernel que exige (desactivados por defecto, porque quitan la hibernación y las herramientas de undervolt), una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
-- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: esquemas de colores propios, oscuro y claro, iconos y cursor Breeze, un único panel flotante abajo y un fondo de mosaico de hexágonos generado por código.
+- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: esquemas de colores propios, oscuro y claro, iconos propios (Breeze para lo que no cubren), cursor Breeze, una barra arriba, un dock abajo y un fondo de mosaico. Los iconos y el fondo se generan por código.
 
 ### Estructura del repositorio
 
@@ -81,9 +81,11 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 
 ### Tema
 
-El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea el panel y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
+El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea la barra y el dock y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
 
-Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. Para aplicar el tema de MedleyOS a una cuenta que ya existe (por ejemplo, si vienes de otro sistema Fedora Atomic), ejecuta esto con ese usuario, sin `sudo`. Sustituye la disposición del panel y el fondo:
+Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. En una cuenta que ya tenía MedleyOS, abre Preferencias del sistema > Apariencia y barra y pulsa «Usar el escritorio Mosaico». Guarda tus paneles, y la misma página los recupera. Los iconos y los botones de las ventanas a la izquierda sí llegan con la actualización, salvo que hubieras elegido otros.
+
+Para aplicar el tema completo a una cuenta que viene de otro sistema Fedora Atomic, ejecuta esto con ese usuario, sin `sudo`. Sustituye los paneles y el fondo, y no los guarda:
 
 ```bash
 plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
@@ -91,10 +93,11 @@ plasma-apply-lookandfeel -a org.medleyos.desktop --resetLayout
 
 La pantalla de arranque es el tema de Plymouth de `files/system/usr/share/plymouth/themes/medleyos/`. `tools/generate_boot_logo.py` genera su logo, y `files/scripts/set-boot-splash.sh` lo pone como predeterminado al compilar la imagen.
 
-Para cambiar el fondo, edita los parámetros del principio de `tools/generate_wallpaper.py` (semilla, colores, tamaño de los hexágonos) y ejecútalo desde la raíz del repositorio. Necesita Pillow:
+Para cambiar el fondo, edita los parámetros del principio de `tools/generate_mosaic_wallpaper.py` (semilla, colores, tamaño de las teselas) y ejecútalo desde la raíz del repositorio. Necesita Pillow. `tools/generate_icons.py` dibuja los iconos y no necesita nada más:
 
 ```bash
-python3 tools/generate_wallpaper.py
+python3 tools/generate_mosaic_wallpaper.py
+python3 tools/generate_icons.py
 ```
 
 Haz commit de las imágenes generadas. La compilación de la imagen no ejecuta este script.
@@ -371,7 +374,7 @@ La primera vez que cada usuario inicia sesión se abre el Asistente de MedleyOS.
 
 | Paso | Qué hace | Desde una terminal |
 | --- | --- | --- |
-| Aspecto | Colores oscuros o claros, panel abajo o arriba | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
+| Aspecto | Colores oscuros o claros y, si no usas el escritorio Mosaico, panel abajo o arriba | `medleyos-appearance theme light`, `medleyos-appearance panel top`, `medleyos-appearance desktop mosaic` |
 | Aplicaciones de Android | Descarga Android para Waydroid (más de 1 GB), con o sin las apps de Google | `sudo medleyos-android setup [--google]` |
 | Programas de Windows que Wine no abre | Activa Docker y descarga WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
 | Protección contra virus | Activa un antivirus, el aislamiento de los programas de Windows y copias automáticas de tus archivos | `medleyos-antivirus enable`, `medleyos-protection isolate on`, `sudo medleyos-protection copies on` |
