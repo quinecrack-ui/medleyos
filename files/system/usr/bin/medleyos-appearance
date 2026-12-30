@@ -111,16 +111,20 @@ def current_panel():
     return location if location in ("bottom", "top") else "other"
 
 
-def set_theme(name):
-    scheme, icons, global_theme = THEMES[name]
-    if run(["plasma-apply-colorscheme", scheme]) is None or current_theme() != name:
-        fail("Could not change the colors.")
+def change_icons(name):
     # With icons chosen in App Icons, the theme is medleyos-apps, on top of this one.
     theme = (run(["kreadconfig6", "--file", "kdeglobals", "--group", "Icons",
                   "--key", "Theme"]) or "").strip()
     command = (["medleyos-icons", "base"] if theme == "medleyos-apps"
                else ["/usr/libexec/plasma-changeicons"])
-    if run([*command, icons]) is None:
+    return run([*command, name]) is not None
+
+
+def set_theme(name):
+    scheme, icons, global_theme = THEMES[name]
+    if run(["plasma-apply-colorscheme", scheme]) is None or current_theme() != name:
+        fail("Could not change the colors.")
+    if not change_icons(icons):
         fail("The colors changed, but the icons did not.")
     # So that System Settings shows the matching global theme as selected.
     # Applying the global theme itself would also replace the wallpaper.
@@ -210,7 +214,7 @@ def set_previous():
 
 
 def set_icons(name):
-    if run(["/usr/libexec/plasma-changeicons", name]) is None:
+    if not change_icons(name):
         fail("The desktop changed, but the icons did not.")
 
 

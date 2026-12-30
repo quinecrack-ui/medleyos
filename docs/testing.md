@@ -302,7 +302,7 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Settings
 
-- [ ] System Settings has a MedleyOS group with nine pages, also in Spanish. The first-boot assistant still works.
+- [ ] System Settings has a MedleyOS group with ten pages, also in Spanish. The first-boot assistant still works.
 - [ ] Android Apps: turning Google Apps on or off shows a warning first. Cancel leaves the switch as it was.
 - [ ] With an app open that has data, turn Google Apps on. When it ends, the app is still in the menu, opens with its data, and the Play Store is there. The same when turning them off, now without the Play Store.
 - [ ] Android Apps > "Download Again" downloads Android again and keeps the apps.

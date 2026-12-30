@@ -312,7 +312,7 @@ NAMES = {
 }
 # Pages of MedleyOS in System Settings. They go in hicolor, so that they show
 # with any icon theme.
-PAGES = {"look": "appearance", "box": "apps", "win": "windows", "phone": "android", "pad": "games",
+PAGES = {"look": "appearance", "paint": "icons", "box": "apps", "win": "windows", "phone": "android", "pad": "games",
          "shield": "anticheat", "virus": "protection", "update": "updates", "photo": "wallpaper"}
 
 INDEX = """[Icon Theme]

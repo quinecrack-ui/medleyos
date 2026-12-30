@@ -27,6 +27,7 @@ class DesktopTest(unittest.TestCase):
         self.config.mkdir()
         self.write("old panels")
         self.desktop = "other"
+        self.icons = "breeze-dark"
         self.commands = []
         for name, value in (("CONFIG", self.config), ("SAVED", self.saved), ("LAYOUT", LAYOUT),
                             ("run", self.run_command), ("plasma_script", self.plasma)):
@@ -45,6 +46,8 @@ class DesktopTest(unittest.TestCase):
         self.commands.append(command)
         if command[:3] == ["systemctl", "--user", "stop"]:
             self.write("written when Plasma closes")
+        if command[0] == "kreadconfig6" and command[-1] == "Theme":
+            return self.icons + "\n"
         return ""
 
     def plasma(self, script):
@@ -68,6 +71,14 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
         self.assertEqual(self.buttons(), ["MS", "HIAX"])
         self.assertIn(["systemctl", "--user", "start", appearance.SHELL_SERVICE], self.commands)
+
+    def test_icons_chosen_by_the_user_are_kept(self):
+        self.icons = "medleyos-apps"
+        appearance.set_mosaic()
+        appearance.set_previous()
+        self.assertEqual([command for command in self.commands if "icons" in command[0]],
+                         [["medleyos-icons", "base", "MedleyOS"],
+                          ["medleyos-icons", "base", "breeze-dark"]])
 
     def test_mosaic_again_keeps_the_first_copy(self):
         appearance.set_mosaic()
