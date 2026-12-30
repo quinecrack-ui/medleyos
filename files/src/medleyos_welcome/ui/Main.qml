@@ -15,8 +15,8 @@ Kirigami.AbstractApplicationWindow {
     // A step has changed something that needs a restart.
     property bool restartNeeded: false
     property bool closeAnyway: false
-    readonly property var steps: [welcome, appearance, android, windowsApps, antiCheat, games, finish]
-    readonly property int antiCheatIndex: 4
+    readonly property var steps: [welcome, appearance, android, windowsApps, protection, antiCheat, games, finish]
+    readonly property int antiCheatIndex: 5
 
     title: i18n("MedleyOS Assistant")
     width: Kirigami.Units.gridUnit * 44
@@ -36,6 +36,7 @@ Kirigami.AbstractApplicationWindow {
     Component { id: appearance; AppearanceStep {} }
     Component { id: android; AndroidStep {} }
     Component { id: windowsApps; WindowsAppsStep { onRestartNeeded: root.restartNeeded = true } }
+    Component { id: protection; ProtectionStep {} }
     Component { id: antiCheat; AntiCheatStep { onRestartNeeded: root.restartNeeded = true } }
     Component { id: games; GamesStep {} }
     Component { id: finish; FinishStep { restartNeeded: root.restartNeeded } }

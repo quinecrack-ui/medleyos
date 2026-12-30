@@ -157,7 +157,10 @@ def places():
     """[(name, size, used)] of what the launcher prepared."""
     found = []
     if windows.PREFIX.is_dir():
-        found.append(("windows", size(windows.PREFIX), bool(desktop.apps("windows"))))
+        apps = desktop.apps("windows")
+        used = sum(int(size(windows.prefix(name)) or 0)
+                   for name in {app.get("bottle") for app in apps} | {None})
+        found.append(("windows", used, bool(apps)))
     if shutil.which("podman"):
         for name, kind in list(PLACES.items())[1:]:
             if containers.names(kind):

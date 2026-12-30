@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Find viruses and limit what they can do to your files",
+        "Description[es]": "Encontrar virus y limitar lo que pueden hacer con tus archivos",
+        "Icon": "security-high",
+        "Name": "Virus Protection",
+        "Name[es]": "Protección contra virus"
+    },
+    "X-KDE-Keywords": "virus,malware,ransomware,security,protection,antivirus,scan,isolate,copies,snapshots,backup,restore,MedleyOS",
+    "X-KDE-Keywords[es]": "virus,malware,ransomware,seguridad,protección,antivirus,analizar,aislar,copias,instantáneas,respaldo,recuperar,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 65
+}

@@ -10,7 +10,7 @@ Yeah, I coded this with AI. I just wanted an OS that had everything I needed wit
 > What exists today is Fedora Atomic with KDE Plasma, the MedleyOS theme, Steam and Bottles preinstalled, Windows, Android and Linux files that open with a double click, and an assistant that sets up Android apps, WinBoat and games with Easy Anti-Cheat. Opening files is new and has been tried with few programs. Still missing are the final look of the desktop and support for Windows apps that draw on the desktop, such as Rainmeter. It has been used on very few real computers, so try it in a [virtual machine](#testing-in-a-virtual-machine) first. The [roadmap](docs/roadmap.md) lists what each phase will add.
 
 > [!WARNING]
-> Viruses made for Windows and Android can also affect you in MedleyOS: they can steal, encrypt or delete your files. There is no antivirus. Open only programs that you trust, and read [Viruses and malware](#viruses-and-malware).
+> Viruses made for Windows and Android can also affect you in MedleyOS: they can steal, encrypt or delete your files. No antivirus is on by default. Open only programs that you trust, and read [Viruses and malware](#viruses-and-malware).
 
 MedleyOS is a free and open source operating system based on Fedora Atomic, with KDE Plasma 6 on Wayland. The goal is a single desktop where Linux, Windows and Android apps open side by side, each in its own window:
 
@@ -66,7 +66,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
 | `files/scripts/disable-plasma-welcome.sh` | Build-time script that stops the Welcome Center of Plasma from opening by itself, because MedleyOS has its own assistant |
 | `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
-| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, the launcher, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
+| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, the launcher, antivirus, isolation of Windows programs and copies, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
 | `tests/` | Tests of the logic of those commands and of the translations |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
@@ -288,17 +288,18 @@ What to keep in mind:
 
 - Opening a file from the internet runs it, as on Windows. The programs can read and change your files: Windows programs, the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos; those from `.deb`, `.rpm` and AppImage files, your whole home folder. Open only files that you trust, and read [Viruses and malware](#viruses-and-malware).
 - Programs from `.deb` and `.rpm` files do not update by themselves. To update one, open its newer file.
+- If an installer has several files, keep them in a folder of their own. An `.exe` or `.msi` that is directly in your home folder cannot see the files next to it.
 - A few Windows programs need drivers or services of Windows, and do not work in Wine.
 
 Everything can also be done in a terminal, with `medleyos-open FILE`; `medleyos-open --help` explains the rest. What the programs print is in `~/.local/state/medleyos/open.log`.
 
 ## Viruses and malware
 
-Viruses made for Windows and Android can do harm in MedleyOS. They are programs, and MedleyOS runs programs of both systems. It includes no antivirus, and it does not check the files you open. What a malicious program can reach depends on what runs it:
+Viruses made for Windows and Android can do harm in MedleyOS. They are programs, and MedleyOS runs programs of both systems. It does not check the files you open. It has an [optional antivirus](#protection-that-you-can-turn-on), which recognizes only part of the viruses. What a malicious program can reach depends on what runs it:
 
 | Program | What it can reach |
 | --- | --- |
-| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords. If the file is directly in your home folder, it reaches the whole home folder |
+| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords |
 | Windows game in Steam (Proton) | The folder of Steam, with its games and its session, and the disks and USB drives mounted in `/mnt`, `/media` or `/run/media`. It can read Pictures and Music, but not change them |
 | Windows program in WinBoat | That Windows and everything in it. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
 | Android app (Waydroid) | What you save in Android and the permissions you give the app. Waydroid does not share your home folder with Android |
@@ -306,17 +307,46 @@ Viruses made for Windows and Android can do harm in MedleyOS. They are programs,
 
 All of them can use the internet and your local network, so they can send out what they read.
 
-A Windows or Android virus does not normally damage MedleyOS itself: the system is read-only, and these programs do not run as administrator. There are exceptions. A program can use a security flaw to get out of where it runs, because Wine is not made to contain malware and Android shares the kernel of the system. With Docker turned on for WinBoat, a `.deb`, `.rpm` or AppImage program can become administrator without your password. A Windows program that can write to your whole home folder can also leave there something that runs later as a Linux program.
+A Windows or Android virus does not normally damage MedleyOS itself: the system is read-only, and these programs do not run as administrator. There are exceptions. A program can use a security flaw to get out of where it runs, because Wine is not made to contain malware and Android shares the kernel of the system. With Docker turned on for WinBoat, a `.deb`, `.rpm` or AppImage program can become administrator without your password. A Windows program in WinBoat that can write to your whole home folder can also leave there something that runs later as a Linux program.
 
 To reduce the risk:
 
 - Download programs from the page of their author, and Android apps from a store you trust. Avoid cracks and modified games or apps.
 - Keep a copy of your files on a disk that is not always connected. Going back to an earlier version of MedleyOS does not recover your files.
-- Do not open an `.exe` or `.msi` that is directly in your home folder. Leave it in Downloads or in a folder of its own.
+- If you open programs that you do not know well, turn on the options of the next section, and scan each file before opening it.
 - Leave home folder sharing off in WinBoat if you do not need it. Without it, "Open With > WinBoat" cannot open files of your computer.
 - Update MedleyOS and your apps, because updates fix security flaws.
 
 If you think that you opened a virus, disconnect the computer from the internet and close the program. Uninstalling it is not enough. For a Windows program, uninstall all the programs of the bottle and delete the bottle in System Settings > Installed Apps. For an Android app, uninstall it. If the program could reach your whole home folder, back up your documents and reinstall the system. In every case, change from another device the passwords that it could read, and recover damaged files from your copy.
+
+### Protection that you can turn on
+
+System Settings > Virus Protection, and a step of the first-boot assistant, can turn on an antivirus, the isolation of Windows programs and automatic copies. All three are off by default, and nothing runs while they are off.
+
+The antivirus uses [ClamAV](https://www.clamav.net), which is free and open source. It recognizes fewer viruses than paid antivirus programs, so "No known viruses found" does not mean that a file is safe.
+
+- Right click on a file or folder in Dolphin > Scan for Viruses.
+- Once a day, at 13:00 or the time that you choose, it scans the files of your home folder that changed, and once a week all of them. You can turn this off, or press "Scan Now". It leaves out Steam, Android, containers, caches, music, video, pictures and the data files of some games. It notifies you only if it finds something.
+- It updates its list of viruses every 2 days, or as often as you choose.
+- It never deletes or moves a file by itself. In System Settings you choose what to do with each one: move it to quarantine, where it cannot be opened, ignore it or delete it.
+
+You choose how ClamAV works. Both ways find the same viruses, and take about the same time to scan all your files:
+
+| | Save memory (`clamscan`), by default | Scan at once (`clamd`) |
+|---|---|---|
+| Memory | About 1 GB during a scan, nothing the rest of the time | About 1 GB all the time, from two minutes after the computer starts |
+| Scanning one small file | About 6 seconds, more with a hard disk | Less than a second |
+| Good for | Computers with little memory, or if you scan few files by hand | Computers with memory to spare, if you scan files by hand often |
+
+ClamAV does not check files when you open them, and does not look inside files larger than 400 MB. Turning the antivirus on downloads about 110 MB. If the computer was off at the chosen time, the scan is done after you log in, ten minutes after the computer started.
+
+The isolation limits the programs that you open with a double click. They can only change their own space and the folder "Windows" of your home folder, which they see as drive W:. Put there the documents that you want to open with them, and the portable programs that save files next to themselves. They can still read the folder of the file that you open, and use the internet. Steam games and WinBoat do not change.
+
+Some programs, such as 7-Zip, are of little use without your documents. In the Virus Protection page you can turn off the isolation of each installed program. MedleyOS makes a copy of the Windows folders for it, which the isolated programs cannot change; with Btrfs it takes little space at first. If a virus was already there, it is copied too. A program that you install again, or open without installing, is isolated.
+
+The automatic copies let you recover files that a virus has damaged. MedleyOS copies the home folders of all users once a day and keeps each copy for a week. The page lets you change how often, for how long, and how much of the disk has to be free to make a new copy (5 %), and delete copies by hand. All of it asks for the administrator password, so that a virus cannot do it. To recover a file, open a copy in System Settings and drag the file to your folder. The copies are Btrfs snapshots: they take no space at first, but what you change or delete keeps taking up space until its copies expire. Games, containers, Android, Bottles and Steam are left out, and so is the `Games` folder. They need the Btrfs file system, which the installer uses by default. They are on the same disk, so they do not replace a backup on another one, and they do not stop a virus from reading your files.
+
+In a terminal, use `medleyos-antivirus` and `medleyos-protection`. Each one explains itself with `--help`.
 
 ## MedleyOS in System Settings
 
@@ -330,6 +360,7 @@ What MedleyOS adds has its own group in System Settings:
 | Android Apps | Downloads Android, with or without Google Apps, and turns on the translator for ARM apps |
 | Games | Lists your Steam games that do not work on Linux, and restarts into Windows |
 | Anti-Cheat | Turns on the kernel settings of Easy Anti-Cheat |
+| Virus Protection | Turns on an antivirus, the isolation of Windows programs and automatic copies of your files (see [Protection that you can turn on](#protection-that-you-can-turn-on)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
 
 ## First-boot assistant
@@ -341,6 +372,7 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 | Look | Dark or light colors, panel at the bottom or top | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
 | Android apps | Downloads Android for Waydroid (more than 1 GB), with or without Google Apps | `sudo medleyos-android setup [--google]` |
 | Windows programs that Wine cannot run | Turns on Docker and downloads WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
+| Protection against viruses | Turns on an antivirus, the isolation of Windows programs and automatic copies of your files | `medleyos-antivirus enable`, `medleyos-protection isolate on`, `sudo medleyos-protection copies on` |
 | Games with Easy Anti-Cheat | Turns on the settings those games need and, after the restart, explains what else is missing | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
 | Games that do not work on Linux | Warns about your installed Steam games, and can restart into Windows | `medleyos-games`, `sudo medleyos-windows next` |
 

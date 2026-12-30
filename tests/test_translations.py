@@ -10,17 +10,18 @@ from helpers import BIN, ROOT
 
 SRC = ROOT / "files/src"
 # Texts that are the same in both languages.
-SAME = {"1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows"}
+SAME = {"Antivirus", "1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows"}
 # Files that several programs compile. Their texts are in each catalog.
 COMMON = SRC / "common"
 LAUNCHER = ROOT / "files/system/usr/lib/medleyos/launcher"
 
 # Commands whose messages each program shows (their fail() calls).
 MESSAGES = {
-    "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-winboat",
-                         "medleyos-windows"],
+    "medleyos_welcome": ["medleyos-android", "medleyos-antivirus", "medleyos-appearance", "medleyos-protection",
+                         "medleyos-winboat", "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
     "kcm_medleyos_games": ["medleyos-windows"],
+    "kcm_medleyos_protection": ["medleyos-antivirus", "medleyos-protection"],
     "kcm_medleyos_wallpaper": ["medleyos-wallpaper-engine"],
     "kcm_medleyos_windows": ["medleyos-winboat"],
     "kcm_medleyos_updates": ["medleyos-update"],
@@ -71,8 +72,12 @@ def command_messages(name):
 
 def launcher_texts():
     """Texts that medleyos-open translates with _()."""
+    return marked_texts(BIN / "medleyos-open", *LAUNCHER.glob("*.py"))
+
+
+def marked_texts(*paths):
     texts = set()
-    for path in [BIN / "medleyos-open", *LAUNCHER.glob("*.py")]:
+    for path in paths:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_"
                     and node.args and isinstance(node.args[0], ast.Constant)):
@@ -93,6 +98,8 @@ class TranslationsTest(unittest.TestCase):
                 texts |= source_texts(COMMON)
             if folder.name == "kcm_medleyos_apps":
                 texts |= launcher_texts()
+            if folder.name == "kcm_medleyos_protection":
+                texts |= marked_texts(BIN / "medleyos-antivirus")
             for command in MESSAGES.get(folder.name, []):
                 texts |= command_messages(command)
             for text in sorted(texts):

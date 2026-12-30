@@ -1,0 +1,331 @@
+# Spanish translation of the "Virus Protection" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_protection\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Isolate Windows programs"
+msgstr "Aislar los programas de Windows"
+
+msgid "Windows programs cannot change your documents"
+msgstr "Los programas de Windows no pueden cambiar tus documentos"
+
+msgid "It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open."
+msgstr "Afecta a los programas que abres con doble clic. Solo pueden guardar en su propio espacio y en la carpeta \"Windows\" de tu carpeta personal, que ven como la unidad W:. Pon ahí los documentos que quieras abrir con ellos. Pueden seguir leyendo la carpeta del archivo que abras."
+
+msgid "Programs that are already open keep their access until you close them. Steam games do not change."
+msgstr "Los programas que ya están abiertos conservan su acceso hasta que los cierres. Los juegos de Steam no cambian."
+
+msgid "Automatic copies"
+msgstr "Copias automáticas"
+
+msgid "This can take a minute…"
+msgstr "Puede tardar un minuto…"
+
+msgid "Copy your files from time to time"
+msgstr "Copiar tus archivos cada cierto tiempo"
+
+msgid "This computer cannot make these copies, because its home folder does not use the Btrfs file system."
+msgstr "Este ordenador no puede hacer estas copias, porque su carpeta personal no usa el sistema de archivos Btrfs."
+
+msgid "The disk is almost full. New copies are not made until there is more free space."
+msgstr "El disco está casi lleno. No se hacen copias nuevas hasta que haya más espacio libre."
+
+msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. Games, Android and Windows programs are not copied."
+msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias caduquen. No se copian los juegos, Android ni los programas de Windows."
+
+msgid "The copies are on the same disk, so they do not replace a backup on another one."
+msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro."
+
+msgid "Turn Off Automatic Copies?"
+msgstr "¿Desactivar las copias automáticas?"
+
+msgid "The copies that exist now are deleted, for all the users of this computer. Your current files do not change."
+msgstr "Se borran las copias que hay ahora, de todos los usuarios de este ordenador. Tus archivos actuales no cambian."
+
+msgid "Turn Off and Delete"
+msgstr "Desactivar y borrar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Run it with sudo."
+msgstr "Ejecútalo con sudo."
+
+msgid "Could not make a copy of the home folder."
+msgstr "No se pudo hacer una copia de la carpeta personal."
+
+msgid "The disk is almost full, so no new copy was made."
+msgstr "El disco está casi lleno, así que no se hizo una copia nueva."
+
+msgid "Copies need the Btrfs file system in the home folder, and this computer uses another one."
+msgstr "Las copias necesitan el sistema de archivos Btrfs en la carpeta personal, y este ordenador usa otro."
+
+msgid "Could not turn on the automatic copies."
+msgstr "No se pudieron activar las copias automáticas."
+
+msgid "Could not turn off the automatic copies."
+msgstr "No se pudieron desactivar las copias automáticas."
+
+msgid "Some copies could not be deleted."
+msgstr "No se pudieron borrar algunas copias."
+
+msgid "That copy no longer exists."
+msgstr "Esa copia ya no existe."
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open the copy of %1"
+msgstr "Abrir la copia de %1"
+
+msgid "To recover a file, open a copy and drag the file to your folder."
+msgstr "Para recuperar un archivo, abre una copia y arrastra el archivo a tu carpeta."
+
+msgid "Those values are not valid."
+msgstr "Esos valores no son válidos."
+
+msgid "Could not change the schedule."
+msgstr "No se pudo cambiar el horario."
+
+msgid "Make a copy:"
+msgstr "Hacer una copia:"
+
+msgid "Every 6 hours"
+msgstr "Cada 6 horas"
+
+msgid "Every 12 hours"
+msgstr "Cada 12 horas"
+
+msgid "Every day"
+msgstr "Cada día"
+
+msgid "Every 2 days"
+msgstr "Cada 2 días"
+
+msgid "Every week"
+msgstr "Cada semana"
+
+msgid "Keep each copy (days):"
+msgstr "Guardar cada copia (días):"
+
+msgid "Free disk space needed to make one (%):"
+msgstr "Espacio libre necesario para hacerla (%):"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "The two newest copies are never deleted by themselves, even if they are older."
+msgstr "Las dos copias más nuevas nunca se borran solas, aunque sean más antiguas."
+
+msgid "Delete"
+msgstr "Borrar"
+
+msgid "Delete the copy of %1"
+msgstr "Borrar la copia de %1"
+
+msgid "Delete All Copies"
+msgstr "Borrar todas las copias"
+
+msgid "Delete All Copies?"
+msgstr "¿Borrar todas las copias?"
+
+msgid "Delete This Copy?"
+msgstr "¿Borrar esta copia?"
+
+msgid "It is deleted for all the users of this computer, and cannot be recovered. Your current files do not change."
+msgstr "Se borra para todos los usuarios de este ordenador y no se puede recuperar. Tus archivos actuales no cambian."
+
+msgid "Antivirus"
+msgstr "Antivirus"
+
+msgid "Downloading the list of viruses…"
+msgstr "Descargando la lista de virus…"
+
+msgid "Look for viruses with ClamAV"
+msgstr "Buscar virus con ClamAV"
+
+msgid "Right click on a file or folder and choose \"Scan for Viruses\". ClamAV is free and open source, and recognizes fewer viruses than paid antivirus programs. Nothing is deleted or moved unless you ask."
+msgstr "Haz clic derecho en un archivo o carpeta y elige \"Analizar en busca de virus\". ClamAV es libre y de código abierto, y reconoce menos virus que los antivirus de pago. No se borra ni se mueve nada si no lo pides."
+
+msgid "Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, the isolation keeps Windows programs away from your documents, and with the copies you can recover your files. None of them stops every virus, so open only programs that you trust."
+msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. El antivirus puede encontrar algunos, el aislamiento aparta de tus documentos los programas de Windows y con las copias puedes recuperar tus archivos. Ninguna de las tres cosas detiene todos los virus, así que abre solo programas de confianza."
+
+msgid "The time has to be like 09:30."
+msgstr "La hora tiene que ser como 09:30."
+
+msgid "Could not download the virus signatures. Check the internet connection and try again."
+msgstr "No se pudo descargar la lista de virus. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "ClamAV is not working."
+msgstr "ClamAV no funciona."
+
+msgid "Turn on the antivirus first, in System Settings > Virus Protection."
+msgstr "Activa antes el antivirus, en Preferencias del sistema > Protección contra virus."
+
+msgid "That file no longer exists."
+msgstr "Ese archivo ya no existe."
+
+msgid "That file is not in the list."
+msgstr "Ese archivo no está en la lista."
+
+msgid "The file has changed or is no longer there. Scan it again."
+msgstr "El archivo ha cambiado o ya no está. Analízalo otra vez."
+
+msgid "Could not move the file. It may be on a disk where you cannot write."
+msgstr "No se pudo mover el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Could not delete the file. It may be on a disk where you cannot write."
+msgstr "No se pudo borrar el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Run it as your own user, without sudo."
+msgstr "Ejecútalo con tu propio usuario, sin sudo."
+
+msgid "%1: hour"
+msgstr "%1 hora"
+
+msgid "%1: minute"
+msgstr "%1 minuto"
+
+msgid "never"
+msgstr "nunca"
+
+msgid "It does not check files when you open them."
+msgstr "No comprueba los archivos al abrirlos."
+
+msgid "Update the list of viruses:"
+msgstr "Actualizar la lista de virus:"
+
+msgid "Every 3 days"
+msgstr "Cada 3 días"
+
+msgid "Only when I ask"
+msgstr "Solo cuando lo pida"
+
+msgid "Updating…"
+msgstr "Actualizando…"
+
+msgid "Update Now"
+msgstr "Actualizar ahora"
+
+msgid "Scan my files:"
+msgstr "Analizar mis archivos:"
+
+msgid "Stop"
+msgstr "Detener"
+
+msgid "Scan Now"
+msgstr "Analizar ahora"
+
+msgid "List of viruses updated: %1. Last scan: %2."
+msgstr "Lista de virus actualizada: %1. Último análisis: %2."
+
+msgid "The daily scan looks at the files that changed, and once a week at all of them. It skips Steam, music, video, pictures and files larger than 400 MB. If the computer is off at that time, it is done later."
+msgstr "El análisis diario mira los archivos que han cambiado y, una vez a la semana, todos. No mira Steam, la música, los vídeos, las imágenes ni los archivos de más de 400 MB. Si el ordenador está apagado a esa hora, se hace después."
+
+msgid "ClamAV thinks that these files are viruses. It can be wrong. If you do not know a file, move it to quarantine, where it cannot be opened."
+msgstr "ClamAV cree que estos archivos son virus. Puede equivocarse. Si no conoces un archivo, muévelo a la cuarentena, donde no se puede abrir."
+
+msgid "%1, in quarantine"
+msgstr "%1, en cuarentena"
+
+msgid "Move to Quarantine"
+msgstr "Mover a la cuarentena"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Ignore"
+msgstr "Ignorar"
+
+msgid "Delete This File?"
+msgstr "¿Borrar este archivo?"
+
+msgid "%1\n\nIt cannot be recovered from the trash."
+msgstr "%1\n\nNo se puede recuperar de la papelera."
+
+msgid "Possible viruses found: %d"
+msgstr "Posibles virus encontrados: %d"
+
+msgid "Do not open them. Choose what to do with each file in System Settings."
+msgstr "No los abras. Elige qué hacer con cada archivo en Preferencias del sistema."
+
+msgid "See the Files"
+msgstr "Ver los archivos"
+
+msgid "No known viruses found"
+msgstr "No se han encontrado virus conocidos"
+
+msgid "Files scanned: %d."
+msgstr "Archivos analizados: %d."
+
+msgid "Files that could not be scanned, for example because they are too large: %d."
+msgstr "Archivos que no se han podido analizar, por ejemplo por ser demasiado grandes: %d."
+
+msgid "Looking for viruses in your files"
+msgstr "Buscando virus en tus archivos"
+
+msgid "Looking for viruses"
+msgstr "Buscando virus"
+
+msgid "Could not scan for viruses"
+msgstr "No se pudo buscar virus"
+
+msgid "Turn on the antivirus, or turn it off and on again, in System Settings > Virus Protection."
+msgstr "Activa el antivirus, o desactívalo y vuelve a activarlo, en Preferencias del sistema > Protección contra virus."
+
+msgid "Could not prepare the folder \"Windows\" of your home folder."
+msgstr "No se pudo preparar la carpeta \"Windows\" de tu carpeta personal."
+
+msgid "Save memory (clamscan)"
+msgstr "Ahorrar memoria (clamscan)"
+
+msgid "Scan at once (clamd)"
+msgstr "Analizar al instante (clamd)"
+
+msgid "It loads the list of viruses for each scan. Each one takes about 6 seconds to start, more with a hard disk, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing."
+msgstr "Carga la lista de virus en cada análisis. Cada uno tarda unos 6 segundos en empezar, más con un disco duro, y usa cerca de 1 GB de memoria hasta que termina. El resto del tiempo no usa nada."
+
+msgid "It keeps the list of viruses loaded, so a small file takes less than a second. In exchange, about 1 GB of memory is in use all the time, also when there is no scan."
+msgstr "Mantiene cargada la lista de virus, así que un archivo pequeño tarda menos de un segundo. A cambio, hay cerca de 1 GB de memoria ocupado todo el tiempo, también cuando no se analiza nada."
+
+msgid "Both find the same viruses, and take about the same time to scan all your files."
+msgstr "Los dos encuentran los mismos virus y tardan más o menos lo mismo en analizar todos tus archivos."
+
+msgid "Could not change how ClamAV works."
+msgstr "No se pudo cambiar cómo funciona ClamAV."
+
+msgid "clamd is loading the list of viruses. Until it finishes, scans use clamscan."
+msgstr "clamd está cargando la lista de virus. Mientras tanto, los análisis usan clamscan."
+
+msgid "Close Bottles and the Windows programs that are open first."
+msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+msgid "That program is no longer installed."
+msgstr "Ese programa ya no está instalado."
+
+msgid "Could not copy the Windows programs. Check the free space of the disk."
+msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
+
+msgid "These programs are installed. Turn off the isolation of the ones that need your documents, such as 7-Zip, and that you trust."
+msgstr "Estos programas están instalados. Desactiva el aislamiento de los que necesiten tus documentos, como 7-Zip, y en los que confíes."
+
+msgid "MedleyOS makes a copy of the Windows folders for each of them, so that the isolated programs cannot change it. It protects them from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated."
+msgstr "MedleyOS hace para cada uno una copia de las carpetas de Windows, así que los programas aislados no pueden cambiarla. Los protege desde ese momento: si ya había un virus, también se copia. Los programas que abres sin instalarlos siempre están aislados."
+
+msgid "%1: isolated"
+msgstr "%1: aislado"
+
+msgid "%1: works normally"
+msgstr "%1: funciona de forma normal"

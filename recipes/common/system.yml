@@ -110,6 +110,11 @@ modules:
     scripts:
       - update-anticheat-list.py
 
+  # ClamAV for medleyos-antivirus, without its signatures.
+  - type: script
+    scripts:
+      - install-antivirus.sh
+
   # Docker off, daily update notice on, Wallpaper Engine in the "Image" type of
   # Plasma wallpapers, and a check that the programs the
   # medleyos-* commands need are in the image.

@@ -20,7 +20,14 @@ done
 for unit in sshd.service tailscaled.service; do
     systemctl disable "$unit"
 done
+# The daily copies of the home folders: medleyos-protection turns them on.
+systemctl disable medleyos-protection-copy.timer
 systemctl cat --global app-org.kde.krdpserver.service >/dev/null
+
+# The antivirus only runs when medleyos-antivirus starts it, and downloads its
+# signatures for each user. The service of Fedora would do it for everyone.
+systemctl disable clamav-freshclam.service
+systemctl --global disable medleyos-antivirus-scan.timer medleyos-antivirus-update.timer medleyos-antivirus-clamd.service
 
 # Once a day, each user session looks for a system update and shows a
 # notification if there is one. It downloads and installs nothing.
@@ -54,10 +61,10 @@ python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
-for program in busctl distrobox docker efibootmgr firewall-cmd flatpak gpasswd \
+for program in btrfs busctl clamd clamdscan clamscan distrobox docker efibootmgr firewall-cmd flatpak freshclam gpasswd \
     grub2-editenv kdialog krdpserver kwriteconfig6 nft notify-send openssl \
     pkexec pkill plasma-apply-colorscheme podman rpm rpm-ostree skopeo sshd \
-    systemsettings tailscale update-desktop-database waydroid xfreerdp; do
+    systemsettings tailscale update-desktop-database waydroid xdg-open xfreerdp; do
     if ! command -v "$program" >/dev/null; then
         echo "$program is not in the image" >&2
         missing=1

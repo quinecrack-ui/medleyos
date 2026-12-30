@@ -38,6 +38,7 @@ qt_add_qml_module(medleyos-welcome
         ui/AppearanceStep.qml
         ui/AndroidStep.qml
         ui/WindowsAppsStep.qml
+        ui/ProtectionStep.qml
         ui/AntiCheatStep.qml
         ui/GamesStep.qml
         ui/FinishStep.qml

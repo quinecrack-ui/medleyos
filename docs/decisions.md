@@ -490,11 +490,42 @@ A package added with `rpm-ostree install` needs a restart, makes each update reb
 A double click runs the file, also when it was just downloaded and also if it is an AppImage without permission to run, which the launcher adds. The usual warning would appear for every file, so people would accept it without reading it, and this was asked to work without questions. What limits the damage:
 
 - Nothing runs as root on the system. Package scripts run as root only inside the container, which is the user's own outside of it. They can read and change the files of the user, because the home folder is shared so that the programs can open documents.
-- Windows programs see some folders, not the whole home folder, unless the file is directly in it: the launcher gives access to the folder of the file.
+- Windows programs see some folders, not the whole home folder. If the file is directly in the home folder, they get only the file (2026-12-30; before, they got the whole folder).
 - A program whose name pretends to be a document (`invoice.pdf.exe`, or with characters that reverse the text) is the only one that asks before running.
 - Packages are not checked against any signature: a `.deb` or `.rpm` downloaded from a web page seldom has a known one.
 
 This is the same risk as on Windows without SmartScreen, or as double clicking an installer on any system. A malicious program can take the user's files. Both READMEs warn about it at the top and explain in "Viruses and malware" what each kind of program can reach (2026-12-30). That table comes from the launcher, the Flathub permissions of Bottles and Steam, the compose file of WinBoat 0.9.0 and the container configuration of Waydroid: check it when any of them changes.
+
+### Optional isolation and copies against viruses (2026-12-30)
+
+`medleyos-protection` has two options: isolating the Windows programs and copying the home folders. They are off by default because the maintainer does not want everyone to pay for them in space and convenience.
+
+Isolating Windows programs changes only the options of `flatpak run` each time (`permissions()` in `windows.py`), so the bottle stays the same, nothing else runs, and it can be turned on and off at any time. The exchange folder is drive W:, because Wine shows drives in every file window. The folder of the opened file is read-only: installers need the files next to them. It is not a sandbox against an attacker who escapes from Flatpak, and it does not stop programs of the same bottle from reaching each other.
+
+The user can take installed programs out of the isolation (2026-12-30). All of them shared one bottle, where an isolated virus could change the files of a free program, or add itself to the registry keys that start programs with Wine, and then run with access to the documents. So a program that is taken out gets a copy of the bottle (`set_free()`), without what starts by itself. Isolated programs always run with the other bottles and the Wine of Bottles read-only (`protect_others()`), also before any program is taken out: a virus could change Wine and wait. Installing the program again in another bottle would be cleaner, but it loses its settings. A copy taken from a bottle with a virus has the virus, and the page says so. Malware written for this system in particular could still rename the folders of Bottles around those that are read-only.
+
+The copies are Btrfs snapshots of `/var/home`, a subvolume of its own in the default partitioning of Fedora Atomic. The alternatives were Snapper and btrbk, which need another package and a configuration for each computer, and cannot leave out folders unless they are turned into subvolumes, which means moving the user's games. Here root makes a snapshot in a folder closed to users, deletes from it what is left out, and makes it read-only. It never follows links while deleting, because users could point them to files of others. A copy expires by age and never because of a full disk, so a program cannot make the good copies disappear by filling it; new copies stop at 5 % of free space instead. The user can change the frequency, the duration and that limit, and delete copies, always with the administrator password: without it, malware with the permissions of the user could do the same. The two newest copies never expire, so that a computer that was off for a month does not lose them. A systemd timer starts the command with the lowest priority, and no process stays. Users cannot change or delete a copy. An administrator can, and so can programs that use Docker.
+
+WinBoat 0.9 can only share the whole home folder or nothing, and it is nothing by default. Waydroid shares nothing. So neither has an option here. Linux programs from `.deb`, `.rpm` and AppImage files keep the whole home folder, by decision of the maintainer: malware for them is rare, and their users expect it.
+
+### Optional antivirus with ClamAV (2026-12-30)
+
+An antivirus of our own would need new virus samples every day, people who study them and servers to distribute the signatures. ClamAV has all that and is free. It detects less than commercial products, and the page says so. Scanning each file when it is opened was left out: loading the signatures takes 6 seconds on a fast server and more on a hard disk.
+
+On Fedora 45 with ClamAV 1.4.7 (measured in GitHub Actions, one core), `clamscan` uses 985 MB of memory, 5 to 6 seconds to load the signatures, and about 2 minutes for 13,000 files of 2.1 GB, about 16 MB per second. For that reason:
+
+- `clamscan`, which runs for each scan and ends, is the default. The user can choose `clamd`, which keeps the signatures in memory.
+- The daily scan only takes the files whose change time is newer than the last scan, and ClamAV does not start if there are none. Once a week it takes all, because new signatures can recognize old files.
+- It leaves out Steam, media files and the data files of some game engines, which would take hours and which no system runs.
+- It has the lowest priority of processor and disk, and waits until the computer has been on for ten minutes.
+
+`clamd` takes 7 seconds to load the signatures and then keeps 950 MB of memory. With it, scanning a small file takes 0.1 seconds instead of 5. It finds the same, because the engine, the signatures and the limits are the same. Scanning many files takes about the same time the first time: 13.6 seconds and 14.2 seconds for 1,200 files on one computer. `medleyos-antivirus-clamd.service` runs it in the user's session with the lowest priority, not the system service of Fedora. It waits until two minutes after the computer starts. While it is not ready, or if it fails, `clamscan` does the work. After an update it drops the old signatures before loading the new ones, so it never needs 2 GB.
+
+Everything belongs to the user, also the signatures and the timers, so no part of it runs as root and it asks for no password. The cost is 110 MB for each user who turns it on. ClamAV reads hostile files, so running it as root would be a risk.
+
+The programs take 30 MB in the image. The Fedora package `clamav-freshclam` also has more than 100 MB of signatures, which `install-antivirus.sh` deletes in the same layer.
+
+Nothing is deleted or moved without asking, because ClamAV can be wrong. Before acting on a file, the command checks that its content is the one that was scanned. A file that the user restores or ignores is remembered by its content and is not reported again.
 
 ### When a program does not work (2026-12-29)
 

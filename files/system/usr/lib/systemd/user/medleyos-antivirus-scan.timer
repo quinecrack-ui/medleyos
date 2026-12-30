@@ -1,0 +1,12 @@
+[Unit]
+Description=Look for viruses in the home folder
+
+# Off until the user turns on the antivirus. medleyos-antivirus writes the time
+# that the user chooses in a drop-in.
+[Timer]
+OnCalendar=*-*-* 13:00:00
+# If the computer was off at that time, after the next login.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

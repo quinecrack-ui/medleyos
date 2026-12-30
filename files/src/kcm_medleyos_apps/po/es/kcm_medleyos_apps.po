@@ -401,6 +401,9 @@ msgstr "No tienes permiso para leer %s."
 msgid "Close Bottles and the Windows programs that are open first."
 msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
 
+msgid "Could not copy the Windows programs. Check the free space of the disk."
+msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
+
 #. Button of the "Open With" window (files/scripts/open-with-default.patch).
 msgid "Set as Default and Open"
 msgstr "Seleccionar como predeterminada y abrir"

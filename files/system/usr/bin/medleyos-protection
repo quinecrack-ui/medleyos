@@ -1,0 +1,364 @@
+#!/usr/bin/python3
+"""Limits what a virus can do to your files. Everything is off by default.
+
+Usage: medleyos-protection status [--machine]
+       medleyos-protection isolate on|off
+       medleyos-protection isolate-app ID on|off
+       sudo medleyos-protection copies on|off
+       sudo medleyos-protection copies set HOURS DAYS PERCENT
+       sudo medleyos-protection copies delete COPY|all
+       medleyos-protection open [COPY]
+
+  isolate  Windows programs opened with a double click can only change their
+           own files and the folder "Windows" of your home folder, which they
+           see as drive W:. They can read the folder of the file you open.
+  isolate-app  "off" lets one of the installed programs work normally while
+           the others are isolated. The first time, it gets a copy of the
+           Windows folders for itself, so that the others cannot change it.
+           `medleyos-open list` shows the IDs.
+  copies   Keep copies of the home folders of all users. Only administrators
+           can change or delete a copy. "off" deletes them.
+    set    Make a copy every HOURS (6, 12, 24, 48 or 168), keep each one for
+           DAYS, and make no new ones if less than PERCENT of the disk is
+           free. By default, 24 hours, 7 days and 5 %.
+    delete Delete one copy, or all without turning them off.
+  open     Show your files as they were in a copy, the newest one by default.
+  --machine  Print key=value lines for programs (see below).
+
+Copies are Btrfs snapshots. They take no space until files change or are
+deleted, and nothing runs between one copy and the next. They are on the same
+disk, so they do not replace a backup. They leave out what can be downloaded
+again or changes a lot (EXCLUDED).
+
+The assistant and System Settings use `status --machine`. Keep the names:
+  isolated=yes|no
+  program=ID|yes|NAME   one line for each installed Windows program. yes or no:
+                    it is isolated when the option is on
+  supported=yes|no (copies need Btrfs)   copies=yes|no
+  space=yes|no      no: the disk is too full to make new copies
+  every=HOURS   keep=DAYS   minfree=PERCENT
+  copy=NAME         one line for each copy that can be opened, newest first
+
+medleyos-protection-copy.timer runs `medleyos-protection copy` as root.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# In the image, /usr/lib/medleyos.
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+sys.dont_write_bytecode = True
+
+HOMES = Path("/var/home")
+TIMER = "medleyos-protection-copy.timer"
+SERVICE = "medleyos-protection-copy.service"
+FORMAT = "%Y-%m-%d %H.%M"
+SETTINGS = Path("/var/lib/medleyos/protection.json")
+SCHEDULE = Path(f"/etc/systemd/system/{TIMER}.d/schedule.conf")
+# every: hours between copies. keep: days that a copy lasts. free: percentage
+# of the disk that has to be free to make one.
+DEFAULTS = {"every": 24, "keep": 7, "free": 5}
+# When the timer starts for each value of "every". systemd has no "every two
+# days": the command looks at the age of the newest copy.
+TIMES = {6: "*-*-* 00/6:00:00", 12: "*-*-* 00/12:00:00", 24: "daily", 48: "daily", 168: "daily"}
+NEWEST = 2       # copies that stay even if they are older than "keep"
+BTRFS_MAGIC = "btrfs"
+SUBVOLUME_INODE = 256  # the root folder of every Btrfs subvolume
+
+# Inside each home folder. Games and what the system downloads by itself.
+EXCLUDED = (
+    ".cache",
+    ".local/share/Steam",
+    ".local/share/containers",
+    ".local/share/waydroid",
+    ".var/app/com.usebottles.bottles",
+    ".var/app/com.valvesoftware.Steam",
+    "Games",
+)
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def copies_folder():
+    return HOMES / ".medleyos-copies"
+
+
+def run(*command):
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        print((result.stderr or result.stdout).strip())
+        return False
+    return True
+
+
+# --- Settings ---
+
+def settings():
+    try:
+        return DEFAULTS | json.loads(SETTINGS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(DEFAULTS)
+
+
+def change_settings(every, keep, free):
+    if every not in TIMES or not 1 <= keep <= 365 or not 1 <= free <= 50:
+        fail("Those values are not valid.")
+    SETTINGS.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps({"every": every, "keep": keep, "free": free}),
+                        encoding="utf-8")
+    SCHEDULE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    # The empty line removes the time that the unit has.
+    SCHEDULE.write_text(f"[Timer]\nOnCalendar=\nOnCalendar={TIMES[every]}\n", encoding="utf-8")
+    if not run("systemctl", "daemon-reload") or (
+            turned_on() and not run("systemctl", "restart", TIMER)):
+        fail("Could not change the schedule.")
+    delete_old()
+
+
+# --- Copies ---
+
+def supported():
+    """The home folders are in a Btrfs subvolume of their own."""
+    try:
+        kind = subprocess.run(["stat", "--file-system", "--format=%T", str(HOMES)],
+                              capture_output=True, text=True, check=False).stdout.strip()
+        return kind == BTRFS_MAGIC and HOMES.stat().st_ino == SUBVOLUME_INODE
+    except OSError:
+        return False
+
+
+def turned_on():
+    return subprocess.run(["systemctl", "is-enabled", "--quiet", TIMER], check=False,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def enough_space():
+    usage = shutil.disk_usage(HOMES)
+    return usage.free * 100 >= usage.total * settings()["free"]
+
+
+def moment(name):
+    """Seconds since 1970 of a copy, or None if it is not a copy."""
+    try:
+        return time.mktime(time.strptime(name, FORMAT))
+    except ValueError:
+        return None
+
+
+def all_copies():
+    """Names, newest first."""
+    try:
+        names = [name for name in os.listdir(copies_folder()) if moment(name) is not None]
+    except OSError:
+        return []
+    return sorted(names, reverse=True)
+
+
+def leave_out(home):
+    """Deletes EXCLUDED from a home folder of a copy that nobody else can reach.
+
+    A user could have put a link in the way, for example ~/.var, so that root
+    deletes something else: folders reached through links are not touched.
+    """
+    for name in EXCLUDED:
+        path = home / name
+        if path.is_dir() and path.resolve() == path:
+            shutil.rmtree(path, ignore_errors=True)
+
+
+def delete(path):
+    return run("btrfs", "subvolume", "delete", str(path))
+
+
+def make_copy():
+    """Makes a copy and deletes the old ones."""
+    folder = copies_folder()
+    folder.mkdir(mode=0o755, exist_ok=True)
+    # Closed to users until the copy is finished and read-only.
+    new = folder / ".new"
+    new.mkdir(mode=0o700, exist_ok=True)
+    draft = new / "copy"
+    if draft.exists():  # the computer was turned off halfway
+        delete(draft)
+    made = False
+    if enough_space():
+        final = folder / time.strftime(FORMAT)
+        if final.exists():
+            return
+        if not run("btrfs", "subvolume", "snapshot", str(HOMES), str(draft)):
+            fail("Could not make a copy of the home folder.")
+        for home in draft.iterdir():
+            if home.is_dir() and not home.is_symlink():
+                leave_out(home.resolve())
+        # A read-only one cannot move to another folder.
+        draft.rename(final)
+        if not run("btrfs", "property", "set", "-f", "-ts", str(final), "ro", "true"):
+            delete(final)
+            fail("Could not make a copy of the home folder.")
+        made = True
+    delete_old()
+    if not made:
+        fail("The disk is almost full, so no new copy was made.")
+
+
+def delete_old():
+    """By age and not by space: a program that fills the disk cannot make the
+    good copies disappear."""
+    limit = time.time() - settings()["keep"] * 24 * 3600
+    for name in all_copies()[NEWEST:]:
+        if moment(name) < limit:
+            delete(copies_folder() / name)
+
+
+def is_time():
+    """The newest copy is as old as the user wants, minus the timer's margin."""
+    found = all_copies()
+    return not found or time.time() - moment(found[0]) > settings()["every"] * 3600 - 1800
+
+
+def delete_copies(name):
+    names = all_copies()
+    if name != "all":
+        if name not in names:
+            fail("That copy no longer exists.")
+        names = [name]
+    if not all([delete(copies_folder() / copy) for copy in names]):
+        fail("Some copies could not be deleted.")
+
+
+def set_copies(turn_on):
+    if turn_on:
+        if not supported():
+            fail("Copies need the Btrfs file system in the home folder, and this computer uses another one.")
+        make_copy()
+        if not run("systemctl", "enable", "--now", TIMER):
+            fail("Could not turn on the automatic copies.")
+        return
+    if not run("systemctl", "disable", "--now", TIMER):
+        fail("Could not turn off the automatic copies.")
+    run("systemctl", "stop", SERVICE)
+    folder = copies_folder()
+    if not folder.is_dir():
+        return
+    paths = [folder / name for name in all_copies()] + [folder / ".new/copy"]
+    if not all([delete(path) for path in paths if path.exists()]):
+        fail("Some copies could not be deleted.")
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def open_copy(name=None):
+    found = my_copies()
+    if name is None and found:
+        name = found[0]
+    if name not in found:
+        fail("That copy no longer exists.")
+    subprocess.Popen(["xdg-open", str(my_folder(name))], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def my_folder(name):
+    return copies_folder() / name / Path.home().name
+
+
+def my_copies():
+    """The copies with this user's files."""
+    return [name for name in all_copies() if my_folder(name).is_dir()]
+
+
+# --- Windows programs ---
+
+def set_isolation(turn_on):
+    if os.geteuid() == 0:
+        fail("Run it as your own user, without sudo.")
+    from launcher import windows
+    try:
+        windows.isolate(turn_on)
+    except OSError:
+        fail("Could not prepare the folder \"Windows\" of your home folder.")
+
+
+def set_program(app_id, isolate):
+    if os.geteuid() == 0:
+        fail("Run it as your own user, without sudo.")
+    from launcher import desktop, windows
+    app = desktop.load(app_id)
+    if not app or app["kind"] != "windows":
+        fail("That program is no longer installed.")
+    try:
+        windows.set_free(app, not isolate)
+    except desktop.Failure:
+        if windows.in_use():
+            fail("Close Bottles and the Windows programs that are open first.")
+        if not windows.is_installed(app):
+            fail("That program is no longer installed.")
+        fail("Could not copy the Windows programs. Check the free space of the disk.")
+
+
+# --- Status ---
+
+def show_status(machine):
+    def word(value):
+        return "yes" if value else "no"
+
+    from launcher import desktop, windows
+
+    isolated, on, copies = windows.isolated(), turned_on(), my_copies()
+    if machine:
+        print(f"isolated={word(isolated)}")
+        for app in desktop.apps("windows"):
+            print(f"program={app['id']}|{word(not windows.is_free(app))}|{app['name']}")
+        print(f"supported={word(supported())}")
+        print(f"copies={word(on)}")
+        print(f"space={word(enough_space())}")
+        values = settings()
+        print(f"every={values['every']}\nkeep={values['keep']}\nminfree={values['free']}")
+        for name in copies:
+            print(f"copy={name}")
+        return
+    print(f"Windows programs isolated: {word(isolated)}")
+    print(f"Automatic copies:          {word(on)}")
+    if on and not enough_space():
+        print("The disk is almost full, so no new copies are made.")
+    for name in copies:
+        print(f"  {name}")
+
+
+def main(arguments):
+    if arguments[:1] in (["copies"], ["copy"]) and os.geteuid() != 0:
+        fail("Run it with sudo.")
+    match arguments:
+        case ["status"] | ["status", "--machine"]:
+            show_status(len(arguments) == 2)
+        case ["isolate", ("on" | "off") as value]:
+            set_isolation(value == "on")
+        case ["isolate-app", app_id, ("on" | "off") as value]:
+            set_program(app_id, value == "on")
+        case ["copies", ("on" | "off") as value]:
+            set_copies(value == "on")
+        case ["copies", "set", *values] if len(values) == 3 and all(
+                value.isdecimal() for value in values):
+            change_settings(*map(int, values))
+        case ["copies", "delete", name]:
+            delete_copies(name)
+        case ["open"] | ["open", _]:
+            open_copy(*arguments[1:])
+        case ["copy"]:
+            if is_time():
+                make_copy()
+        case [] | ["-h"] | ["--help"]:
+            print(__doc__)
+        case _:
+            print(__doc__.split("\n\n")[1])
+            sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

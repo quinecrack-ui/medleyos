@@ -1,0 +1,12 @@
+[Unit]
+Description=Copy the home folders
+Documentation=https://github.com/quinecrack-ui/medleyos
+RequiresMountsFor=/var/home
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/medleyos-protection copy
+# Behind everything that the user is doing.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

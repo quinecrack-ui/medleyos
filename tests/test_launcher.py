@@ -122,7 +122,9 @@ class HomeTest(unittest.TestCase):
                 (desktop, "STATE", self.home / "state"),
                 (desktop, "LOG", self.home / "state/open.log"),
                 (desktop, "_", str), (containers, "BIN", self.home / ".local/bin"),
-                (windows, "PREFIX", self.home / "bottle")):
+                (windows, "PREFIX", self.home / "bottle"),
+                (windows, "EXCHANGE", self.home / "Windows"),
+                (windows, "ISOLATED", self.home / ".config/medleyos/isolate-windows")):
             self.patch(module, name, value)
         self.notices = []
         self.patch(desktop, "notify", lambda *a, **k: self.notices.append(a))
@@ -434,6 +436,100 @@ class WindowsTest(HomeTest):
             with self.assertRaises(desktop.Failure) as failure:
                 windows.execute(path, "", self.home, "a.exe")
             self.assertEqual(bool(failure.exception.button), ready)
+
+    def test_folders_that_a_program_can_use(self):
+        usual = [f"--filesystem={name}" for name in windows.FOLDERS]
+        downloads, file = self.home / "Downloads", self.home / "a.exe"
+        self.assertEqual(windows.permissions(), usual)
+        self.assertEqual(windows.permissions(downloads, downloads / "a.exe"),
+                         [*usual, f"--filesystem={downloads}"])
+        # Never the home folder, nor one that contains it, also through a link.
+        link = self.home / "link"
+        link.symlink_to(self.home)
+        for folder in (self.home, self.home.parent, Path("/"), link):
+            self.assertEqual(windows.permissions(folder, file), [*usual, f"--filesystem={file}"])
+            self.assertEqual(windows.permissions(folder), usual)
+        self.assertEqual(windows.permissions(Path("/mnt/a:ro"))[-1], "--filesystem=/mnt/a\\:ro")
+
+    def test_isolated_programs(self):
+        self.patch(windows, "PREFIX", self.home / "data/bottles/MedleyOS")
+        (windows.PREFIX / "dosdevices").mkdir(parents=True)
+        windows.isolate(True)
+        exchange = f"--filesystem={windows.EXCHANGE}"
+        downloads, file = self.home / "Downloads", self.home / "a.exe"
+        # Neither the other bottles nor Wine, which later run with more access.
+        (windows.PREFIX.parent.parent / "runners").mkdir()
+        others = [f"--filesystem={windows.PREFIX}", f"--filesystem={windows.PREFIX.parent}:ro",
+                  f"--filesystem={windows.PREFIX.parent.parent / 'runners'}:ro"]
+        self.assertEqual(windows.permissions(), [exchange, *others])
+        self.assertEqual(windows.permissions(downloads, downloads / "a.exe"),
+                         [exchange, f"--filesystem={downloads}:ro", *others])
+        self.assertEqual(windows.permissions(self.home, file),
+                         [exchange, f"--filesystem={file}:ro", *others])
+        # A read-only folder inside the exchange folder would win over it.
+        self.assertEqual(windows.permissions(windows.EXCHANGE / "a"), [exchange, *others])
+        self.assertEqual((windows.PREFIX / "dosdevices/w:").resolve(), windows.EXCHANGE.resolve())
+        self.file("Windows/Tool/a.exe")
+        self.assertIsNotNone(windows.to_unix(r"W:\tool\A.exe"))
+        windows.isolate(False)
+        self.assertEqual(len(windows.permissions()), len(windows.FOLDERS) + 1)
+
+    def test_program_out_of_the_isolation(self):
+        self.install()
+        self.patch(windows, "in_use", lambda: False)
+        run = r"[Software\\Microsoft\\Windows\\CurrentVersion\\Run] 1"
+        self.file("bottle/user.reg", f'{run}\n"virus"="a.exe"\n\n[Software\\\\Other] 1\n"a"="b"\n'.encode())
+        self.file("bottle/bottle.yml", b"Name: MedleyOS\nPath: MedleyOS\n")
+        [app] = windows.register({}, {}, "setup.exe", "abc")
+        windows.isolate(True)
+        windows.set_free(app, True)
+        [app] = desktop.apps()
+        own = windows.prefix(app["bottle"])
+        self.assertEqual((own / "bottle.yml").read_text(), "Name: {0}\nPath: {0}\n".format(own.name))
+        registry = (own / "user.reg").read_text()
+        self.assertNotIn("virus", registry)
+        self.assertIn('"a"="b"', registry)
+        self.assertIn("virus", (windows.PREFIX / "user.reg").read_text())
+        self.assertIn("--filesystem=xdg-documents", windows.permissions(app=app))
+        self.assertNotIn(":ro", "".join(windows.permissions(app=app)))
+        # The others cannot write in its bottle.
+        self.assertEqual(windows.permissions()[1:], [
+            f"--filesystem={windows.PREFIX}", f"--filesystem={windows.PREFIX.parent}:ro"])
+        # It runs in its own bottle.
+        runs = []
+        self.patch(desktop, "run", lambda command, *_a, **_k: runs.append(command) or (0, ""))
+        windows.run_app(app)
+        self.assertIn(app["bottle"], runs[0])
+        # Isolated again, it keeps its bottle and loses the documents.
+        windows.set_free(app, False)
+        self.assertEqual(windows.permissions(app=app)[1], f"--filesystem={own}")
+        self.assertNotIn("--filesystem=xdg-documents", windows.permissions(app=app))
+
+    def test_isolated_program_cannot_take_the_place_of_a_free_one(self):
+        self.install()
+        self.file("bottle/user.reg")
+        self.patch(windows, "in_use", lambda: False)
+        [app] = windows.register({}, {}, "setup.exe", "abc")
+        windows.set_free(app, True)
+        [other] = windows.register({}, {}, "virus.exe", "def")
+        self.assertNotEqual(other["id"], app["id"])
+        self.assertEqual(desktop.load(app["id"])["checksum"], "abc")
+        self.assertEqual(len(list(desktop.MENU.iterdir())), 2)
+        # Removing the free one deletes its bottle, not the other program.
+        windows.remove(desktop.load(app["id"]))
+        self.assertEqual([a["id"] for a in desktop.apps()], [other["id"]])
+        self.assertFalse(windows.prefix(app["bottle"]).exists())
+        self.assertTrue(windows.is_installed(other))
+
+    def test_opened_file_reaches_flatpak(self):
+        self.install()
+        runs = []
+        self.patch(windows, "ensure_bottle", lambda: None)
+        self.patch(desktop, "run", lambda command, *a, **k: runs.append(command) or (0, ""))
+        path = self.file("a.exe", pe())
+        windows.open_file(path, "x")
+        self.assertIn(f"--filesystem={path}", runs[0])
+        self.assertNotIn(f"--filesystem={self.home}", runs[0])
 
     def test_path_for_winboat(self):
         self.assertEqual(windows.shared_path(self.home / "Downloads/a b.exe"),

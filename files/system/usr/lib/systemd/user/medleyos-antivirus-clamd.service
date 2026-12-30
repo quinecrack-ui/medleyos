@@ -1,0 +1,21 @@
+[Unit]
+Description=Keep the signatures of the antivirus in memory
+Documentation=https://github.com/quinecrack-ui/medleyos
+
+[Service]
+# Off unless the user chooses clamd: it uses about 1 GB of memory all the time.
+Type=exec
+ExecStart=/usr/bin/medleyos-antivirus clamd
+# Loads the signatures again, after an update.
+ExecReload=/usr/bin/kill -USR2 $MAINPID
+Restart=on-failure
+# An error, such as missing signatures, would only repeat.
+RestartPreventExitStatus=1
+RestartSec=60
+# Behind everything that the user is doing, like the scans without it.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
