@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Recover your files if a virus damages them",
+        "Description[es]": "Recuperar tus archivos si un virus los daña",
+        "Icon": "security-high",
+        "Name": "Virus Protection",
+        "Name[es]": "Protección contra virus"
+    },
+    "X-KDE-Keywords": "virus,malware,ransomware,security,protection,copies,snapshots,backup,restore,MedleyOS",
+    "X-KDE-Keywords[es]": "virus,malware,ransomware,seguridad,protección,copias,instantáneas,respaldo,recuperar,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 65
+}

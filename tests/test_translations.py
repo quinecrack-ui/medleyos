@@ -17,10 +17,11 @@ LAUNCHER = ROOT / "files/system/usr/lib/medleyos/launcher"
 
 # Commands whose messages each program shows (their fail() calls).
 MESSAGES = {
-    "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-winboat",
-                         "medleyos-windows"],
+    "medleyos_welcome": ["medleyos-android", "medleyos-appearance", "medleyos-protection",
+                         "medleyos-winboat", "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
     "kcm_medleyos_games": ["medleyos-windows"],
+    "kcm_medleyos_protection": ["medleyos-protection"],
     "kcm_medleyos_wallpaper": ["medleyos-wallpaper-engine"],
     "kcm_medleyos_windows": ["medleyos-winboat"],
     "kcm_medleyos_updates": ["medleyos-update"],

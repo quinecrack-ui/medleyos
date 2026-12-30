@@ -1,0 +1,85 @@
+# Spanish translation of the "Virus Protection" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_protection\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Viruses made for Windows can also damage your files in MedleyOS. With a copy of each day, you can get them back. Copies do not stop viruses, so open only programs that you trust."
+msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. Con una copia de cada día puedes recuperarlos. Las copias no detienen los virus, así que abre solo programas de confianza."
+
+msgid "Automatic copies"
+msgstr "Copias automáticas"
+
+msgid "This can take a minute…"
+msgstr "Puede tardar un minuto…"
+
+msgid "Copy your files once a day and keep each copy for a week"
+msgstr "Copiar tus archivos una vez al día y guardar cada copia una semana"
+
+msgid "This computer cannot make these copies, because its home folder does not use the Btrfs file system."
+msgstr "Este ordenador no puede hacer estas copias, porque su carpeta personal no usa el sistema de archivos Btrfs."
+
+msgid "The disk is almost full. New copies are not made until there is more free space."
+msgstr "El disco está casi lleno. No se hacen copias nuevas hasta que haya más espacio libre."
+
+msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies are a week old. Games, Android and Windows programs are not copied."
+msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias tengan una semana. No se copian los juegos, Android ni los programas de Windows."
+
+msgid "The copies are on the same disk, so they do not replace a backup on another one."
+msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro."
+
+msgid "Turn Off Automatic Copies?"
+msgstr "¿Desactivar las copias automáticas?"
+
+msgid "The copies that exist now are deleted, for all the users of this computer. Your current files do not change."
+msgstr "Se borran las copias que hay ahora, de todos los usuarios de este ordenador. Tus archivos actuales no cambian."
+
+msgid "Turn Off and Delete"
+msgstr "Desactivar y borrar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Run it with sudo."
+msgstr "Ejecútalo con sudo."
+
+msgid "Could not make a copy of the home folder."
+msgstr "No se pudo hacer una copia de la carpeta personal."
+
+msgid "The disk is almost full, so no new copy was made."
+msgstr "El disco está casi lleno, así que no se hizo una copia nueva."
+
+msgid "Copies need the Btrfs file system in the home folder, and this computer uses another one."
+msgstr "Las copias necesitan el sistema de archivos Btrfs en la carpeta personal, y este ordenador usa otro."
+
+msgid "Could not turn on the automatic copies."
+msgstr "No se pudieron activar las copias automáticas."
+
+msgid "Could not turn off the automatic copies."
+msgstr "No se pudieron desactivar las copias automáticas."
+
+msgid "Some copies could not be deleted."
+msgstr "No se pudieron borrar algunas copias."
+
+msgid "That copy no longer exists."
+msgstr "Esa copia ya no existe."
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Open the copy of %1"
+msgstr "Abrir la copia de %1"
+
+msgid "To recover a file, open a copy and drag the file to your folder."
+msgstr "Para recuperar un archivo, abre una copia y arrastra el archivo a tu carpeta."
