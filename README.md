@@ -319,7 +319,7 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 
 Waydroid cannot use Nvidia graphics cards, nor most of the virtual ones in virtual machines. If the computer has no other, the assistant configures it to draw with the processor: simple apps work, but games and video are slow. If there are AMD or Intel graphics as well, it uses those.
 
-Each Android app appears in the application menu and opens in its own window. To install an `.apk` file, double click on it. In a virtual machine, or without graphics acceleration, 3D games may not start.
+Each Android app appears in the application menu and opens in its own window. An app that is maximized hides the other Android apps, and stays maximized the next time. To see several at once, press F11 or its maximize button again, and drag its edges to make it larger. To install an `.apk` file, double click on it. In a virtual machine, or without graphics acceleration, 3D games may not start.
 
 Android rejects apps made only for ARM processors as not compatible with the phone, because a PC has another kind of processor. To install them, open System Settings > Android Apps and turn on "Apps for 64-bit ARM processors". It downloads [Teto](https://github.com/denialwm/teto), an open source translator. It is experimental: it covers 64-bit ARM apps, not those that are only 32-bit, some do not work, and they are slower than the rest. If Android stops starting, turn it off. Apps and data are kept. In a terminal, `sudo medleyos-android arm on` and `arm off` do the same.
 

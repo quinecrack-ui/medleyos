@@ -119,6 +119,11 @@ modules:
       - add-live-wallpapers.py
       - check-wallpaper-engine.sh
 
+  # The notifications of Android leave the desktop when Android closes.
+  - type: script
+    scripts:
+      - clean-waydroid-notifications.py
+
   # A double click on a Windows, Android or Linux file opens medleyos-open.
   - type: script
     scripts:
