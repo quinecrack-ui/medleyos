@@ -20,6 +20,8 @@ done
 for unit in sshd.service tailscaled.service; do
     systemctl disable "$unit"
 done
+# The daily copies of the home folders: medleyos-protection turns them on.
+systemctl disable medleyos-protection-copy.timer
 systemctl cat --global app-org.kde.krdpserver.service >/dev/null
 
 # Once a day, each user session looks for a system update and shows a
@@ -54,10 +56,10 @@ python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
-for program in busctl distrobox docker efibootmgr firewall-cmd flatpak gpasswd \
+for program in btrfs busctl distrobox docker efibootmgr firewall-cmd flatpak gpasswd \
     grub2-editenv kdialog krdpserver kwriteconfig6 nft notify-send openssl \
     pkexec pkill plasma-apply-colorscheme podman rpm rpm-ostree skopeo sshd \
-    systemsettings tailscale update-desktop-database waydroid xfreerdp; do
+    systemsettings tailscale update-desktop-database waydroid xdg-open xfreerdp; do
     if ! command -v "$program" >/dev/null; then
         echo "$program is not in the image" >&2
         missing=1

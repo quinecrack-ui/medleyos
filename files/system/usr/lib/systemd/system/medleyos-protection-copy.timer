@@ -1,0 +1,13 @@
+[Unit]
+Description=Copy the home folders once a day
+
+# Off until the user turns it on (medleyos-protection copies on).
+[Timer]
+OnCalendar=daily
+# If the computer was off at that time, soon after the next start.
+Persistent=true
+# Not while the desktop is loading.
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
