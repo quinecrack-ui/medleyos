@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=App Icons
+Name[es]=Iconos de aplicaciones
+Comment=Give your apps icons in the style of MedleyOS
+Comment[es]=Dar a tus aplicaciones iconos con el estilo de MedleyOS
+Exec=kcmshell6 kcm_medleyos_icons
+Icon=preferences-desktop-icons
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=icons;theme;look;logo;
+Keywords[es]=iconos;tema;aspecto;logo;
+Terminal=false
+StartupNotify=true

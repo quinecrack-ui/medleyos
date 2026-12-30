@@ -1,0 +1,17 @@
+[Unit]
+Description=Notice new and changed apps for the chosen icons
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+
+# medleyos-icons turns this on with the first chosen icon and off with
+# `medleyos-icons off`. systemd watches the folders without a process of its
+# own. They change when an app is installed, updated or removed, and each time
+# that Waydroid starts, because it writes its menu entries again.
+[Path]
+Unit=medleyos-icons.service
+PathChanged=%h/.local/share/applications
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+PathChanged=/var/lib/flatpak/exports/share/applications
+
+[Install]
+WantedBy=graphical-session.target

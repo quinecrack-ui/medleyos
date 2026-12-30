@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Give your apps icons in the style of MedleyOS",
+        "Description[es]": "Dar a tus aplicaciones iconos con el estilo de MedleyOS",
+        "Icon": "preferences-desktop-icons",
+        "Name": "App Icons",
+        "Name[es]": "Iconos de aplicaciones"
+    },
+    "X-KDE-Keywords": "icons,app icons,logo,theme,look,generate,MedleyOS",
+    "X-KDE-Keywords[es]": "iconos,icono,logo,tema,aspecto,generar,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 25
+}
