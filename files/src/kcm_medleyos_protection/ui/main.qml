@@ -19,6 +19,8 @@ KCM.SimpleKCM {
     readonly property bool isolated: status.values.isolated === "yes"
     readonly property bool copiesOn: status.values.copies === "yes"
     readonly property bool busy: status.running || isolate.running || copies.running
+    // {id, isolated, name} of each installed Windows program.
+    property list<var> programs: []
     // Names of the copies, newest first.
     property list<string> found: []
 
@@ -37,6 +39,10 @@ KCM.SimpleKCM {
         onFinished: {
             isolateSwitch.checked = Qt.binding(() => root.isolated);
             copiesSwitch.checked = Qt.binding(() => root.copiesOn);
+            root.programs = status.all("program").map(line => {
+                const [id, isolated, ...name] = line.split("|");
+                return { id, isolated: isolated === "yes", name: name.join("|") };
+            });
             root.found = status.all("copy");
             everyBox.currentIndex = everyBox.indexOfValue(Number(status.values.every));
             keepBox.value = Number(status.values.keep);
@@ -119,6 +125,45 @@ KCM.SimpleKCM {
 
         Paragraph {
             text: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
+        }
+
+        Paragraph {
+            visible: root.isolated && root.programs.length > 0
+            text: i18n("These programs are installed. Turn off the isolation of the ones that need your documents, such as 7-Zip, and that you trust.")
+        }
+
+        Repeater {
+            model: root.isolated ? root.programs : []
+
+            RowLayout {
+                id: program
+
+                required property var modelData
+                spacing: Kirigami.Units.largeSpacing
+
+                QQC2.Switch {
+                    checked: program.modelData.isolated
+                    enabled: !root.busy
+                    Accessible.name: programLabel.text
+                    onToggled: isolate.run(["isolate-app", program.modelData.id, checked ? "on" : "off"])
+                }
+
+                Paragraph {
+                    id: programLabel
+                    text: program.modelData.isolated ? i18n("%1: isolated", program.modelData.name) : i18n("%1: works normally", program.modelData.name)
+                }
+            }
+        }
+
+        Paragraph {
+            visible: isolate.running
+            text: i18n("This can take a minute…")
+        }
+
+        Paragraph {
+            visible: root.isolated && root.programs.length > 0
+            opacity: 0.75
+            text: i18n("MedleyOS makes a copy of the Windows folders for each of them, so that the isolated programs cannot change it. It protects them from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated.")
         }
 
         Kirigami.Heading {

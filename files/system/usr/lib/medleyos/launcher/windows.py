@@ -7,6 +7,10 @@ How an installer is recognized: by what it does. The launcher looks at the
 Start menu and the desktop of the bottle before and after running a file. If
 there are new shortcuts, a program was installed, and each one becomes an
 entry of the application menu.
+
+A program that the user takes out of the isolation (see "What the programs can
+reach") moves to a bottle of its own. In the functions, "bottle" is the name of
+that one, app["bottle"], or None for the bottle of all programs.
 """
 
 import json
@@ -69,6 +73,10 @@ QUICK = 20  # seconds: a program that ends later than this did open
 
 # --- The bottle ---
 
+def prefix(bottle=None):
+    return PREFIX.parent / bottle if bottle else PREFIX
+
+
 def bottle_ready():
     return (PREFIX / "bottle.yml").is_file() and (PREFIX / "system.reg").is_file()
 
@@ -94,10 +102,10 @@ def ensure_bottle():
                             "and open the file again."))
 
 
-def to_unix(path):
+def to_unix(path, bottle=None):
     """File of the bottle for a Windows path, or None. Windows ignores case."""
     match = re.match(r"([A-Za-z]):[\\/]*(.*)$", path)
-    places = {"c": PREFIX / "drive_c", "w": EXCHANGE, "z": Path("/")}
+    places = {"c": prefix(bottle) / "drive_c", "w": EXCHANGE, "z": Path("/")}
     if not match or match[1].lower() not in places:
         return None
     found = places[match[1].lower()]
@@ -125,9 +133,9 @@ def expand(path):
 
 # --- What an installer leaves ---
 
-def shortcuts():
+def shortcuts(bottle=None):
     """{path inside the bottle: (modification time, size)} of the shortcuts."""
-    drive = PREFIX / "drive_c"
+    drive = prefix(bottle) / "drive_c"
     found = {}
     # The Start menu first: a program that is also on the desktop is the same.
     for pattern in ("ProgramData/Microsoft/Windows/Start Menu/**/*.lnk",
@@ -142,11 +150,11 @@ def shortcuts():
     return found
 
 
-def read_shortcuts(names):
+def read_shortcuts(names, bottle=None):
     """The programs that some shortcuts open, without repeating any."""
     programs = []
     for name in names:
-        path = PREFIX / "drive_c" / name
+        path = prefix(bottle) / "drive_c" / name
         try:
             link = formats.read_link(path.read_bytes())
         except OSError:
@@ -194,17 +202,17 @@ def _unescape(text):
     return re.sub(r"\\(?:x([0-9a-fA-F]{1,4})|(.))", replace, text)
 
 
-def installed_programs():
+def installed_programs(bottle=None):
     found = {}
     for name in ("system.reg", "user.reg"):
         try:
-            found.update(read_registry((PREFIX / name).read_text("utf-8", errors="replace")))
+            found.update(read_registry((prefix(bottle) / name).read_text("utf-8", errors="replace")))
         except OSError:
             pass
     return found
 
 
-def uninstaller(values):
+def uninstaller(values, bottle=None):
     """(program, arguments) that remove a program without asking, or None."""
     msi = re.search(r"msiexec(?:\.exe)?\"?\s+/[xi]\s*(\{[0-9a-f-]+\})",
                     values.get("UninstallString", ""), re.IGNORECASE)
@@ -218,7 +226,7 @@ def uninstaller(values):
         (command[:match.end()], command[match.end():].strip())
         for match in re.finditer(r"\.exe\b", command, re.IGNORECASE)]
     for program, arguments in choices:
-        path = to_unix(program)
+        path = to_unix(program, bottle)
         if path and path.is_file():
             if not quiet and formats.Program(path).installer() == "NSIS":
                 arguments = f"{arguments} /S".strip()
@@ -226,11 +234,11 @@ def uninstaller(values):
     return None
 
 
-def save_icon(app_id, number, program):
+def save_icon(app_id, number, program, bottle=None):
     """Copies the icon of a program for the menu. Returns its file name."""
     icon, _comma, _index = program["icon"].partition(",")
     for name in (icon, program["target"]):
-        path = to_unix(name) if name else None
+        path = to_unix(name, bottle) if name else None
         if not path or not path.is_file():
             continue
         if path.suffix.lower() == ".ico":
@@ -245,20 +253,22 @@ def save_icon(app_id, number, program):
     return None
 
 
-def register(before, registry, source, checksum):
+def register(before, registry, source, checksum, bottle=None):
     """Adds to the menu what a program installed. Returns the new apps.
 
     It can be called twice: when the installer ends, and when Wine closes and
     has written its registry.
     """
-    after = shortcuts()
+    after = shortcuts(bottle)
     changed = [name for name, state in after.items() if before.get(name) != state]
-    programs = read_shortcuts(changed)
+    programs = read_shortcuts(changed, bottle)
     if not programs:
         return []
-    now = installed_programs()
+    now = installed_programs(bottle)
     news = [key for key, values in now.items() if registry.get(key) != values]
-    known = desktop.apps("windows")
+    # Only those of the same bottle: an isolated program that makes a shortcut
+    # called like another one must not take its place.
+    known = [app for app in desktop.apps("windows") if app.get("bottle") == bottle]
     owners = [app for app in known if any(
         name in changed for program in app["programs"] for name in program["shortcuts"])]
     app = owners[0] if owners else None
@@ -269,6 +279,11 @@ def register(before, registry, source, checksum):
         if len(programs) == 1:
             name = programs[0]["name"]
         app = {"id": desktop.new_id("windows", name), "kind": "windows", "name": name}
+        if bottle:
+            app["bottle"] = bottle
+        same = desktop.load(app["id"])
+        if same and same.get("bottle") != bottle:
+            app["id"] = desktop.new_id("windows", f"{name} {bottle or BOTTLE}")
     fresh = app.get("programs") is None
     for old in app.get("menu", []):
         (desktop.MENU / old).unlink(missing_ok=True)
@@ -284,7 +299,7 @@ def register(before, registry, source, checksum):
     if entry:
         app["registry"] = entry
     for number, program in enumerate(programs):
-        icon = save_icon(app["id"], number, program)
+        icon = save_icon(app["id"], number, program, bottle)
         if icon:
             app["icons"].append(icon)
         file = f"medleyos-{app['id']}-{number}.desktop"
@@ -329,34 +344,115 @@ def isolate(turn_on):
         ISOLATED.unlink(missing_ok=True)
 
 
-def add_drive():
+def is_free(app):
+    """The user took this program out of the isolation."""
+    return bool(app and app.get("free"))
+
+
+def set_free(app, free):
+    """Takes a program out of the isolation, or puts it back.
+
+    Isolated programs can write in the bottle where they run. If a free program
+    were in the same one, a virus could change it, or leave something in the
+    registry that runs with it, and reach the documents that way. So the first
+    time it gets a copy of the bottle, which the others cannot write (see
+    permissions()). It keeps that bottle when it is isolated again.
+    """
+    if free and not app.get("bottle"):
+        if in_use():
+            raise Failure(_("Close Bottles and the Windows programs that are open first."))
+        if not bottle_ready() or not is_installed(app):
+            raise Failure(_("%s is no longer installed.") % app["name"])
+        app["bottle"] = copy_bottle(f"{BOTTLE}-{app['id'].removeprefix('windows-')}")
+    app["free"] = free
+    desktop.save(app)
+
+
+def copy_bottle(name):
+    target = prefix(name)
+    new = target.with_name(f".{name}.new")
+    for folder in (new, target):  # left by an attempt that failed
+        if folder.is_dir():
+            shutil.rmtree(folder)
+    try:
+        # In Btrfs, both share the space until one of them changes.
+        subprocess.run(["cp", "-a", "--reflink=auto", str(PREFIX), str(new)], check=True)
+        config = (new / "bottle.yml").read_text(encoding="utf-8")
+        for key in ("Name", "Path"):
+            config = re.sub(rf"(?m)^{key}:.*$", f"{key}: {name}", config, count=1)
+        (new / "bottle.yml").write_text(config, encoding="utf-8")
+        for file in ("system.reg", "user.reg"):
+            path = new / file
+            text = path.read_bytes().decode("utf-8", "surrogateescape")
+            path.write_bytes(without_autostart(text).encode("utf-8", "surrogateescape"))
+        for pattern in ("ProgramData/Microsoft/Windows/Start Menu/Programs/Startup/*",
+                        "users/*/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/*"):
+            for file in (new / "drive_c").glob(pattern):
+                if file.is_symlink() or not file.is_dir():
+                    file.unlink()
+        new.rename(target)
+    except (OSError, subprocess.CalledProcessError) as error:
+        shutil.rmtree(new, ignore_errors=True)
+        raise Failure(_("Could not copy the Windows programs. Check the free space of the disk.")) from error
+    return name
+
+
+def without_autostart(registry):
+    """The registry without what other programs start together with Wine."""
+    kept, skip = [], False
+    for line in registry.splitlines(keepends=True):
+        if line.startswith("["):
+            skip = bool(re.search(r"\\\\CurrentVersion\\\\Run(Once|OnceEx|Services|ServicesOnce)?(\\\\[^\]]*)?\]",
+                                  line, re.IGNORECASE))
+        if not skip:
+            kept.append(line)
+    return "".join(kept)
+
+
+def protect_others(bottle):
+    """Options of `flatpak run` so that an isolated program cannot write in the
+    bottles of other programs, nor in the Wine that runs them."""
+    if not any(app.get("bottle") for app in desktop.apps("windows")):
+        return []
+    data = PREFIX.parent.parent
+    options = [f"--filesystem={_flatpak_path(prefix(bottle))}",
+               f"--filesystem={_flatpak_path(PREFIX.parent)}:ro"]
+    for name in ("runners", "runtimes", "dxvk", "vkd3d", "nvapi", "latencyflex"):
+        if (data / name).is_dir():
+            options.append(f"--filesystem={_flatpak_path(data / name)}:ro")
+    return options
+
+
+def add_drive(bottle=None):
     """Shows the exchange folder as drive W:, if that letter is free."""
-    drive = PREFIX / "dosdevices" / DRIVE
+    drive = prefix(bottle) / "dosdevices" / DRIVE
     if drive.parent.is_dir() and not drive.is_symlink():
         drive.symlink_to(EXCHANGE)
 
 
-def permissions(folder=None, file=None):
+def permissions(folder=None, file=None, app=None):
     """Options of `flatpak run` with the folders that a program can use.
 
     folder: the one of the file that was opened, for the other files that an
     installer needs. The home folder, or one that contains it, is never given:
-    then the program gets only the file.
+    then the program gets only the file. app: the one that runs, if it is in
+    the list.
     """
-    alone = isolated()
+    alone = isolated() and not is_free(app)
+    bottle = app.get("bottle") if app else None
     shared = [] if alone else list(FOLDERS)
     if alone:
         EXCHANGE.mkdir(exist_ok=True)
     if EXCHANGE.is_dir():
         # Also after turning the isolation off, for what was saved there.
         shared.append(_flatpak_path(EXCHANGE))
-        add_drive()
+        add_drive(bottle)
     if folder and not Path(folder).is_relative_to(EXCHANGE):
         wide = Path.home().resolve().is_relative_to(Path(folder).resolve())
         place = file if wide else folder
         if place:
             shared.append(_flatpak_path(place) + (":ro" if alone else ""))
-    return [f"--filesystem={name}" for name in shared]
+    return [f"--filesystem={name}" for name in shared] + (protect_others(bottle) if alone else [])
 
 
 def _flatpak_path(path):
@@ -366,15 +462,16 @@ def _flatpak_path(path):
 
 # --- Running ---
 
-def start(target, arguments="", folder=None, on_start=None, file=None):
+def start(target, arguments="", folder=None, on_start=None, file=None, app=None):
     """Runs a program in the bottle and waits until it is closed.
 
     target: a Windows path, or a file of this computer. folder and file: see
-    permissions(). Returns the output.
+    permissions(). app: the one of the list that runs, if any. Returns the
+    output.
     """
-    command = ["flatpak", "run", "--command=sh", *permissions(folder, file)]
-    command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b", BOTTLE,
-                "-e", str(target)]
+    command = ["flatpak", "run", "--command=sh", *permissions(folder, file, app)]
+    command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b",
+                (app or {}).get("bottle") or BOTTLE, "-e", str(target)]
     if arguments:
         # bottles-cli quotes each argument for the shell, and Wine joins them
         # again with the quotes that Windows needs.
@@ -416,21 +513,23 @@ def open_file(path, checksum):
             file=path)
 
 
-def execute(target, arguments, folder, name, checksum=None, open_after=False, file=None):
+def execute(target, arguments, folder, name, checksum=None, open_after=False, file=None,
+            app=None):
     """Runs something, adds to the menu what it installs and explains failures."""
-    before, registry = shortcuts(), installed_programs()
+    bottle = app.get("bottle") if app else None
+    before, registry = shortcuts(bottle), installed_programs(bottle)
     installed = []
 
     def look():
         with desktop.lock("windows-menu"):
-            for app in register(before, registry, name, checksum):
-                installed.append(app)
+            for new in register(before, registry, name, checksum, bottle):
+                installed.append(new)
                 if not open_after:
-                    desktop.notify(_("%s is installed") % app["name"],
+                    desktop.notify(_("%s is installed") % new["name"],
                                    _("It is in the application menu."))
 
     started = time.monotonic()
-    output = start(target, arguments, folder, look, file)
+    output = start(target, arguments, folder, look, file, app)
     elapsed = time.monotonic() - started
     look()
     if installed:
@@ -451,7 +550,7 @@ def fail_program(name, target):
 
 
 def is_installed(app):
-    path = to_unix(app["programs"][0]["target"])
+    path = to_unix(app["programs"][0]["target"], app.get("bottle"))
     return bool(path and path.exists())
 
 
@@ -459,14 +558,27 @@ def run_app(app, number=0):
     if not bottle_ready() or number >= len(app["programs"]):
         raise Failure(_("%s is no longer installed.") % app["name"])
     program = app["programs"][number]
-    path = to_unix(program["target"])
+    path = to_unix(program["target"], app.get("bottle"))
     if not path:
         raise Failure(_("%s is no longer installed.") % app["name"])
-    execute(program["target"], program["arguments"], None, program["name"])
+    execute(program["target"], program["arguments"], None, program["name"], app=app)
 
 
 def remove(app):
     """Runs the uninstaller of a program, without questions if it can."""
+    if app.get("bottle"):
+        if in_use():
+            raise Failure(_("Close Bottles and the Windows programs that are open first."))
+        shutil.rmtree(prefix(app["bottle"]), ignore_errors=True)
+        # Its first copy is still in the bottle of all programs, unless it was
+        # installed again there and is another app of the list.
+        shared = {key: value for key, value in app.items() if key not in ("bottle", "free")}
+        if any(not other.get("bottle") and other["programs"][0]["target"].lower()
+               == app["programs"][0]["target"].lower() for other in desktop.apps("windows")):
+            desktop.forget(app)
+            return
+        app = shared
+        desktop.save(app)
     if bottle_ready() and is_installed(app):
         values = installed_programs().get(app.get("registry", ""), {})
         command = uninstaller(values)

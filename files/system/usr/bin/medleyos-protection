@@ -3,6 +3,7 @@
 
 Usage: medleyos-protection status [--machine]
        medleyos-protection isolate on|off
+       medleyos-protection isolate-app ID on|off
        sudo medleyos-protection copies on|off
        sudo medleyos-protection copies set HOURS DAYS PERCENT
        sudo medleyos-protection copies delete COPY|all
@@ -11,6 +12,10 @@ Usage: medleyos-protection status [--machine]
   isolate  Windows programs opened with a double click can only change their
            own files and the folder "Windows" of your home folder, which they
            see as drive W:. They can read the folder of the file you open.
+  isolate-app  "off" lets one of the installed programs work normally while
+           the others are isolated. The first time, it gets a copy of the
+           Windows folders for itself, so that the others cannot change it.
+           `medleyos-open list` shows the IDs.
   copies   Keep copies of the home folders of all users. Only administrators
            can change or delete a copy. "off" deletes them.
     set    Make a copy every HOURS (6, 12, 24, 48 or 168), keep each one for
@@ -27,6 +32,8 @@ again or changes a lot (EXCLUDED).
 
 The assistant and System Settings use `status --machine`. Keep the names:
   isolated=yes|no
+  program=ID|yes|NAME   one line for each installed Windows program. yes or no:
+                    it is isolated when the option is on
   supported=yes|no (copies need Btrfs)   copies=yes|no
   space=yes|no      no: the disk is too full to make new copies
   every=HOURS   keep=DAYS   minfree=PERCENT
@@ -278,17 +285,36 @@ def set_isolation(turn_on):
         fail("Could not prepare the folder \"Windows\" of your home folder.")
 
 
+def set_program(app_id, isolate):
+    if os.geteuid() == 0:
+        fail("Run it as your own user, without sudo.")
+    from launcher import desktop, windows
+    app = desktop.load(app_id)
+    if not app or app["kind"] != "windows":
+        fail("That program is no longer installed.")
+    try:
+        windows.set_free(app, not isolate)
+    except desktop.Failure:
+        if windows.in_use():
+            fail("Close Bottles and the Windows programs that are open first.")
+        if not windows.is_installed(app):
+            fail("That program is no longer installed.")
+        fail("Could not copy the Windows programs. Check the free space of the disk.")
+
+
 # --- Status ---
 
 def show_status(machine):
     def word(value):
         return "yes" if value else "no"
 
-    from launcher import windows
+    from launcher import desktop, windows
 
     isolated, on, copies = windows.isolated(), turned_on(), my_copies()
     if machine:
         print(f"isolated={word(isolated)}")
+        for app in desktop.apps("windows"):
+            print(f"program={app['id']}|{word(not windows.is_free(app))}|{app['name']}")
         print(f"supported={word(supported())}")
         print(f"copies={word(on)}")
         print(f"space={word(enough_space())}")
@@ -313,6 +339,8 @@ def main(arguments):
             show_status(len(arguments) == 2)
         case ["isolate", ("on" | "off") as value]:
             set_isolation(value == "on")
+        case ["isolate-app", app_id, ("on" | "off") as value]:
+            set_program(app_id, value == "on")
         case ["copies", ("on" | "off") as value]:
             set_copies(value == "on")
         case ["copies", "set", *values] if len(values) == 3 and all(

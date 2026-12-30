@@ -468,6 +468,54 @@ class WindowsTest(HomeTest):
         windows.isolate(False)
         self.assertEqual(len(windows.permissions()), len(windows.FOLDERS) + 1)
 
+    def test_program_out_of_the_isolation(self):
+        self.install()
+        self.patch(windows, "in_use", lambda: False)
+        run = r"[Software\\Microsoft\\Windows\\CurrentVersion\\Run] 1"
+        self.file("bottle/user.reg", f'{run}\n"virus"="a.exe"\n\n[Software\\\\Other] 1\n"a"="b"\n'.encode())
+        self.file("bottle/bottle.yml", b"Name: MedleyOS\nPath: MedleyOS\n")
+        [app] = windows.register({}, {}, "setup.exe", "abc")
+        windows.isolate(True)
+        self.assertNotIn(":ro", "".join(windows.permissions()))
+        windows.set_free(app, True)
+        [app] = desktop.apps()
+        own = windows.prefix(app["bottle"])
+        self.assertEqual((own / "bottle.yml").read_text(), "Name: {0}\nPath: {0}\n".format(own.name))
+        registry = (own / "user.reg").read_text()
+        self.assertNotIn("virus", registry)
+        self.assertIn('"a"="b"', registry)
+        self.assertIn("virus", (windows.PREFIX / "user.reg").read_text())
+        self.assertIn("--filesystem=xdg-documents", windows.permissions(app=app))
+        self.assertNotIn(":ro", "".join(windows.permissions(app=app)))
+        # The others cannot write in its bottle.
+        self.assertEqual(windows.permissions()[1:], [
+            f"--filesystem={windows.PREFIX}", f"--filesystem={windows.PREFIX.parent}:ro"])
+        # It runs in its own bottle.
+        runs = []
+        self.patch(desktop, "run", lambda command, *_a, **_k: runs.append(command) or (0, ""))
+        windows.run_app(app)
+        self.assertIn(app["bottle"], runs[0])
+        # Isolated again, it keeps its bottle and loses the documents.
+        windows.set_free(app, False)
+        self.assertEqual(windows.permissions(app=app)[1], f"--filesystem={own}")
+        self.assertNotIn("--filesystem=xdg-documents", windows.permissions(app=app))
+
+    def test_isolated_program_cannot_take_the_place_of_a_free_one(self):
+        self.install()
+        self.file("bottle/user.reg")
+        self.patch(windows, "in_use", lambda: False)
+        [app] = windows.register({}, {}, "setup.exe", "abc")
+        windows.set_free(app, True)
+        [other] = windows.register({}, {}, "virus.exe", "def")
+        self.assertNotEqual(other["id"], app["id"])
+        self.assertEqual(desktop.load(app["id"])["checksum"], "abc")
+        self.assertEqual(len(list(desktop.MENU.iterdir())), 2)
+        # Removing the free one deletes its bottle, not the other program.
+        windows.remove(desktop.load(app["id"]))
+        self.assertEqual([a["id"] for a in desktop.apps()], [other["id"]])
+        self.assertFalse(windows.prefix(app["bottle"]).exists())
+        self.assertTrue(windows.is_installed(other))
+
     def test_opened_file_reaches_flatpak(self):
         self.install()
         runs = []
