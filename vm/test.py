@@ -68,7 +68,7 @@ def wait_plasma(retry=True):
         if "org.kde.plasmashell" in user("busctl --user list | grep plasmashell", quiet=True): break
         time.sleep(3)
     else:
-        print("NO SESSION"); sh("systemctl status display-manager --no-pager | tail -20; loginctl; journalctl -b --no-pager | grep -iE 'plasmalogin|sddm|kwin|pam_|user@1000|display-manager|dumped' | tail -60 | cut -c1-260")
+        print("NO SESSION"); sh("systemctl status display-manager --no-pager -n 0; loginctl; systemctl --failed --no-pager; systemctl list-jobs --no-pager; ls -l /dev/dri /home; getent passwd t"); sh("journalctl -b --no-pager _TRANSPORT=stdout + _TRANSPORT=syslog + _TRANSPORT=journal | grep -vE 'runuser|audit|NetworkManager|flatpak' | tail -n 45 | cut -c1-230"); sh("journalctl -b --no-pager -u display-manager -u plasmalogin -u user@1000 | tail -n 40 | cut -c1-230"); shot("nosession", 1)
         if retry: login(); wait_plasma(False)
     time.sleep(25)
 T0=time.time()

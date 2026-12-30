@@ -9,6 +9,10 @@ jobs:
   vm:
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [955afdf, d8e9600, e5195a4, c8c56a9]
     steps:
       - uses: actions/checkout@v7
       - run: |
@@ -16,7 +20,7 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -y -q qemu-system-x86 ovmf tesseract-ocr python3-pil nsis  gcc-mingw-w64-x86-64 >/dev/null
           echo "${{ github.token }}" | sudo podman login ghcr.io -u x --password-stdin
           bash vm/make.sh
-          SHA=${{ github.sha }}; [ ! -s vm/image ] || SHA=$(cat vm/image)
+          SHA=${{ matrix.image }}
           I=ghcr.io/quinecrack-ui/medleyos:${SHA::7}-45
           for n in $(seq 160); do sudo skopeo inspect --raw docker://$I >/dev/null 2>&1 && break; sleep 30; done
           sudo rm -rf /tmp/m; sudo bash vm/run.sh $I
