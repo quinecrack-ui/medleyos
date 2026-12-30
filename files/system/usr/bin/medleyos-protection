@@ -1,12 +1,16 @@
 #!/usr/bin/python3
-"""Keeps copies of your files, in case a virus damages them. Off by default.
+"""Limits what a virus can do to your files. Everything is off by default.
 
 Usage: medleyos-protection status [--machine]
+       medleyos-protection isolate on|off
        sudo medleyos-protection copies on|off
        sudo medleyos-protection copies set HOURS DAYS PERCENT
        sudo medleyos-protection copies delete COPY|all
        medleyos-protection open [COPY]
 
+  isolate  Windows programs opened with a double click can only change their
+           own files and the folder "Windows" of your home folder, which they
+           see as drive W:. They can read the folder of the file you open.
   copies   Keep copies of the home folders of all users. Only administrators
            can change or delete a copy. "off" deletes them.
     set    Make a copy every HOURS (6, 12, 24, 48 or 168), keep each one for
@@ -22,6 +26,7 @@ disk, so they do not replace a backup. They leave out what can be downloaded
 again or changes a lot (EXCLUDED).
 
 The assistant and System Settings use `status --machine`. Keep the names:
+  isolated=yes|no
   supported=yes|no (copies need Btrfs)   copies=yes|no
   space=yes|no      no: the disk is too full to make new copies
   every=HOURS   keep=DAYS   minfree=PERCENT
@@ -37,6 +42,10 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+# In the image, /usr/lib/medleyos.
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+sys.dont_write_bytecode = True
 
 HOMES = Path("/var/home")
 TIMER = "medleyos-protection-copy.timer"
@@ -257,14 +266,29 @@ def my_copies():
     return [name for name in all_copies() if my_folder(name).is_dir()]
 
 
+# --- Windows programs ---
+
+def set_isolation(turn_on):
+    if os.geteuid() == 0:
+        fail("Run it as your own user, without sudo.")
+    from launcher import windows
+    try:
+        windows.isolate(turn_on)
+    except OSError:
+        fail("Could not prepare the folder \"Windows\" of your home folder.")
+
+
 # --- Status ---
 
 def show_status(machine):
     def word(value):
         return "yes" if value else "no"
 
-    on, copies = turned_on(), my_copies()
+    from launcher import windows
+
+    isolated, on, copies = windows.isolated(), turned_on(), my_copies()
     if machine:
+        print(f"isolated={word(isolated)}")
         print(f"supported={word(supported())}")
         print(f"copies={word(on)}")
         print(f"space={word(enough_space())}")
@@ -273,7 +297,8 @@ def show_status(machine):
         for name in copies:
             print(f"copy={name}")
         return
-    print(f"Automatic copies: {word(on)}")
+    print(f"Windows programs isolated: {word(isolated)}")
+    print(f"Automatic copies:          {word(on)}")
     if on and not enough_space():
         print("The disk is almost full, so no new copies are made.")
     for name in copies:
@@ -286,6 +311,8 @@ def main(arguments):
     match arguments:
         case ["status"] | ["status", "--machine"]:
             show_status(len(arguments) == 2)
+        case ["isolate", ("on" | "off") as value]:
+            set_isolation(value == "on")
         case ["copies", ("on" | "off") as value]:
             set_copies(value == "on")
         case ["copies", "set", *values] if len(values) == 3 and all(

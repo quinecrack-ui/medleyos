@@ -66,7 +66,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/scripts/update-anticheat-list.py` | Updates the list of games with anti-cheat, in each build or by hand |
 | `files/scripts/disable-plasma-welcome.sh` | Build-time script that stops the Welcome Center of Plasma from opening by itself, because MedleyOS has its own assistant |
 | `files/scripts/disable-automatic-updates.sh` | Build-time script that turns off the automatic system updates of the base image |
-| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, the launcher, antivirus, automatic copies, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
+| `files/system/usr/bin/medleyos-*` | MedleyOS commands: look, Android, WinBoat, Wallpaper Engine, system updates, anti-cheat, games that do not work, the launcher, antivirus, isolation of Windows programs and copies, restart into Windows and Epic Games Launcher installer. Each one explains itself with `--help` |
 | `tests/` | Tests of the logic of those commands and of the translations |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
@@ -296,7 +296,7 @@ Viruses made for Windows and Android can do harm in MedleyOS. They are programs,
 
 | Program | What it can reach |
 | --- | --- |
-| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords. |
+| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords |
 | Windows game in Steam (Proton) | The folder of Steam, with its games and its session, and the disks and USB drives mounted in `/mnt`, `/media` or `/run/media`. It can read Pictures and Music, but not change them |
 | Windows program in WinBoat | That Windows and everything in it. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
 | Android app (Waydroid) | What you save in Android and the permissions you give the app. Waydroid does not share your home folder with Android |
@@ -310,7 +310,7 @@ To reduce the risk:
 
 - Download programs from the page of their author, and Android apps from a store you trust. Avoid cracks and modified games or apps.
 - Keep a copy of your files on a disk that is not always connected. Going back to an earlier version of MedleyOS does not recover your files.
-- If you open programs that you do not know well, turn on the antivirus and the automatic copies of the next section, and scan each file before opening it.
+- If you open programs that you do not know well, turn on the options of the next section, and scan each file before opening it.
 - Leave home folder sharing off in WinBoat if you do not need it. Without it, "Open With > WinBoat" cannot open files of your computer.
 - Update MedleyOS and your apps, because updates fix security flaws.
 
@@ -318,7 +318,7 @@ If you think that you opened a virus, disconnect the computer from the internet 
 
 ### Protection that you can turn on
 
-System Settings > Virus Protection, and a step of the first-boot assistant, can turn on an antivirus and automatic copies. Both are off by default, and nothing runs while they are off.
+System Settings > Virus Protection, and a step of the first-boot assistant, can turn on an antivirus, the isolation of Windows programs and automatic copies. All three are off by default, and nothing runs while they are off.
 
 The antivirus uses [ClamAV](https://www.clamav.net), which is free and open source. It recognizes fewer viruses than paid antivirus programs, so "No known viruses found" does not mean that a file is safe.
 
@@ -328,6 +328,8 @@ The antivirus uses [ClamAV](https://www.clamav.net), which is free and open sour
 - It never deletes or moves a file by itself. In System Settings you choose what to do with each one: move it to quarantine, where it cannot be opened, ignore it or delete it.
 
 ClamAV does not check files when you open them, and does not look inside files larger than 400 MB. It only runs during a scan, when it uses about 1 GB of memory. Turning the antivirus on downloads about 110 MB. If the computer was off at the chosen time, the scan is done after you log in, ten minutes after the computer started.
+
+The isolation limits the programs that you open with a double click. They can only change their own space and the folder "Windows" of your home folder, which they see as drive W:. Put there the documents that you want to open with them, and the portable programs that save files next to themselves. They can still read the folder of the file that you open, and use the internet. Steam games and WinBoat do not change.
 
 The automatic copies let you recover files that a virus has damaged. MedleyOS copies the home folders of all users once a day and keeps each copy for a week. The page lets you change how often, for how long, and how much of the disk has to be free to make a new copy (5 %), and delete copies by hand. All of it asks for the administrator password, so that a virus cannot do it. To recover a file, open a copy in System Settings and drag the file to your folder. The copies are Btrfs snapshots: they take no space at first, but what you change or delete keeps taking up space until its copies expire. Games, containers, Android, Bottles and Steam are left out, and so is the `Games` folder. They need the Btrfs file system, which the installer uses by default. They are on the same disk, so they do not replace a backup on another one, and they do not stop a virus from reading your files.
 
@@ -345,7 +347,7 @@ What MedleyOS adds has its own group in System Settings:
 | Android Apps | Downloads Android, with or without Google Apps, and turns on the translator for ARM apps |
 | Games | Lists your Steam games that do not work on Linux, and restarts into Windows |
 | Anti-Cheat | Turns on the kernel settings of Easy Anti-Cheat |
-| Virus Protection | Turns on an antivirus and automatic copies of your files (see [Protection that you can turn on](#protection-that-you-can-turn-on)) |
+| Virus Protection | Turns on an antivirus, the isolation of Windows programs and automatic copies of your files (see [Protection that you can turn on](#protection-that-you-can-turn-on)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
 
 ## First-boot assistant
@@ -357,7 +359,7 @@ The first time each user logs in, MedleyOS Assistant opens. Every step is option
 | Look | Dark or light colors, panel at the bottom or top | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
 | Android apps | Downloads Android for Waydroid (more than 1 GB), with or without Google Apps | `sudo medleyos-android setup [--google]` |
 | Windows programs that Wine cannot run | Turns on Docker and downloads WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
-| Protection against viruses | Turns on an antivirus and automatic copies of your files | `medleyos-antivirus enable`, `sudo medleyos-protection copies on` |
+| Protection against viruses | Turns on an antivirus, the isolation of Windows programs and automatic copies of your files | `medleyos-antivirus enable`, `medleyos-protection isolate on`, `sudo medleyos-protection copies on` |
 | Games with Easy Anti-Cheat | Turns on the settings those games need and, after the restart, explains what else is missing | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
 | Games that do not work on Linux | Warns about your installed Steam games, and can restart into Windows | `medleyos-games`, `sudo medleyos-windows next` |
 

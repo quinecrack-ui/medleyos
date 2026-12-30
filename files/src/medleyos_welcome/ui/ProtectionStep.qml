@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The two switches of the Virus Protection page of System Settings
+// The three switches of the Virus Protection page of System Settings
 // (kcm_medleyos_protection). Off unless the user turns them on.
 
 import QtQuick
@@ -13,19 +13,27 @@ Step {
     id: root
 
     readonly property bool loaded: status.values.copies !== undefined
+    readonly property bool isolated: status.values.isolated === "yes"
     readonly property bool copiesOn: status.values.copies === "yes"
     readonly property bool antivirusOn: antivirusStatus.values.enabled === "yes"
-    readonly property bool busy: status.running || copies.running
+    readonly property bool busy: status.running || isolate.running || copies.running
 
     Command {
         id: status
         program: "medleyos-protection"
         Component.onCompleted: run(["status", "--machine"])
-        // After a cancelled password prompt or an error, put the switch
+        // After a cancelled password prompt or an error, put the switches
         // back to the real state.
         onFinished: {
+            isolateSwitch.checked = Qt.binding(() => root.isolated);
             copiesSwitch.checked = Qt.binding(() => root.copiesOn);
         }
+    }
+
+    Command {
+        id: isolate
+        program: "medleyos-protection"
+        onFinished: status.run(["status", "--machine"])
     }
 
     Command {
@@ -52,18 +60,18 @@ Step {
     heading: i18n("Protection against viruses")
 
     Paragraph {
-        text: i18n("Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, and with the copies you can recover your files. Neither stops every virus, so open only programs that you trust.")
+        text: i18n("Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, the isolation keeps Windows programs away from your documents, and with the copies you can recover your files. None of them stops every virus, so open only programs that you trust.")
     }
 
     Paragraph {
-        text: i18n("Both are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection.")
+        text: i18n("All of them are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection.")
     }
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Error
         visible: text !== ""
-        text: antivirusStatus.errorText || antivirus.errorText || status.errorText || copies.errorText
+        text: antivirusStatus.errorText || antivirus.errorText || status.errorText || isolate.errorText || copies.errorText
     }
 
     Kirigami.Heading {
@@ -94,6 +102,37 @@ Step {
 
     Paragraph {
         text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory.")
+    }
+
+    Kirigami.Heading {
+        Layout.topMargin: Kirigami.Units.gridUnit
+        level: 3
+        text: i18n("Isolate Windows programs")
+    }
+
+    RowLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        QQC2.Switch {
+            id: isolateSwitch
+            checked: root.isolated
+            enabled: root.loaded && !root.busy
+            Accessible.name: isolateLabel.text
+            onToggled: isolate.run(["isolate", checked ? "on" : "off"])
+        }
+
+        Paragraph {
+            id: isolateLabel
+            text: i18n("Windows programs cannot change your documents")
+        }
+    }
+
+    Paragraph {
+        text: i18n("It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open.")
+    }
+
+    Paragraph {
+        text: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
     }
 
     Kirigami.Heading {

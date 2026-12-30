@@ -28,8 +28,15 @@ PREFIX = Path.home() / ".var/app" / BOTTLES / "data/bottles/bottles" / BOTTLE
 
 # The folders of the user that Windows programs can use, besides the folder of
 # the file that was opened. Not the whole home folder: see docs/decisions.md.
+# When the user isolates these programs (medleyos-protection), they do not get
+# them: only EXCHANGE, a folder made for that, which is their drive W:.
 FOLDERS = ("xdg-documents", "xdg-download", "xdg-desktop", "xdg-pictures", "xdg-music",
            "xdg-videos")
+
+ISOLATED = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / (
+    "medleyos/isolate-windows")  # exists if the user turned it on
+EXCHANGE = Path.home() / "Windows"
+DRIVE = "w:"
 
 # Runs a command of Bottles and stays until every Windows program is closed.
 # Flatpak ends everything when the first process ends, and many programs start
@@ -90,9 +97,10 @@ def ensure_bottle():
 def to_unix(path):
     """File of the bottle for a Windows path, or None. Windows ignores case."""
     match = re.match(r"([A-Za-z]):[\\/]*(.*)$", path)
-    if not match or match[1].lower() not in "cz":
+    places = {"c": PREFIX / "drive_c", "w": EXCHANGE, "z": Path("/")}
+    if not match or match[1].lower() not in places:
         return None
-    found = PREFIX / "drive_c" if match[1].lower() == "c" else Path("/")
+    found = places[match[1].lower()]
     for part in re.split(r"[\\/]+", match[2]):
         if part in ("", "."):
             continue
@@ -307,6 +315,27 @@ def pick_registry(now, news, programs):
 
 # --- What the programs can reach ---
 
+def isolated():
+    return ISOLATED.exists()
+
+
+def isolate(turn_on):
+    """Used by medleyos-protection."""
+    if turn_on:
+        EXCHANGE.mkdir(exist_ok=True)
+        ISOLATED.parent.mkdir(parents=True, exist_ok=True)
+        ISOLATED.touch()
+    else:
+        ISOLATED.unlink(missing_ok=True)
+
+
+def add_drive():
+    """Shows the exchange folder as drive W:, if that letter is free."""
+    drive = PREFIX / "dosdevices" / DRIVE
+    if drive.parent.is_dir() and not drive.is_symlink():
+        drive.symlink_to(EXCHANGE)
+
+
 def permissions(folder=None, file=None):
     """Options of `flatpak run` with the folders that a program can use.
 
@@ -314,12 +343,19 @@ def permissions(folder=None, file=None):
     installer needs. The home folder, or one that contains it, is never given:
     then the program gets only the file.
     """
-    shared = list(FOLDERS)
-    if folder:
+    alone = isolated()
+    shared = [] if alone else list(FOLDERS)
+    if alone:
+        EXCHANGE.mkdir(exist_ok=True)
+    if EXCHANGE.is_dir():
+        # Also after turning the isolation off, for what was saved there.
+        shared.append(_flatpak_path(EXCHANGE))
+        add_drive()
+    if folder and not Path(folder).is_relative_to(EXCHANGE):
         wide = Path.home().resolve().is_relative_to(Path(folder).resolve())
         place = file if wide else folder
         if place:
-            shared.append(_flatpak_path(place))
+            shared.append(_flatpak_path(place) + (":ro" if alone else ""))
     return [f"--filesystem={name}" for name in shared]
 
 

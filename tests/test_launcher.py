@@ -121,7 +121,9 @@ class HomeTest(unittest.TestCase):
                 (desktop, "STATE", self.home / "state"),
                 (desktop, "LOG", self.home / "state/open.log"),
                 (desktop, "_", str), (containers, "BIN", self.home / ".local/bin"),
-                (windows, "PREFIX", self.home / "bottle")):
+                (windows, "PREFIX", self.home / "bottle"),
+                (windows, "EXCHANGE", self.home / "Windows"),
+                (windows, "ISOLATED", self.home / ".config/medleyos/isolate-windows")):
             self.patch(module, name, value)
         self.notices = []
         self.patch(desktop, "notify", lambda *a, **k: self.notices.append(a))
@@ -447,6 +449,24 @@ class WindowsTest(HomeTest):
             self.assertEqual(windows.permissions(folder, file), [*usual, f"--filesystem={file}"])
             self.assertEqual(windows.permissions(folder), usual)
         self.assertEqual(windows.permissions(Path("/mnt/a:ro"))[-1], "--filesystem=/mnt/a\\:ro")
+
+    def test_isolated_programs(self):
+        (windows.PREFIX / "dosdevices").mkdir(parents=True)
+        windows.isolate(True)
+        exchange = f"--filesystem={windows.EXCHANGE}"
+        downloads, file = self.home / "Downloads", self.home / "a.exe"
+        self.assertEqual(windows.permissions(), [exchange])
+        self.assertEqual(windows.permissions(downloads, downloads / "a.exe"),
+                         [exchange, f"--filesystem={downloads}:ro"])
+        self.assertEqual(windows.permissions(self.home, file),
+                         [exchange, f"--filesystem={file}:ro"])
+        # A read-only folder inside the exchange folder would win over it.
+        self.assertEqual(windows.permissions(windows.EXCHANGE / "a"), [exchange])
+        self.assertEqual((windows.PREFIX / "dosdevices/w:").resolve(), windows.EXCHANGE.resolve())
+        self.file("Windows/Tool/a.exe")
+        self.assertIsNotNone(windows.to_unix(r"W:\tool\A.exe"))
+        windows.isolate(False)
+        self.assertEqual(len(windows.permissions()), len(windows.FOLDERS) + 1)
 
     def test_opened_file_reaches_flatpak(self):
         self.install()

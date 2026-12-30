@@ -514,6 +514,18 @@ msgstr "MedleyOS no instala actualizaciones del sistema por su cuenta. Cuando ha
 msgid "Open MedleyOS Updates"
 msgstr "Abrir Actualizaciones de MedleyOS"
 
+msgid "Isolate Windows programs"
+msgstr "Aislar los programas de Windows"
+
+msgid "Windows programs cannot change your documents"
+msgstr "Los programas de Windows no pueden cambiar tus documentos"
+
+msgid "It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open."
+msgstr "Afecta a los programas que abres con doble clic. Solo pueden guardar en su propio espacio y en la carpeta \"Windows\" de tu carpeta personal, que ven como la unidad W:. Pon ahí los documentos que quieras abrir con ellos. Pueden seguir leyendo la carpeta del archivo que abras."
+
+msgid "Programs that are already open keep their access until you close them. Steam games do not change."
+msgstr "Los programas que ya están abiertos conservan su acceso hasta que los cierres. Los juegos de Steam no cambian."
+
 msgid "Automatic copies"
 msgstr "Copias automáticas"
 
@@ -589,8 +601,8 @@ msgstr "Buscar virus con ClamAV"
 msgid "Right click on a file or folder and choose \"Scan for Viruses\". ClamAV is free and open source, and recognizes fewer viruses than paid antivirus programs. Nothing is deleted or moved unless you ask."
 msgstr "Haz clic derecho en un archivo o carpeta y elige \"Analizar en busca de virus\". ClamAV es libre y de código abierto, y reconoce menos virus que los antivirus de pago. No se borra ni se mueve nada si no lo pides."
 
-msgid "Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, and with the copies you can recover your files. Neither stops every virus, so open only programs that you trust."
-msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. El antivirus puede encontrar algunos, y con las copias puedes recuperar tus archivos. Ninguno de los dos detiene todos los virus, así que abre solo programas de confianza."
+msgid "Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, the isolation keeps Windows programs away from your documents, and with the copies you can recover your files. None of them stops every virus, so open only programs that you trust."
+msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. El antivirus puede encontrar algunos, el aislamiento aparta de tus documentos los programas de Windows y con las copias puedes recuperar tus archivos. Ninguna de las tres cosas detiene todos los virus, así que abre solo programas de confianza."
 
 msgid "The time has to be like 09:30."
 msgstr "La hora tiene que ser como 09:30."
@@ -622,8 +634,11 @@ msgstr "No se pudo borrar el archivo. Puede que esté en un disco en el que no p
 msgid "Run it as your own user, without sudo."
 msgstr "Ejecútalo con tu propio usuario, sin sudo."
 
-msgid "Both are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection."
-msgstr "Los dos son opcionales y solo se activan si tú quieres. Puedes cambiarlos después en Preferencias del sistema > MedleyOS > Protección contra virus."
+msgid "All of them are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection."
+msgstr "Todas las opciones se activan solo si tú quieres. Puedes cambiarlos después en Preferencias del sistema > MedleyOS > Protección contra virus."
 
 msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory."
 msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema. Solo funciona durante un análisis, y entonces usa cerca de 1 GB de memoria."
+
+msgid "Could not prepare the folder \"Windows\" of your home folder."
+msgstr "No se pudo preparar la carpeta \"Windows\" de tu carpeta personal."

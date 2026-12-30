@@ -300,8 +300,9 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Virus protection
 
-- [ ] The assistant and System Settings > Virus Protection show the antivirus and the copies off, and `systemctl is-enabled medleyos-protection-copy.timer` says `disabled`.
+- [ ] The assistant and System Settings > Virus Protection show the three options off, and `systemctl is-enabled medleyos-protection-copy.timer` says `disabled`.
 - [ ] An `.exe` directly in the home folder opens.
+- [ ] With "Isolate Windows programs" on, Notepad++ cannot save in Documents, shows the folder "Windows" as drive W:, and saves there. The programs installed before still open. With it off, it can save in Documents again.
 - [ ] Turning on the antivirus downloads the signatures without a password, and "Scan for Viruses" appears with a right click in Dolphin. Turning it off removes both.
 - [ ] Scanning the [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/), which is harmless, shows a notification whose button opens the page. Quarantine, Restore, Ignore and Delete work.
 - [ ] Scanning a clean folder shows the progress and says how many files it scanned.
@@ -310,7 +311,7 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Turning on the copies asks for the password and makes the first one. "Open" shows the home folder of that moment, and a file dragged from there can be edited.
 - [ ] Changing the frequency, the duration and the free space asks for the password, and `systemctl list-timers medleyos-protection-copy.timer` shows the new time. Deleting one copy removes only that one.
 - [ ] Turning off the copies asks first, and Cancel leaves the switch on. After accepting, `/var/home/.medleyos-copies` does not exist.
-- [ ] The option stays as it was after an update.
+- [ ] The options stay as they were after an update.
 
 ## Phase 3 on a real computer
 

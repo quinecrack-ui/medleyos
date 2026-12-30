@@ -68,7 +68,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/scripts/update-anticheat-list.py` | Actualiza la lista de juegos con antitrampas, en cada compilación o a mano |
 | `files/scripts/disable-plasma-welcome.sh` | Script de compilación que impide que el Centro de bienvenida de Plasma se abra solo, porque MedleyOS tiene su propio asistente |
 | `files/scripts/disable-automatic-updates.sh` | Script que se ejecuta al compilar y desactiva las actualizaciones automáticas del sistema que trae la imagen base |
-| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, el lanzador, antivirus, copias automáticas, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, el lanzador, antivirus, aislamiento de los programas de Windows y copias, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
 | `tests/` | Pruebas de la lógica de esas órdenes y de las traducciones |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
 | `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
@@ -298,7 +298,7 @@ Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son prog
 
 | Programa | A qué puede llegar |
 | --- | --- |
-| `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas. |
+| `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas |
 | Juego de Windows en Steam (Proton) | La carpeta de Steam, con sus juegos y su sesión, y los discos y memorias USB montados en `/mnt`, `/media` o `/run/media`. Puede leer Imágenes y Música, pero no cambiarlas |
 | Programa de Windows en WinBoat | Ese Windows y todo lo que contiene. Si al preparar WinBoat activaste compartir la carpeta personal, también toda tu carpeta personal |
 | App de Android (Waydroid) | Lo que guardes en Android y los permisos que des a la app. Waydroid no comparte tu carpeta personal con Android |
@@ -312,7 +312,7 @@ Para reducir el riesgo:
 
 - Descarga los programas de la página de su autor, y las apps de Android de una tienda de confianza. Evita los cracks y los juegos o apps modificados.
 - Guarda una copia de tus archivos en un disco que no esté siempre conectado. Volver a una versión anterior de MedleyOS no recupera tus archivos.
-- Si abres programas que no conoces bien, activa el antivirus y las copias automáticas del apartado siguiente, y analiza cada archivo antes de abrirlo.
+- Si abres programas que no conoces bien, activa las opciones del apartado siguiente, y analiza cada archivo antes de abrirlo.
 - Deja sin activar en WinBoat la opción de compartir la carpeta personal si no la necesitas. Sin ella, "Abrir con > WinBoat" no puede abrir archivos de tu ordenador.
 - Actualiza MedleyOS y tus apps, porque las actualizaciones corrigen fallos de seguridad.
 
@@ -320,7 +320,7 @@ Si crees que has abierto un virus, desconecta el ordenador de internet y cierra 
 
 ### Protección que puedes activar
 
-En Preferencias del sistema > Protección contra virus, y en un paso del asistente de primer arranque, puedes activar un antivirus y copias automáticas. Los dos vienen desactivados, y mientras lo están no hay nada en marcha.
+En Preferencias del sistema > Protección contra virus, y en un paso del asistente de primer arranque, puedes activar un antivirus, el aislamiento de los programas de Windows y copias automáticas. Todo viene desactivado, y mientras lo está no hay nada en marcha.
 
 El antivirus usa [ClamAV](https://www.clamav.net), que es libre y de código abierto. Reconoce menos virus que los antivirus de pago, así que "No se han encontrado virus conocidos" no significa que un archivo sea seguro.
 
@@ -330,6 +330,8 @@ El antivirus usa [ClamAV](https://www.clamav.net), que es libre y de código abi
 - Nunca borra ni mueve un archivo por su cuenta. En Preferencias del sistema eliges qué hacer con cada uno: moverlo a la cuarentena, donde no se puede abrir, ignorarlo o borrarlo.
 
 ClamAV no comprueba los archivos al abrirlos ni mira dentro de los que pasan de 400 MB. Solo funciona durante un análisis, y entonces usa cerca de 1 GB de memoria. Activar el antivirus descarga unos 110 MB. Si el ordenador estaba apagado a la hora elegida, el análisis se hace después de iniciar sesión, cuando el ordenador lleva diez minutos encendido.
+
+El aislamiento limita los programas que abres con doble clic. Solo pueden cambiar su propio espacio y la carpeta "Windows" de tu carpeta personal, que ven como la unidad W:. Pon ahí los documentos que quieras abrir con ellos y los programas portables que guardan archivos a su lado. Pueden seguir leyendo la carpeta del archivo que abras y usando internet. Los juegos de Steam y WinBoat no cambian.
 
 Las copias automáticas te permiten recuperar los archivos que un virus haya dañado. MedleyOS copia las carpetas personales de todos los usuarios una vez al día y guarda cada copia una semana. En la página puedes cambiar cada cuánto se hacen, cuánto duran y qué parte del disco tiene que estar libre para hacer una nueva (5 %), y borrar copias a mano. Todo eso pide la contraseña de administrador, para que un virus no pueda hacerlo. Para recuperar un archivo, abre una copia en Preferencias del sistema y arrastra el archivo a tu carpeta. Las copias son instantáneas de Btrfs: al principio no ocupan espacio, pero lo que cambies o borres sigue ocupándolo hasta que sus copias caduquen. Quedan fuera los juegos, los contenedores, Android, Bottles y Steam, y también la carpeta `Games`. Necesitan el sistema de archivos Btrfs, que el instalador usa por defecto. Están en el mismo disco, así que no sustituyen a una copia de seguridad en otro, y no impiden que un virus lea tus archivos.
 
@@ -347,7 +349,7 @@ Lo que añade MedleyOS tiene su propio grupo en Preferencias del sistema:
 | Aplicaciones de Android | Descarga Android, con o sin las aplicaciones de Google, y activa el traductor de aplicaciones ARM |
 | Juegos | Muestra tus juegos de Steam que no funcionan en Linux y reinicia en Windows |
 | Antitrampas | Activa los ajustes del kernel de Easy Anti-Cheat |
-| Protección contra virus | Activa un antivirus y copias automáticas de tus archivos (ver [Protección que puedes activar](#protección-que-puedes-activar)) |
+| Protección contra virus | Activa un antivirus, el aislamiento de los programas de Windows y copias automáticas de tus archivos (ver [Protección que puedes activar](#protección-que-puedes-activar)) |
 | Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
 
 ## Asistente de primer arranque
@@ -359,7 +361,7 @@ La primera vez que cada usuario inicia sesión se abre el Asistente de MedleyOS.
 | Aspecto | Colores oscuros o claros, panel abajo o arriba | `medleyos-appearance theme light`, `medleyos-appearance panel top` |
 | Aplicaciones de Android | Descarga Android para Waydroid (más de 1 GB), con o sin las apps de Google | `sudo medleyos-android setup [--google]` |
 | Programas de Windows que Wine no abre | Activa Docker y descarga WinBoat | `sudo medleyos-winboat enable-docker`, `medleyos-winboat install` |
-| Protección contra virus | Activa un antivirus y copias automáticas de tus archivos | `medleyos-antivirus enable`, `sudo medleyos-protection copies on` |
+| Protección contra virus | Activa un antivirus, el aislamiento de los programas de Windows y copias automáticas de tus archivos | `medleyos-antivirus enable`, `medleyos-protection isolate on`, `sudo medleyos-protection copies on` |
 | Juegos con Easy Anti-Cheat | Activa los ajustes que necesitan esos juegos y, tras reiniciar, explica qué más falta | `sudo medleyos-anticheat enable`, `sudo medleyos-check-anticheat` |
 | Juegos que no funcionan en Linux | Avisa sobre los juegos de Steam que tienes instalados y permite reiniciar en Windows | `medleyos-games`, `sudo medleyos-windows next` |
 

@@ -472,11 +472,11 @@ A double click runs the file, also when it was just downloaded and also if it is
 
 This is the same risk as on Windows without SmartScreen, or as double clicking an installer on any system. A malicious program can take the user's files. Both READMEs warn about it at the top and explain in "Viruses and malware" what each kind of program can reach (2026-12-30). That table comes from the launcher, the Flathub permissions of Bottles and Steam, the compose file of WinBoat 0.9.0 and the container configuration of Waydroid: check it when any of them changes.
 
-### Optional daily copies against viruses (2026-12-30)
+### Optional isolation and copies against viruses (2026-12-30)
 
-`medleyos-protection` keeps daily copies of the home folders. It is off by default because the maintainer does not want everyone to pay for it in space.
+`medleyos-protection` has two options: isolating the Windows programs and copying the home folders. They are off by default because the maintainer does not want everyone to pay for them in space and convenience.
 
-Isolating the Windows programs, so that they could only write in their bottle and in an exchange folder, was written and then left out by decision of the maintainer.
+Isolating Windows programs changes only the options of `flatpak run` each time (`permissions()` in `windows.py`), so the bottle stays the same, nothing else runs, and it can be turned on and off at any time. The exchange folder is drive W:, because Wine shows drives in every file window. The folder of the opened file is read-only: installers need the files next to them. It is not a sandbox against an attacker who escapes from Flatpak, and it does not stop programs of the same bottle from reaching each other.
 
 The copies are Btrfs snapshots of `/var/home`, a subvolume of its own in the default partitioning of Fedora Atomic. The alternatives were Snapper and btrbk, which need another package and a configuration for each computer, and cannot leave out folders unless they are turned into subvolumes, which means moving the user's games. Here root makes a snapshot in a folder closed to users, deletes from it what is left out, and makes it read-only. It never follows links while deleting, because users could point them to files of others. A copy expires by age and never because of a full disk, so a program cannot make the good copies disappear by filling it; new copies stop at 5 % of free space instead. The user can change the frequency, the duration and that limit, and delete copies, always with the administrator password: without it, malware with the permissions of the user could do the same. The two newest copies never expire, so that a computer that was off for a month does not lose them. A systemd timer starts the command with the lowest priority, and no process stays. Users cannot change or delete a copy. An administrator can, and so can programs that use Docker.
 
