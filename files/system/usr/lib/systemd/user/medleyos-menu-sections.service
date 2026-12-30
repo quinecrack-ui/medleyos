@@ -9,7 +9,7 @@ ConditionPathExists=!%h/.local/state/medleyos/menu-sorted
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/medleyos-open sort-menu
-ExecStartPost=/usr/bin/touch %h/.local/state/medleyos/menu-sorted
+ExecStartPost=/usr/bin/install -D -m 644 /dev/null %h/.local/state/medleyos/menu-sorted
 
 [Install]
 WantedBy=graphical-session.target

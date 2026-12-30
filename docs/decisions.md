@@ -449,7 +449,7 @@ The menu entries are written by the launcher. `distrobox-export` copies every ic
 
 ### Containers without Distrobox's tools or optional packages (2026-12-29)
 
-@@SPEED@@
+On a mechanical hard disk, the first `.deb` file took more than ten minutes. Measured in a virtual machine limited to the speed of one (110 operations and 130 MB per second), with the same small package, it went from 460 seconds to 244, of which 100 are the download of Ubuntu's image. The time after creating the container went from 340 seconds to 132. A second package with the dependencies of a code editor takes 86 seconds. The plain `ubuntu` image is smaller (22 seconds instead of 100), but then twice as many packages have to be installed and the total is worse.
 
 - Distrobox installs about 60 packages in each new container: terminal tools, their manuals and their optional dependencies. The launcher skips that step (it creates `/.containersetupdone`, the file that Distrobox leaves when it ends) and installs a short list, `BASE`, together with the first package. If a program fails because something every desktop has is missing, add it there.
 - The dependencies come without their recommended packages, which bring terminals, mail tools or sound servers that a container does not use. The packages that the program itself recommends are installed.
