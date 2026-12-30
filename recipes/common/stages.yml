@@ -31,3 +31,12 @@ stages:
       - type: script
         scripts:
           - build-open-with.sh
+
+  # Compiles the dock with color marks and the window buttons of the Mosaic
+  # desktop. Same base image and same tag as above.
+  - name: mosaic
+    from: ghcr.io/ublue-os/kinoite-main:45
+    modules:
+      - type: script
+        scripts:
+          - build-mosaic.sh

@@ -31,6 +31,13 @@ modules:
     src: /out/
     dest: /
 
+  # The dock with color marks, which replaces the one of Fedora, and the window
+  # buttons of the Mosaic desktop, from their own stage.
+  - type: copy
+    from: mosaic
+    src: /out/
+    dest: /
+
   # RPM packages. Only what cannot be a Flatpak goes here, because it needs
   # system integration (kernel, services, containers).
   - type: dnf
