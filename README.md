@@ -9,6 +9,9 @@ Yeah, I coded this with AI. I just wanted an OS that had everything I needed wit
 >
 > What exists today is Fedora Atomic with KDE Plasma, the MedleyOS theme, Steam and Bottles preinstalled, Windows, Android and Linux files that open with a double click, and an assistant that sets up Android apps, WinBoat and games with Easy Anti-Cheat. Opening files is new and has been tried with few programs. Still missing are the final look of the desktop and support for Windows apps that draw on the desktop, such as Rainmeter. It has been used on very few real computers, so try it in a [virtual machine](#testing-in-a-virtual-machine) first. The [roadmap](docs/roadmap.md) lists what each phase will add.
 
+> [!WARNING]
+> Viruses made for Windows and Android can also affect you in MedleyOS: they can steal, encrypt or delete your files. There is no antivirus. Open only programs that you trust, and read [Viruses and malware](#viruses-and-malware).
+
 MedleyOS is a free and open source operating system based on Fedora Atomic, with KDE Plasma 6 on Wayland. The goal is a single desktop where Linux, Windows and Android apps open side by side, each in its own window:
 
 - Linux apps: Flatpak, with Flathub as the main source.
@@ -280,11 +283,37 @@ With a right click on the file:
 
 What to keep in mind:
 
-- Opening a file from the internet runs it, as on Windows. The programs can read and change your files: Windows programs, the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos; those from `.deb`, `.rpm` and AppImage files, your whole home folder. They cannot change the system. Open only files that you trust.
+- Opening a file from the internet runs it, as on Windows. The programs can read and change your files: Windows programs, the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos; those from `.deb`, `.rpm` and AppImage files, your whole home folder. Open only files that you trust, and read [Viruses and malware](#viruses-and-malware).
 - Programs from `.deb` and `.rpm` files do not update by themselves. To update one, open its newer file.
 - A few Windows programs need drivers or services of Windows, and do not work in Wine.
 
 Everything can also be done in a terminal, with `medleyos-open FILE`; `medleyos-open --help` explains the rest. What the programs print is in `~/.local/state/medleyos/open.log`.
+
+## Viruses and malware
+
+Viruses made for Windows and Android can do harm in MedleyOS. They are programs, and MedleyOS runs programs of both systems. It includes no antivirus, and it does not check the files you open. What a malicious program can reach depends on what runs it:
+
+| Program | What it can reach |
+| --- | --- |
+| `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords. If the file is directly in your home folder, it reaches the whole home folder |
+| Windows game in Steam (Proton) | The folder of Steam, with its games and its session, and the disks and USB drives mounted in `/mnt`, `/media` or `/run/media`. It can read Pictures and Music, but not change them |
+| Windows program in WinBoat | That Windows and everything in it. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
+| Android app (Waydroid) | What you save in Android and the permissions you give the app. Waydroid does not share your home folder with Android |
+| `.deb`, `.rpm` or AppImage | Your whole home folder. These are Linux programs, and Linux has malware too |
+
+All of them can use the internet and your local network, so they can send out what they read.
+
+A Windows or Android virus does not normally damage MedleyOS itself: the system is read-only, and these programs do not run as administrator. There are exceptions. A program can use a security flaw to get out of where it runs, because Wine is not made to contain malware and Android shares the kernel of the system. With Docker turned on for WinBoat, a `.deb`, `.rpm` or AppImage program can become administrator without your password. A Windows program that can write to your whole home folder can also leave there something that runs later as a Linux program.
+
+To reduce the risk:
+
+- Download programs from the page of their author, and Android apps from a store you trust. Avoid cracks and modified games or apps.
+- Keep a copy of your files on a disk that is not always connected. Going back to an earlier version of MedleyOS does not recover your files.
+- Do not open an `.exe` or `.msi` that is directly in your home folder. Leave it in Downloads or in a folder of its own.
+- Leave home folder sharing off in WinBoat if you do not need it. Without it, "Open With > WinBoat" cannot open files of your computer.
+- Update MedleyOS and your apps, because updates fix security flaws.
+
+If you think that you opened a virus, disconnect the computer from the internet and close the program. Uninstalling it is not enough. For a Windows program, uninstall all the programs of the bottle and delete the bottle in System Settings > Installed Apps. For an Android app, uninstall it. If the program could reach your whole home folder, back up your documents and reinstall the system. In every case, change from another device the passwords that it could read, and recover damaged files from your copy.
 
 ## MedleyOS in System Settings
 
@@ -544,7 +573,7 @@ systemctl reboot
 ## What works and what doesn't
 
 - Windows games: Steam with Proton. For Fortnite and other EAC Linux v2 games, see the previous section.
-- Windows programs: Bottles, and WinBoat for programs Wine cannot run (see [WinBoat](#winboat)). Opening an `.exe` file with a double click does not work yet.
+- Windows programs: Bottles, and WinBoat for programs Wine cannot run (see [WinBoat](#winboat)). An `.exe` file opens with a double click.
 - Android: Waydroid, set up from the assistant. With the proprietary Nvidia driver, Waydroid runs without GPU acceleration (software rendering), so it is slower than on AMD or Intel graphics.
 - macOS apps: out of scope for the first version.
 

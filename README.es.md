@@ -11,6 +11,9 @@ Traducción al español de [README.md](README.md). Si las dos versiones no coinc
 >
 > Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, archivos de Windows, Android y Linux que se abren con doble clic, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Abrir archivos es nuevo y se ha probado con pocos programas. Todavía faltan el aspecto definitivo del escritorio y el soporte para apps de Windows que dibujan en el escritorio, como Rainmeter. Se ha usado en muy pocos ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
 
+> [!WARNING]
+> Los virus hechos para Windows y Android también pueden afectarte en MedleyOS: pueden robar, cifrar o borrar tus archivos. No hay antivirus. Abre solo programas de confianza y lee [Virus y malware](#virus-y-malware).
+
 MedleyOS es un sistema operativo libre y de código abierto basado en Fedora Atomic, con KDE Plasma 6 en Wayland. El objetivo es un solo escritorio donde las apps de Linux, Windows y Android se abren unas junto a otras, cada una en su ventana:
 
 - Apps de Linux: Flatpak, con Flathub como fuente principal.
@@ -282,11 +285,37 @@ Con el clic derecho en el archivo:
 
 Qué tener en cuenta:
 
-- Abrir un archivo de internet lo ejecuta, igual que en Windows. Los programas pueden leer y cambiar tus archivos: los de Windows, la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos; los de archivos `.deb`, `.rpm` y AppImage, toda tu carpeta personal. No pueden cambiar el sistema. Abre solo archivos de confianza.
+- Abrir un archivo de internet lo ejecuta, igual que en Windows. Los programas pueden leer y cambiar tus archivos: los de Windows, la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos; los de archivos `.deb`, `.rpm` y AppImage, toda tu carpeta personal. Abre solo archivos de confianza y lee [Virus y malware](#virus-y-malware).
 - Los programas de archivos `.deb` y `.rpm` no se actualizan solos. Para actualizar uno, abre su archivo más nuevo.
 - Algunos programas de Windows necesitan drivers o servicios de Windows y no funcionan en Wine.
 
 Todo se puede hacer también en una terminal, con `medleyos-open ARCHIVO`; `medleyos-open --help` explica el resto. Lo que muestran los programas queda en `~/.local/state/medleyos/open.log`.
+
+## Virus y malware
+
+Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son programas, y MedleyOS ejecuta programas de los dos sistemas. No incluye antivirus ni comprueba los archivos que abres. A qué llega un programa malicioso depende de con qué se ejecuta:
+
+| Programa | A qué puede llegar |
+| --- | --- |
+| `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas. Si el archivo está directamente en tu carpeta personal, llega a toda la carpeta personal |
+| Juego de Windows en Steam (Proton) | La carpeta de Steam, con sus juegos y su sesión, y los discos y memorias USB montados en `/mnt`, `/media` o `/run/media`. Puede leer Imágenes y Música, pero no cambiarlas |
+| Programa de Windows en WinBoat | Ese Windows y todo lo que contiene. Si al preparar WinBoat activaste compartir la carpeta personal, también toda tu carpeta personal |
+| App de Android (Waydroid) | Lo que guardes en Android y los permisos que des a la app. Waydroid no comparte tu carpeta personal con Android |
+| `.deb`, `.rpm` o AppImage | Toda tu carpeta personal. Son programas de Linux, y en Linux también hay malware |
+
+Todos pueden usar internet y tu red local, así que pueden enviar fuera lo que lean.
+
+Un virus de Windows o Android normalmente no daña MedleyOS en sí: el sistema es de solo lectura y estos programas no se ejecutan como administrador. Hay excepciones. Un programa puede aprovechar un fallo de seguridad para salir de donde se ejecuta, porque Wine no está hecho para contener malware y Android comparte el kernel del sistema. Con Docker activado para WinBoat, un programa `.deb`, `.rpm` o AppImage puede convertirse en administrador sin tu contraseña. Un programa de Windows que pueda escribir en toda tu carpeta personal también puede dejar en ella algo que se ejecute después como programa de Linux.
+
+Para reducir el riesgo:
+
+- Descarga los programas de la página de su autor, y las apps de Android de una tienda de confianza. Evita los cracks y los juegos o apps modificados.
+- Guarda una copia de tus archivos en un disco que no esté siempre conectado. Volver a una versión anterior de MedleyOS no recupera tus archivos.
+- No abras un `.exe` o `.msi` que esté directamente en tu carpeta personal. Déjalo en Descargas o en una carpeta propia.
+- Deja sin activar en WinBoat la opción de compartir la carpeta personal si no la necesitas. Sin ella, "Abrir con > WinBoat" no puede abrir archivos de tu ordenador.
+- Actualiza MedleyOS y tus apps, porque las actualizaciones corrigen fallos de seguridad.
+
+Si crees que has abierto un virus, desconecta el ordenador de internet y cierra el programa. No basta con desinstalarlo. Si es un programa de Windows, desinstala todos los programas de la botella y borra la botella en Preferencias del sistema > Aplicaciones instaladas. Si es una app de Android, desinstálala. Si el programa podía llegar a toda tu carpeta personal, copia tus documentos y reinstala el sistema. En todos los casos, cambia desde otro dispositivo las contraseñas que haya podido leer y recupera los archivos dañados de tu copia.
 
 ## MedleyOS en Preferencias del sistema
 
@@ -544,7 +573,7 @@ systemctl reboot
 ## Qué funciona y qué no
 
 - Juegos de Windows: Steam con Proton. Para Fortnite y otros juegos con EAC Linux v2, ver la sección anterior.
-- Programas de Windows: Bottles, y WinBoat para los que Wine no puede ejecutar (ver [WinBoat](#winboat)). Abrir un archivo `.exe` con doble clic todavía no funciona.
+- Programas de Windows: Bottles, y WinBoat para los que Wine no puede ejecutar (ver [WinBoat](#winboat)). Un archivo `.exe` se abre con doble clic.
 - Android: Waydroid, que se prepara desde el asistente. Con el driver propietario de Nvidia, Waydroid funciona sin aceleración gráfica (renderizado por software), así que va más lento que con gráficos AMD o Intel.
 - Apps de macOS: fuera de la primera versión.
 
