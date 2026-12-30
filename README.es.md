@@ -358,12 +358,24 @@ Lo que añade MedleyOS tiene su propio grupo en Preferencias del sistema:
 | --- | --- |
 | Actualizaciones de MedleyOS | Busca actualizaciones del sistema, las instala y vuelve a versiones anteriores |
 | Aplicaciones instaladas | Muestra lo que has instalado abriendo un archivo, y lo desinstala |
+| Iconos de aplicaciones | Da a tus aplicaciones iconos con el estilo de MedleyOS (ver [Iconos de las aplicaciones](#iconos-de-las-aplicaciones)) |
 | Programas de Windows | Abre Bottles, activa o desactiva Docker y descarga o quita WinBoat |
 | Aplicaciones de Android | Descarga Android, con o sin las aplicaciones de Google, y activa el traductor de aplicaciones ARM |
 | Juegos | Muestra tus juegos de Steam que no funcionan en Linux y reinicia en Windows |
 | Antitrampas | Activa los ajustes del kernel de Easy Anti-Cheat |
 | Protección contra virus | Activa un antivirus, el aislamiento de los programas de Windows y copias automáticas de tus archivos (ver [Protección que puedes activar](#protección-que-puedes-activar)) |
 | Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
+
+### Iconos de las aplicaciones
+
+Iconos de aplicaciones, en Preferencias del sistema o en el menú, muestra las aplicaciones de tu menú: de Linux, de Windows y de Android. Elige una y dale un icono nuevo de una de estas dos formas:
+
+- Generar: dibuja en tu ordenador tres iconos a partir del logo que ya tiene la aplicación. El logo no se redibuja ni cambia de color; cambian el fondo, la luz y la sombra.
+- Buscar en internet: busca el logo en Iconify, Flathub y Papirus y muestra lo que encuentra, con su origen y su licencia, sobre el mismo fondo. Puedes cambiar las palabras. Solo se conecta al pulsar el botón y solo envía esas palabras.
+
+«Generar para todas» da un icono de una vez a las aplicaciones que no tienen ninguno elegido, y después puedes cambiarlos uno a uno. «Usar su icono de siempre» vuelve al original, y el interruptor lo hace con todas sin perder lo que elegiste. Las aplicaciones no se modifican. Los logos son de sus propietarios.
+
+En una terminal, `medleyos-icons` hace lo mismo.
 
 ## Asistente de primer arranque
 

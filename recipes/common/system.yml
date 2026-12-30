@@ -36,6 +36,9 @@ modules:
   - type: dnf
     install:
       packages:
+        # For medleyos-icons.
+        - librsvg2-tools
+        - python3-pillow
         # Android in an LXC container. The user sets it up with the first-boot
         # assistant or medleyos-android.
         - waydroid

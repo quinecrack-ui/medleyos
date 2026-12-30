@@ -21,6 +21,7 @@ MESSAGES = {
                          "medleyos-winboat", "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
     "kcm_medleyos_games": ["medleyos-windows"],
+    "kcm_medleyos_icons": ["medleyos-icons"],
     "kcm_medleyos_protection": ["medleyos-antivirus", "medleyos-protection"],
     "kcm_medleyos_wallpaper": ["medleyos-wallpaper-engine"],
     "kcm_medleyos_windows": ["medleyos-winboat"],

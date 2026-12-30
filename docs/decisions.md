@@ -241,6 +241,10 @@ On a computer with a hard disk, `systemd-analyze` gave 1 min 24 s until `graphic
 
 The boot loader reads the whole initramfs before Linux starts, which took 15 s on the same computer. In the Nvidia edition it was 331 MB, and 103 MB of them were firmware of nouveau, a driver that this edition blocks. `files/scripts/omit-nouveau.sh` leaves it out: 225 MB. The Nvidia driver and its own firmware stay, because without them there would be no picture until the disk is mounted, not even to type the password of an encrypted disk. `check-nvidia-initramfs.sh` stops the build if they are missing.
 
+### One kernel in the Nvidia edition (2026-12-30)
+
+When the kernel of the base image is older than the one the Nvidia driver was built for, the Nvidia installer replaces it. Until v3.6 this left a folder of the old kernel in `/usr/lib/modules`, with no kernel in it, and the build made an initramfs for it that nothing used. The kernel in use was complete. `files/scripts/keep-one-kernel.sh` removes such folders before the initramfs is made, and stops the build unless exactly one kernel is left, because an image with two could start the one without the Nvidia driver.
+
 ### A game controller keeps the screen on (2026-12-28)
 
 Plasma on Wayland does not count a game controller as activity, so the screen turned off in the middle of a game played only with one. `medleyos-controller-activity` reads the controller, and while it is used asks Plasma to keep the screen on, with the same request that video players make (`org.freedesktop.ScreenSaver`). It takes the request back 60 seconds after the last use, and Plasma's own timeouts for the screen and the lock start then. A stick at rest does not count: it has to move an eighth of its range.
@@ -558,6 +562,17 @@ Clearing them inside Android was the alternative. It does not help when the comp
 The pages of MedleyOS were spread over the groups of Plasma, and Docker, Android or the Wallpaper Engine integration could only be changed in the assistant or in a terminal. Now they are together, first in the list, and each part has a page. The assistant stays, because it is what a new user sees.
 
 The pages have no logic. Five of them have no C++ of their own either: they share `files/src/common`, with the class that the assistant already used to run the `medleyos-*` commands.
+
+### App icons: the original logo on a tile, chosen by the user (2026-12-30)
+
+`medleyos-icons` gives the installed apps icons in the style of the Mosaic look. The maintainer asked for two ways, generating about three icons and searching for them, with the user choosing in both, and for icons that nobody can mistake for another app.
+
+- No AI. Image models deform logos, and they need a download of several gigabytes and a powerful graphics card, or an external service. Instead, the logo is only scaled and placed on the tile, with a shadow. The first of the three tiles is the one that differs most from the border of the logo (distance in CIELAB); a tile that is too similar is replaced by another one or gets a halo. An icon that already is a full square or circle fills the tile with its own background. An app without an icon gets its initials.
+- The search uses Iconify (sets of logos in color), Flathub and Papirus: they are free and need no account. SteamGridDB, for games, needs a personal key, so it is not used; Steam games already have an icon to generate from. Iconify asks not to abuse its public server, so there is one search for each press of the button. The page says what is sent and shows the license that each catalog gives.
+- No logo of others is in the image. What is generated or found stays in the user's folder. Trademarks belong to their owners, whatever the license of the drawing.
+- The icons are in a theme of the user, `medleyos-apps`, that inherits from the one in use. Turning them off is going back to that theme. Some menu entries have the path of a file (Android, Windows) or a general icon that other places also use; those entries get a name of their own and keep the original in `X-MedleyOS-Icon`. For an entry of the system, that is a copy in the user's folder, made again when the original changes.
+- Waydroid writes its entries again each time that it starts. `medleyos-icons.path` notices it, and only runs while the icons are on. systemd watches the folders, so no process waits.
+- PNG and not SVG: Qt does not apply `clipPath`, and the logos of others use more of SVG than Qt draws.
 
 ## License
 

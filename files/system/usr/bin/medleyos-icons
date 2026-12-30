@@ -1,0 +1,185 @@
+#!/usr/bin/python3
+"""Gives the installed apps icons in the style of the Mosaic icons.
+
+Usage: medleyos-icons [list] [--machine]
+       medleyos-icons generate APP [--machine]
+       medleyos-icons search APP [WORDS] [--machine]
+       medleyos-icons use APP NUMBER
+       medleyos-icons restore APP
+       medleyos-icons all
+       medleyos-icons on|off
+       medleyos-icons sync
+       medleyos-icons base THEME
+
+  list      The apps in the menu (Linux, Windows and Android) and whether each
+            one has a chosen icon. APP is the code at the start of each line.
+  generate  Draws three icons from the logo of the app, without the internet.
+            The logo is not changed, only what is around it.
+  search    Looks for the logo in free catalogs on the internet and puts what
+            it finds on the same tile. It sends them the words of the search:
+            the name of the app, or WORDS.
+  use       Chooses one of the icons of the last `generate` or `search`.
+  restore   Gives the app its own icon again.
+  all       Uses the clearest generated icon in every app without a chosen one.
+  on, off   Shows the chosen icons, or the original ones. The choices are kept.
+  sync      Changes the menu entries that need it. medleyos-icons.path runs it
+            when an app is installed or updated, only while the icons are on.
+  base      The icon theme for everything else. medleyos-appearance runs it.
+
+It runs as the user and changes only that user's desktop. How the icons are
+stored is explained in /usr/lib/medleyos/icons/theme.py.
+
+--machine prints key=value lines for the App Icons page of System Settings.
+Keep these names stable:
+  on=yes|no
+  app=APP|NAME|FILE|CHOSEN   FILE is the icon in use, and CHOSEN is yes or no
+  option=NUMBER|FILE|TEXT    TEXT: light, dark, color, amber, sky or whole after
+                             `generate`; the source and its license after `search`
+`all` prints done=N and total=N while it works.
+"""
+
+import fcntl
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+
+from icons import draw, search, theme  # noqa: E402
+
+SMALL = 1.18  # as draw.save
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def field(text):
+    """"|" separates the fields and a line ends the app."""
+    return re.sub(r"[|\r\n]+", " ", str(text))
+
+
+def find_app(key):
+    app = theme.apps().get(key)
+    if not app:
+        fail("That app is not in the application menu.")
+    return app
+
+
+def show_list(machine):
+    on, chosen = theme.is_on(), theme.choices()
+    if machine:
+        print(f"on={'yes' if on else 'no'}")
+    for key, app in theme.apps().items():
+        icon = chosen.get(key, {}).get("icon")
+        file = theme.chosen_file(icon) if icon else app["file"]
+        if machine:
+            print(f"app={key}|{field(app['name'])}|{field(file or '')}|{'yes' if icon else 'no'}")
+        else:
+            print(f"{key}  {app['name']}{'  (chosen icon)' if icon else ''}")
+
+
+def show_options(key, drawings, machine):
+    """Keeps the drawings for `use`, and prints them."""
+    folder = theme.new_candidates(key)
+    for number, (text, function) in enumerate(drawings, 1):
+        file = folder / f"{number}.png"
+        function().save(file, compress_level=1)
+        function(SMALL).save(folder / f"{number}-small.png", compress_level=1)
+        print(f"option={number}|{file}|{field(text)}" if machine else f"{number}  {text}  {file}",
+              flush=True)
+
+
+def generate(key, machine):
+    show_options(key, draw.variants(theme.logo(find_app(key))), machine)
+
+
+def look_for(key, words, machine):
+    app = find_app(key)
+    found, answered = search.search(words or app["name"])
+    if not answered:
+        fail("Could not connect to the icon catalogs.")
+    show_options(key, [(credit, draw.variants(logo)[0][1]) for credit, logo in found], machine)
+    if not found:
+        fail("No icons were found with that name.")
+
+
+def turn_on():
+    if not theme.turn_on():
+        fail("Plasma did not change the icons.")
+
+
+def use(key, number):
+    app = find_app(key)
+    files = [theme.candidates(key) / f"{number}{end}.png" for end in ("", "-small")]
+    if not number.isdigit() or not all(file.is_file() for file in files):
+        fail("Generate or search for icons first.")
+    normal, small = (draw.Image.open(file).convert("RGBA") for file in files)
+    theme.install(key, app, lambda zoom=1.0: small if zoom > 1 else normal)
+    turn_on()
+
+
+def use_all():
+    chosen = theme.choices()
+    missing = {key: app for key, app in theme.apps().items() if key not in chosen}
+    print(f"total={len(missing)}", flush=True)
+    for number, (key, app) in enumerate(missing.items(), 1):
+        theme.install(key, app, draw.variants(theme.logo(app))[0][1])
+        print(f"done={number}", flush=True)
+    turn_on()
+
+
+def change(command, rest):
+    theme.CHOICES.parent.mkdir(parents=True, exist_ok=True)
+    with open(theme.CHOICES.with_suffix(".lock"), "w", encoding="ascii") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        if command == "use":
+            use(*rest)
+        elif command == "all":
+            use_all()
+        elif command == "on":
+            turn_on()
+        elif command == "restore":
+            theme.remove(rest[0])
+            theme.reload()
+        elif command == "off":
+            if not theme.turn_off():
+                fail("Plasma did not change the icons.")
+        elif command == "sync":
+            if theme.is_on() and theme.sync():
+                theme.reload()
+        elif command == "base":
+            # Without our theme, the caller changes the one of the desktop.
+            if theme.is_on() and not theme.change_base(rest[0]):
+                fail("Plasma did not change the icons.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if os.geteuid() == 0:
+        fail("Run this command as your own user, without sudo.")
+    machine = "--machine" in arguments
+    command, *rest = [a for a in arguments if a != "--machine"] or ["list"]
+    changes = {"use": 2, "restore": 1, "all": 0, "on": 0, "off": 0, "sync": 0, "base": 1}
+    if command == "list" and not rest:
+        show_list(machine)
+    elif command == "generate" and len(rest) == 1:
+        generate(rest[0], machine)
+    elif command == "search" and rest:
+        look_for(rest[0], " ".join(rest[1:]), machine)
+    elif changes.get(command) == len(rest):
+        change(command, rest)
+    else:
+        print("Usage: medleyos-icons [list|generate APP|search APP [WORDS]|use APP NUMBER|restore APP|"
+              "all|on|off]")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

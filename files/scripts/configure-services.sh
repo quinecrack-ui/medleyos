@@ -61,7 +61,7 @@ python3 -c "from gi.repository import GLib"
 
 # Programs the medleyos-* commands and WinBoat call.
 missing=0
-for program in btrfs busctl clamd clamdscan clamscan distrobox docker efibootmgr firewall-cmd flatpak freshclam gpasswd \
+for program in btrfs busctl clamd clamdscan clamscan distrobox docker efibootmgr firewall-cmd flatpak freshclam gpasswd kcmshell6 kreadconfig6 rsvg-convert \
     grub2-editenv kdialog krdpserver kwriteconfig6 nft notify-send openssl \
     pkexec pkill plasma-apply-colorscheme podman rpm rpm-ostree skopeo sshd \
     systemsettings tailscale update-desktop-database waydroid xdg-open xfreerdp; do
