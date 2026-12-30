@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "What MedleyOS has turned on, and its version",
+        "Description[es]": "Lo que MedleyOS tiene activado y su versión",
+        "Icon": "medleyos-summary",
+        "Name": "Summary",
+        "Name[es]": "Resumen"
+    },
+    "X-KDE-Keywords": "summary,overview,switches,features,options,MedleyOS",
+    "X-KDE-Keywords[es]": "resumen,interruptores,funciones,opciones,MedleyOS",
+    "X-KDE-System-Settings-Parent-Category": "medleyos",
+    "X-KDE-Weight": 5
+}

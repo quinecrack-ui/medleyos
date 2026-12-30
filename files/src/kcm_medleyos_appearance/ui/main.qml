@@ -16,6 +16,7 @@ KCM.SimpleKCM {
 
     readonly property string theme: status.values.theme ?? ""
     readonly property string desktop: status.values.desktop ?? ""
+    readonly property string menu: status.values.menu ?? ""
     readonly property bool busy: change.running || status.running
 
     component Paragraph: QQC2.Label {
@@ -32,6 +33,7 @@ KCM.SimpleKCM {
         onFinished: {
             darkButton.checked = Qt.binding(() => root.theme === "dark");
             lightButton.checked = Qt.binding(() => root.theme === "light");
+            menuSwitch.checked = Qt.binding(() => root.menu === "medleyos");
         }
     }
 
@@ -79,7 +81,7 @@ KCM.SimpleKCM {
         }
 
         Paragraph {
-            text: i18n("A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and moves the window buttons to the left.")
+            text: i18n("A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and the window buttons go to the left, with the shape of the tiles of the logo.")
         }
 
         Paragraph {
@@ -116,6 +118,27 @@ KCM.SimpleKCM {
             visible: root.desktop === "mosaic"
             opacity: 0.75
             text: i18n("You are using it. To move or change the bars, right-click one of them.")
+        }
+
+        Kirigami.Heading {
+            level: 3
+            Layout.topMargin: Kirigami.Units.largeSpacing
+            text: i18n("Application menu")
+        }
+
+        QQC2.Switch {
+            id: menuSwitch
+            text: i18n("Menu with an area for Linux, Windows and Android")
+            checked: root.menu === "medleyos"
+            enabled: !root.busy && root.menu !== "" && root.menu !== "other"
+            onClicked: change.run(["menu", checked ? "medleyos" : "plasma"])
+        }
+
+        Paragraph {
+            opacity: 0.75
+            text: root.menu === "other"
+                ? i18n("No bar has an application menu that can be changed here.")
+                : i18n("Turned off, the menu is the one of Plasma. The bars close for a moment when you change it.")
         }
     }
 }

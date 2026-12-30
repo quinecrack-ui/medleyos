@@ -64,17 +64,12 @@ The reasons for each choice, and what was learned from blendOS, are in [decision
 
 Between phases 3 and 4. The maintainer chose it from three sketches. The reasons are in [decisions.md](decisions.md), "Mosaic desktop".
 
-First part, implemented and not yet confirmed on a real computer:
+Implemented and not yet confirmed on a real computer:
 
-- Own icons, top bar, dock, wallpaper and window buttons on the left.
-- "Look and Bars" page in System Settings, to change to Mosaic and to go back.
-
-Still to do:
-
-- Application menu with three areas: Linux, Windows and Android.
-- A color mark in the dock for where each app comes from.
-- Window buttons with the shape of the tiles of the logo.
-- System Settings: a summary page with the switches of MedleyOS, the pages in groups, and remote access, which today is only in the assistant and in a command.
+- Own icons, top bar, dock, wallpaper and window buttons with the shape of the tiles of the logo.
+- Application menu with three areas, and a color mark in the dock: Linux, Windows and Android.
+- System Settings in four groups, with a summary page and a page for remote access.
+- "Look and Bars" page, to change to Mosaic, to go back and to choose the menu.
 
 After it: a general review of performance and memory use.
 

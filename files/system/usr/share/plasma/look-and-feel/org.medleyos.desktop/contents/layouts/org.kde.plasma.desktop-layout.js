@@ -38,10 +38,8 @@ dock.alignment = "center";
 dock.lengthMode = "fit";
 dock.height = 2 * Math.ceil(gridUnit * 3.4 / 2);
 
-// Application menu with the MedleyOS logo.
-var kickoff = dock.addWidget("org.kde.plasma.kickoff");
-kickoff.currentConfigGroup = ["General"];
-kickoff.writeConfig("icon", "medleyos-logo");
+// Application menu with an area for Linux, Windows and Android.
+dock.addWidget("org.medleyos.menu");
 
 // Icons-only task manager with pinned basics:
 // browser, files, Steam, Bottles, Discover, terminal and settings.

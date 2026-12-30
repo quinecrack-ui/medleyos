@@ -1,0 +1,103 @@
+# Spanish translation of the "Remote Access" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_remote\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "Address:"
+msgstr "Dirección:"
+
+msgid "After an update, MedleyOS asks whether the new version works. If nobody answers in 20 minutes, the computer restarts into the version it had."
+msgstr "Después de una actualización, MedleyOS pregunta si la versión nueva funciona. Si nadie contesta en 20 minutos, el equipo se reinicia con la versión que tenía."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Could not connect to Tailscale. Try again."
+msgstr "No se pudo conectar con Tailscale. Inténtalo otra vez."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Do not shut it down or restart into Windows from far away: only somebody in front of it could bring it back."
+msgstr "No lo apagues ni lo reinicies en Windows a distancia: solo podría volver a encenderlo alguien que esté delante."
+
+msgid "How to connect"
+msgstr "Cómo conectarse"
+
+msgid "If the picture freezes, run \"medleyos-remote repair\" through SSH and connect again."
+msgstr "Si la imagen se congela, ejecuta «medleyos-remote repair» por SSH y conéctate otra vez."
+
+msgid "It is on, but this computer is not connected to Tailscale."
+msgstr "Está activado, pero este equipo no está conectado a Tailscale."
+
+msgid "Let me use this computer from another one"
+msgstr "Permitir que use este equipo desde otro"
+
+msgid "No new version is being tried."
+msgstr "No se está probando ninguna versión nueva."
+
+msgid "On the other computer, install Tailscale and sign in with the same account. Then use a remote desktop (RDP) program with this address, and the name and password of your account in MedleyOS. The screen appears locked, and the same password unlocks it. Try it before you need it."
+msgstr "En el otro equipo, instala Tailscale e inicia sesión con la misma cuenta. Después, usa un programa de escritorio remoto (RDP) con esta dirección, y el nombre y la contraseña de tu cuenta de MedleyOS. La pantalla aparece bloqueada y se desbloquea con la misma contraseña. Pruébalo antes de necesitarlo."
+
+msgid "Remote access is already off."
+msgstr "El acceso remoto ya está desactivado."
+
+msgid "Remote access is off."
+msgstr "El acceso remoto está desactivado."
+
+msgid "Run it with sudo from your own account, not as root."
+msgstr "Ejecútalo con sudo desde tu propia cuenta, no como root."
+
+msgid "Run it with sudo."
+msgstr "Ejecútalo con sudo."
+
+msgid "SSH:"
+msgstr "SSH:"
+
+msgid "See and use the desktop of this computer from another one, over the internet. It works with Tailscale, a private network between your own devices: this computer does not answer on any other network, and nothing has to be opened in the router."
+msgstr "Mira y usa el escritorio de este equipo desde otro, por internet. Funciona con Tailscale, una red privada entre tus propios dispositivos: este equipo no responde en ninguna otra red y no hay que abrir nada en el router."
+
+msgid "Sign In"
+msgstr "Iniciar sesión"
+
+msgid "Sign in to Tailscale, or create an account, to continue. This page waits for you."
+msgstr "Para continuar, inicia sesión en Tailscale o crea una cuenta. Esta página te espera."
+
+msgid "Sign in to the desktop with this account first."
+msgstr "Primero inicia sesión en el escritorio con esta cuenta."
+
+msgid "The computer does not sleep. When it starts, it signs in by itself and locks the screen, because the remote desktop only works inside a session."
+msgstr "El equipo no se suspende. Al encenderse, inicia sesión solo y bloquea la pantalla, porque el escritorio remoto solo funciona dentro de una sesión."
+
+msgid "This can take a minute…"
+msgstr "Puede tardar un minuto…"
+
+msgid "Turn On"
+msgstr "Activar"
+
+msgid "Turn On Remote Access?"
+msgstr "¿Activar el acceso remoto?"
+
+msgid "Usage: medleyos-remote status [--machine]|on|off|repair|keep"
+msgstr "Uso: medleyos-remote status [--machine]|on|off|repair|keep"
+
+msgid "User:"
+msgstr "Usuario:"
+
+msgid "What changes while it is on"
+msgstr "Qué cambia mientras está activado"
+
+msgid "Whoever gets into your Tailscale account can try your password. Use a good password in MedleyOS, and turn on two-step verification in the account that you use for Tailscale."
+msgstr "Quien entre en tu cuenta de Tailscale puede probar tu contraseña. Usa una buena contraseña en MedleyOS y activa la verificación en dos pasos en la cuenta que uses para Tailscale."

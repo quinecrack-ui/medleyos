@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Application Launchers",
+        "Description": "Menu with the apps of Linux, Windows and Android in three areas",
+        "Description[es]": "Menú con las aplicaciones de Linux, Windows y Android en tres zonas",
+        "Icon": "medleyos-logo",
+        "Id": "org.medleyos.menu",
+        "License": "Apache-2.0",
+        "Name": "MedleyOS Menu",
+        "Name[es]": "Menú de MedleyOS",
+        "Website": "https://github.com/quinecrack-ui/medleyos"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

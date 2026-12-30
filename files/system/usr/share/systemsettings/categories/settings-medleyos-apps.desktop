@@ -1,0 +1,9 @@
+# A group of MedleyOS in System Settings, below the one called MedleyOS.
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=medleyos-apps
+X-KDE-System-Settings-Parent-Category=
+X-KDE-Weight=6
+Icon=medleyos-apps
+Name=Apps
+Name[es]=Aplicaciones

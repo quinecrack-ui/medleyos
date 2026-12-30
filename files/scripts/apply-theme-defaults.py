@@ -45,8 +45,10 @@ DEFAULTS = [
     ("kdeglobals", ["General"], "ColorScheme", COLOR_SCHEME_NAME),
     ("kdeglobals", ["Icons"], "Theme", "MedleyOS"),
     ("kcminputrc", ["Mouse"], "cursorTheme", "breeze_cursors"),
-    ("kwinrc", ["org.kde.kdecoration2"], "library", "org.kde.breeze"),
-    ("kwinrc", ["org.kde.kdecoration2"], "theme", "Breeze"),
+    ("kwinrc", ["org.kde.kdecoration2"], "library", "org.medleyos.decoration"),
+    ("kwinrc", ["org.kde.kdecoration2"], "theme", "MedleyOS"),
+    # Window buttons like the tiles of the logo (build-mosaic.sh). KWin uses
+    # Breeze if the image does not have them.
     # Close, minimize and maximize at the left. In KWin's letters, X, I and A.
     ("kwinrc", ["org.kde.kdecoration2"], "ButtonsOnLeft", "XIA"),
     ("kwinrc", ["org.kde.kdecoration2"], "ButtonsOnRight", ""),

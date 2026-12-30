@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Install Epic Games Launcher
+Name[es]=Instalar Epic Games Launcher
 Comment=Download the official Epic Games Launcher for Linux (required for Fortnite)
+Comment[es]=Descarga el Epic Games Launcher oficial para Linux (necesario para Fortnite)
 Exec=medleyos-install-epic-launcher
 Icon=applications-games
 Categories=Game;

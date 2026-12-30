@@ -68,7 +68,7 @@ Step {
     }
 
     Paragraph {
-        text: i18n("All of them are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection.")
+        text: i18n("All of them are optional, and off unless you turn them on. You can change them later in System Settings > Virus Protection.")
     }
 
     Kirigami.InlineMessage {

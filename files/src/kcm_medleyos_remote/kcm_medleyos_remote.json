@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Use this computer from another one",
+        "Description[es]": "Usa este equipo desde otro",
+        "Icon": "medleyos-remote",
+        "Name": "Remote Access",
+        "Name[es]": "Acceso remoto"
+    },
+    "X-KDE-Keywords": "remote,desktop,access,rdp,ssh,tailscale,distance",
+    "X-KDE-Keywords[es]": "remoto,escritorio,acceso,rdp,ssh,tailscale,distancia",
+    "X-KDE-System-Settings-Parent-Category": "medleyos-security",
+    "X-KDE-Weight": 20
+}

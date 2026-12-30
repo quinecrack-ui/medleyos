@@ -1,0 +1,35 @@
+--- a/applets/taskmanager/qml/Task.qml
++++ b/applets/taskmanager/qml/Task.qml
+@@ -579,6 +579,32 @@
+             source: task.model.decoration
+         }
+ 
++        // MedleyOS: a tile for the apps of Windows and Android. The same rule
++        // is in the application menu of MedleyOS (code/origin.js).
++        Rectangle {
++            readonly property string app: `${task.model.AppId ?? ""} ${String(task.model.LauncherUrlWithoutIcon ?? "").split(/[/:]/).pop()}`
++            readonly property bool android: /(^| )waydroid\./i.test(app)
++            readonly property bool windows: /(^| )medleyos-windows-|\.exe( |$)/i.test(app)
++            readonly property real size: Math.max(5, Math.round(Math.min(icon.width, icon.height) * 0.2))
++
++            z: 1
++            visible: android || windows
++            anchors {
++                horizontalCenter: icon.right
++                verticalCenter: icon.bottom
++                horizontalCenterOffset: -(icon.width - icon.paintedWidth) / 2 - size * 0.9
++                verticalCenterOffset: -(icon.height - icon.paintedHeight) / 2 - size * 0.9
++            }
++            width: size + 2 * border.width
++            height: width
++            radius: size * 0.25
++            rotation: 45
++            antialiasing: true
++            color: android ? "#e5a83b" : "#3b82c4"
++            border.width: 2
++            border.color: Kirigami.Theme.backgroundColor
++        }
++
+         states: [
+             // Using a state transition avoids a binding loop between label.visible and
+             // the text label margin, which derives from the icon width.

@@ -8,6 +8,6 @@
     },
     "X-KDE-Keywords": "virus,malware,ransomware,security,protection,antivirus,scan,isolate,copies,snapshots,backup,restore,MedleyOS",
     "X-KDE-Keywords[es]": "virus,malware,ransomware,seguridad,protección,antivirus,analizar,aislar,copias,instantáneas,respaldo,recuperar,MedleyOS",
-    "X-KDE-System-Settings-Parent-Category": "medleyos",
-    "X-KDE-Weight": 65
+    "X-KDE-System-Settings-Parent-Category": "medleyos-security",
+    "X-KDE-Weight": 10
 }

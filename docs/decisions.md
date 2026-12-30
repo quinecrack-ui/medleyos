@@ -131,6 +131,32 @@ The maintainer wanted a desktop as cared for as that of macOS, with a look of it
 - If an older version of MedleyOS starts, without the widget, its place in the bar is empty and the rest works.
 - Window buttons are on the left: close, minimize and maximize.
 
+### Application menu with three areas (2026-12-30)
+
+`files/src/plasmoid_medleyos_menu/` is a widget written in QML on top of the models of Plasma's own menus (`org.kde.plasma.private.kicker`): apps, favorites, search and session buttons are the same as in Kickoff, and only the window is new.
+
+- That module is private, so KDE can change it. It was tried with Plasma 6.6, and compared with the source of 6.8. If a new version breaks the menu, `medleyos-appearance menu plasma` or the switch in Look and Bars puts Kickoff in its place, and the Meta key opens whichever is there.
+- The area of each app comes from the name of its menu entry: `medleyos-windows-*` (written by `medleyos-open`) and `waydroid.*`. No list has to be kept. Steam games are in the Linux area, because Steam does not say in the entry which ones use Proton.
+- The models are created with the window and not with the panel, so they take no time at login.
+- `medleyos-appearance menu` changes the identifier in Plasma's file while Plasma is closed. Plasma's scripting can add a widget, but not in the place of another one.
+
+### Dock and window buttons: KDE's, with a patch (2026-12-30)
+
+The `mosaic` stage compiles two parts of KDE from the source of the version in the image, with small patches in `files/scripts/mosaic/`.
+
+- The dock is Plasma's task manager with one more element, the tile. A copy of the whole widget with another name was discarded: it would have to be updated by hand with each version of Plasma.
+- The window buttons are Breeze's decoration with another drawing of close, minimize and maximize. It is installed next to Breeze, as `org.medleyos.decoration`. An Aurorae theme (SVG) was considered: it needs no compiling, but it does not follow the color scheme by itself, so it takes two themes, and it does not have the shadows and borders of Breeze.
+- The symbols appear with the pointer on the button, and the buttons of windows that are not in use are gray. The color is not the only difference between them: their order never changes.
+- If a patch stops applying, the image is built without that part and GitHub Actions shows a warning: the dock has no marks, or KWin uses Breeze. The same happens when starting an older version of MedleyOS.
+- Both programs of KDE are free software (GPL), and the changes are in the repository.
+
+### Settings in four groups, with a summary (2026-12-30)
+
+The maintainer asked that what is characteristic of MedleyOS can be turned on from System Settings, and not only from the assistant. The pages are now in MedleyOS, Apps, Games and Security, and Summary has a switch for each optional feature.
+
+- Summary has no logic: each switch runs the same command as the page of that feature, with the same warnings when it is important. What needs several steps (WinBoat, remote access, Android) has a "Set Up…" button to its page until it is on.
+- It reads the state of everything when it opens and does nothing after that.
+
 ### Own icons (2026-12-30)
 
 `tools/generate_icons.py` draws the icons as SVG, so there are no third-party images. The themes are `MedleyOS`, which inherits from Breeze Dark, and `MedleyOS-Light`, which inherits from Breeze. What they do not have comes from Breeze. The first sketches used line icons and the maintainer rejected them: the apps, folders and settings are illustrated, with volume. Only the icons of the panel are flat, because they follow the text color of the scheme.
@@ -352,6 +378,8 @@ MedleyOS publishes an image almost every day, so a notice for each new image wou
 ## Remote access
 
 ### Remote access is one command, and off (2026-12-29)
+
+Since 2026-12-30 it also has a page in System Settings (`kcm_medleyos_remote`), which runs the same command with `pkexec` and shows the Tailscale link.
 
 `medleyos-remote` turns on what is needed to use the computer from another one: Tailscale, KRdp (Plasma's remote desktop), SSH, automatic login and no sleep. The packages are in the image with their services off.
 

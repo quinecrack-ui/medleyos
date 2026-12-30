@@ -28,6 +28,8 @@ class DesktopTest(unittest.TestCase):
         self.write("old panels")
         self.desktop = "other"
         self.icons = "breeze-dark"
+        self.menu = "org.kde.plasma.kickoff"
+        self.closing = "written when Plasma closes"
         self.commands = []
         for name, value in (("CONFIG", self.config), ("SAVED", self.saved), ("LAYOUT", LAYOUT),
                             ("run", self.run_command), ("plasma_script", self.plasma)):
@@ -45,12 +47,14 @@ class DesktopTest(unittest.TestCase):
     def run_command(self, command):
         self.commands.append(command)
         if command[:3] == ["systemctl", "--user", "stop"]:
-            self.write("written when Plasma closes")
+            self.write(self.closing)
         if command[0] == "kreadconfig6" and command[-1] == "Theme":
             return self.icons + "\n"
         return ""
 
     def plasma(self, script):
+        if script.endswith("print(foundMenu);"):
+            return self.menu
         if "new Panel" in script:
             self.assertLess(script.index("var before = panels()"), script.index("new Panel"))
             self.write("mosaic panels")
@@ -64,12 +68,12 @@ class DesktopTest(unittest.TestCase):
     def test_there_and_back(self):
         appearance.set_mosaic()
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "mosaic panels")
-        self.assertEqual(self.buttons(), ["XIA", ""])
+        self.assertEqual(self.buttons(), ["XIA", "", "org.medleyos.decoration", "MedleyOS"])
         self.assertIn(["systemctl", "--user", "restart", appearance.SHELL_SERVICE], self.commands)
         self.commands.clear()
         appearance.set_previous()
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
-        self.assertEqual(self.buttons(), ["MS", "HIAX"])
+        self.assertEqual(self.buttons(), ["MS", "HIAX", "org.kde.breeze", "Breeze"])
         self.assertIn(["systemctl", "--user", "start", appearance.SHELL_SERVICE], self.commands)
 
     def test_icons_chosen_by_the_user_are_kept(self):
@@ -91,6 +95,33 @@ class DesktopTest(unittest.TestCase):
             appearance.set_mosaic()
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
         self.assertFalse(self.saved.exists())
+
+    def test_menu_changes_in_its_place(self):
+        self.closing = ("[Applets][3]\nimmutability=1\nplugin=org.kde.plasma.kickoff\n\n"
+                        "[Applets][3][Configuration]\npopupWidth=640\nother=1\n\n"
+                        "[Applets][4]\nplugin=org.kde.plasma.kickoffother\n\n"
+                        "[Applets][4][Configuration]\npopupWidth=500\n")
+        appearance.set_menu("medleyos")
+        self.assertEqual(self.panels.read_text(encoding="utf-8"),
+                         self.closing.replace("kde.plasma.kickoff\n", "medleyos.menu\n")
+                         .replace("popupWidth=640\n", ""))
+        self.assertEqual([command[2] for command in self.commands], ["stop", "start"])
+
+    def test_menu_already_chosen(self):
+        appearance.set_menu("plasma")
+        self.assertEqual(self.commands, [])
+
+    def test_there_is_no_menu(self):
+        self.menu = ""
+        with self.assertRaises(SystemExit), mock.patch("builtins.print"):
+            appearance.set_menu("medleyos")
+        self.assertEqual(self.commands, [])
+
+    def test_the_menu_of_the_layout(self):
+        name = appearance.MENUS["medleyos"]
+        self.assertIn(f'addWidget("{name}")', LAYOUT.read_text(encoding="utf-8"))
+        metadata = ROOT / "files/src/plasmoid_medleyos_menu/package/metadata.json"
+        self.assertIn(f'"{name}"', metadata.read_text(encoding="utf-8"))
 
     def test_nothing_to_go_back_to(self):
         with self.assertRaises(SystemExit), mock.patch("builtins.print"):

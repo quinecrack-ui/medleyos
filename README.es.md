@@ -47,7 +47,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 - Un complemento de Plasma que reproduce fondos de Wallpaper Engine (ver [Wallpaper Engine](#wallpaper-engine)).
 - Firefox, Steam, Bottles, Flatseal y ProtonPlus como Flatpak, que se instalan solos en el primer arranque.
 - Soporte opcional para Easy Anti-Cheat Linux v2: una orden que activa los ajustes del kernel que exige (desactivados por defecto, porque quitan la hibernación y las herramientas de undervolt), una orden que comprueba si tu equipo cumple sus requisitos y un acceso directo para instalar el Epic Games Launcher oficial (ver [Juegos con antitrampas](#juegos-con-antitrampas)).
-- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: esquemas de colores propios, oscuro y claro, iconos propios (Breeze para lo que no cubren), cursor Breeze, una barra arriba, un dock abajo y un fondo de mosaico. Los iconos y el fondo se generan por código.
+- La identidad de MedleyOS (`/etc/os-release` y logo) y su tema global: esquemas de colores propios, oscuro y claro, iconos propios (Breeze para lo que no cubren), cursor Breeze, una barra arriba, un dock abajo, un menú de aplicaciones con una zona para Linux, otra para Windows y otra para Android, y un fondo de mosaico. Los iconos y el fondo se generan por código.
 
 ### Estructura del repositorio
 
@@ -62,6 +62,8 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/scripts/set-file-associations.py` | Script de compilación que hace que el lanzador abra esos archivos por defecto |
 | `files/src/kcm_medleyos_*/`, `files/src/common/` | Código de las páginas de MedleyOS de Preferencias del sistema (C++ y QML) y de lo que comparten, que se compilan en una etapa aparte (`recipes/common/stages.yml`, `files/scripts/build-kcms.sh`) |
 | `files/src/medleyos_welcome/` | Código del asistente de primer arranque (C++ y QML), que se compila en la misma etapa |
+| `files/src/plasmoid_medleyos_*/` | Elementos de los paneles: el menú de aplicaciones, el nombre de la aplicación en uso y el aviso de una versión más nueva |
+| `files/scripts/build-mosaic.sh`, `files/scripts/mosaic/` | Compilan en su propia etapa el dock con marcas de color y los botones de las ventanas, que son los de KDE con un parche |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Compilan en su propia etapa el complemento de Wallpaper Engine para Plasma, con los cambios de MedleyOS, y comprueban que se puede cargar |
 | `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Hacen que el tipo de fondo "Imagen" de Plasma muestre los fondos de Wallpaper Engine |
 | `files/scripts/configure-services.sh` | Script de compilación que deja Docker apagado, activa el aviso de actualizaciones y comprueba que están los programas que necesitan las órdenes |
@@ -83,7 +85,9 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 
 El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea la barra y el dock y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
 
-Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. En una cuenta que ya tenía MedleyOS, abre Preferencias del sistema > Apariencia y barra y pulsa «Usar el escritorio Mosaico». Guarda tus paneles, y la misma página los recupera. Los iconos y los botones de las ventanas a la izquierda sí llegan con la actualización, salvo que hubieras elegido otros.
+Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. En una cuenta que ya tenía MedleyOS, abre Preferencias del sistema > Apariencia y barra y pulsa «Usar el escritorio Mosaico». Guarda tus paneles, y la misma página los recupera. Los iconos y los botones de las ventanas sí llegan con la actualización, salvo que hubieras elegido otros.
+
+El menú de aplicaciones tiene una zona para las de Linux, otra para las de Windows y otra para las de Android. En cada una van primero tus favoritos: haz clic derecho en una aplicación para añadirla o quitarla. Para buscar, empieza a escribir. En el dock, una pieza azul marca las aplicaciones de Windows y una ámbar las de Android. Si prefieres el menú de Plasma, o si ya tenías MedleyOS antes de este menú, cámbialo con el interruptor de Preferencias del sistema > Apariencia y barra, o con `medleyos-appearance menu plasma` y `medleyos-appearance menu medleyos`. Los botones de las ventanas son la decoración llamada MedleyOS en Preferencias del sistema > Colores y temas > Decoración de ventanas, donde puedes elegir otras.
 
 Para aplicar el tema completo a una cuenta que viene de otro sistema Fedora Atomic, ejecuta esto con ese usuario, sin `sudo`. Sustituye los paneles y el fondo, y no los guarda:
 
@@ -355,19 +359,26 @@ En una terminal, usa `medleyos-antivirus` y `medleyos-protection`. Cada una se e
 
 ## MedleyOS en Preferencias del sistema
 
-Lo que añade MedleyOS tiene su propio grupo en Preferencias del sistema:
+Lo que añade MedleyOS está al principio de Preferencias del sistema, en cuatro grupos. Empieza por Resumen: tiene un interruptor para cada función opcional.
 
 | Página | Qué hace |
 | --- | --- |
-| Actualizaciones de MedleyOS | Busca actualizaciones del sistema, las instala y vuelve a versiones anteriores |
-| Aplicaciones instaladas | Muestra lo que has instalado abriendo un archivo, y lo desinstala |
+| **MedleyOS** | |
+| Resumen | Muestra la versión, cambia entre colores oscuros y claros, y activa y desactiva las funciones de las demás páginas |
+| Apariencia y barra | Colores, el escritorio Mosaico y su menú de aplicaciones |
 | Iconos de aplicaciones | Da a tus aplicaciones iconos con el estilo de MedleyOS (ver [Iconos de las aplicaciones](#iconos-de-las-aplicaciones)) |
+| Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
+| Actualizaciones de MedleyOS | Busca actualizaciones del sistema, las instala y vuelve a versiones anteriores |
+| **Aplicaciones** | |
+| Aplicaciones instaladas | Muestra lo que has instalado abriendo un archivo, y lo desinstala |
 | Programas de Windows | Abre Bottles, activa o desactiva Docker y descarga o quita WinBoat |
 | Aplicaciones de Android | Descarga Android, con o sin las aplicaciones de Google, y activa el traductor de aplicaciones ARM |
+| **Juegos** | |
 | Juegos | Muestra tus juegos de Steam que no funcionan en Linux y reinicia en Windows |
 | Antitrampas | Activa los ajustes del kernel de Easy Anti-Cheat |
+| **Seguridad** | |
 | Protección contra virus | Activa un antivirus, el aislamiento de los programas de Windows y copias automáticas de tus archivos (ver [Protección que puedes activar](#protección-que-puedes-activar)) |
-| Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
+| Acceso remoto | Permite usar este ordenador desde otro (ver [Usar el ordenador desde otro](#usar-el-ordenador-desde-otro)) |
 
 ### Iconos de las aplicaciones
 
@@ -506,9 +517,9 @@ systemctl reboot
 
 ## Usar el ordenador desde otro
 
-`medleyos-remote` permite usar este ordenador desde cualquier sitio, por ejemplo desde un portátil durante un viaje. En una instalación nueva está apagado. Prepáralo delante del ordenador, y pruébalo, antes de necesitarlo:
+Puedes usar este ordenador desde cualquier sitio, por ejemplo desde un portátil durante un viaje. En una instalación nueva está apagado. Prepáralo delante del ordenador, y pruébalo, antes de necesitarlo:
 
-1. Ejecuta `sudo medleyos-remote on`. La primera vez muestra un enlace: ábrelo e inicia sesión en [Tailscale](https://tailscale.com), o crea una cuenta, que es gratuita para uso personal. Al final muestra la dirección del ordenador.
+1. Activa el interruptor de Preferencias del sistema > Acceso remoto, o ejecuta `sudo medleyos-remote on`. La primera vez te da un enlace: ábrelo e inicia sesión en [Tailscale](https://tailscale.com), o crea una cuenta, que es gratuita para uso personal. Al final muestra la dirección del ordenador.
 2. En el otro ordenador, instala Tailscale e inicia sesión con la misma cuenta.
 3. Conéctate a esa dirección con un cliente de escritorio remoto (RDP), con el nombre y la contraseña de tu cuenta de MedleyOS. La pantalla aparece bloqueada y se desbloquea con la misma contraseña.
 
@@ -520,7 +531,7 @@ Si la imagen se congela, algo que puede pasarle a KRdp con algunos clientes, eje
 
 **Las versiones nuevas se prueban antes.** Después de una actualización, MedleyOS pregunta si todo funciona. Si nadie responde en 20 minutos, el ordenador se reinicia con la versión que tenía. También vuelve atrás si se apaga y se enciende antes de la respuesta. Se puede responder por SSH con `medleyos-remote keep`. Lo que no puede resolver solo es un ordenador que se cuelga al arrancar: hace falta alguien, o un enchufe inteligente, que corte la corriente y la devuelva, y el ajuste del firmware que enciende el equipo cuando vuelve la luz ("Restore on AC Power Loss" o parecido). Necesita una partición `/boot` en la que GRUB pueda escribir, como la ext4 que crea el instalador.
 
-`medleyos-remote status` muestra la dirección, y `sudo medleyos-remote off` lo deshace todo.
+`medleyos-remote status` muestra la dirección, y `sudo medleyos-remote off`, o el mismo interruptor, lo deshace todo.
 
 ## Juegos con antitrampas
 

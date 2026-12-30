@@ -1,0 +1,382 @@
+# Spanish translation of the "Summary" page of System Settings.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: kcm_medleyos_summary\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "%1 stopped without an explanation."
+msgstr "%1 se detuvo sin dar una explicación."
+
+msgid "All of them are optional. Select a name to see its page, with the rest of its options."
+msgstr "Todas son opcionales. Pulsa un nombre para ver su página, con el resto de sus opciones."
+
+msgid "An update is already being installed."
+msgstr "Ya se está instalando una actualización."
+
+msgid "An update is being installed."
+msgstr "Se está instalando una actualización."
+
+msgid "An update is installed. Restart the computer to use it."
+msgstr "Hay una actualización instalada. Reinicia el ordenador para usarla."
+
+msgid "Android already has files of another translator. Remove it first."
+msgstr "Android ya tiene archivos de otro traductor. Quítalo antes."
+
+msgid "Android already uses another translator. Remove it first."
+msgstr "Android ya usa otro traductor. Quítalo antes."
+
+msgid "Android is not set up. Run: sudo medleyos-android setup"
+msgstr "Android no está preparado. Ejecuta: sudo medleyos-android setup"
+
+msgid "Android was downloaded, but it could not be configured. Try again."
+msgstr "Android se ha descargado, pero no se pudo configurar. Inténtalo de nuevo."
+
+msgid "Android was downloaded, but its service did not start. Restart the computer."
+msgstr "Android se ha descargado, pero su servicio no ha arrancado. Reinicia el ordenador."
+
+msgid "Antivirus"
+msgstr "Antivirus"
+
+msgid "Apps for ARM Phones"
+msgstr "Aplicaciones para móviles ARM"
+
+msgid "Automatic Copies"
+msgstr "Copias automáticas"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "ClamAV is not working."
+msgstr "ClamAV no funciona."
+
+msgid "Close Bottles and the Windows programs that are open first."
+msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+msgid "Copies need the Btrfs file system in the home folder, and this computer uses another one."
+msgstr "Las copias necesitan el sistema de archivos Btrfs en la carpeta personal, y este ordenador usa otro."
+
+msgid "Could not add your user to the docker group. Docker is still off."
+msgstr "No se pudo añadir tu usuario al grupo docker. Docker sigue desactivado."
+
+msgid "Could not change how ClamAV works."
+msgstr "No se pudo cambiar cómo funciona ClamAV."
+
+msgid "Could not change the colors."
+msgstr "No se pudieron cambiar los colores."
+
+msgid "Could not change the schedule."
+msgstr "No se pudo cambiar el horario."
+
+msgid "Could not connect to Tailscale. Try again."
+msgstr "No se pudo conectar con Tailscale. Inténtalo otra vez."
+
+msgid "Could not copy the Windows programs. Check the free space of the disk."
+msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
+
+msgid "Could not delete the file. It may be on a disk where you cannot write."
+msgstr "No se pudo borrar el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Could not download Android. Check the internet connection and try again."
+msgstr "No se pudo descargar Android. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "Could not download WinBoat. Check the internet connection and try again."
+msgstr "No se pudo descargar WinBoat. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "Could not download the translator. Check the internet connection and try again."
+msgstr "No se pudo descargar el traductor. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "Could not download the virus signatures. Check the internet connection and try again."
+msgstr "No se pudo descargar la lista de virus. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "Could not make a copy of the home folder."
+msgstr "No se pudo hacer una copia de la carpeta personal."
+
+msgid "Could not move the file. It may be on a disk where you cannot write."
+msgstr "No se pudo mover el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Could not prepare the folder \"Windows\" of your home folder."
+msgstr "No se pudo preparar la carpeta \"Windows\" de tu carpeta personal."
+
+msgid "Could not run %1."
+msgstr "No se pudo ejecutar %1."
+
+msgid "Could not stop Android. Nothing was changed."
+msgstr "No se pudo detener Android. No se ha cambiado nada."
+
+msgid "Could not talk to the Plasma desktop."
+msgstr "No se pudo hablar con el escritorio Plasma."
+
+msgid "Could not turn off Docker."
+msgstr "No se pudo desactivar Docker."
+
+msgid "Could not turn off the automatic copies."
+msgstr "No se pudieron desactivar las copias automáticas."
+
+msgid "Could not turn on Docker."
+msgstr "No se pudo activar Docker."
+
+msgid "Could not turn on the automatic copies."
+msgstr "No se pudieron activar las copias automáticas."
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Easy Anti-Cheat"
+msgstr "Easy Anti-Cheat"
+
+msgid "Features of MedleyOS"
+msgstr "Funciones de MedleyOS"
+
+msgid "For games such as Fortnite. It needs a restart"
+msgstr "Para juegos como Fortnite. Necesita reiniciar"
+
+msgid "For the Windows programs that Wine cannot run"
+msgstr "Para los programas de Windows que Wine no puede abrir"
+
+msgid "If you are using this computer from another one now, the connection is lost."
+msgstr "Si ahora estás usando este equipo desde otro, se pierde la conexión."
+
+msgid "Isolate Windows Programs"
+msgstr "Aislar los programas de Windows"
+
+msgid "It is experimental: some of these apps do not work or are slow. If Android stops starting, turn it off. The Android apps that are open are closed."
+msgstr "Es experimental: algunas de estas aplicaciones no funcionan o van lentas. Si Android deja de arrancar, desactívalo. Las aplicaciones de Android que estén abiertas se cierran."
+
+msgid "It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games."
+msgstr "Activa el bloqueo del kernel y otros ajustes del kernel, que desactivan la hibernación y bloquean el undervolting y algunas herramientas de control de ventiladores. Déjalo desactivado si no juegas a estos juegos."
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Look for Updates…"
+msgstr "Buscar actualizaciones…"
+
+msgid "No new version is being tried."
+msgstr "No se está probando ninguna versión nueva."
+
+msgid "No previous version is kept on this computer."
+msgstr "No hay ninguna versión anterior guardada en este ordenador."
+
+msgid "Not installed in Steam, so it does nothing now"
+msgstr "No está instalado en Steam, así que ahora no hace nada"
+
+msgid "Of your home folder, to recover files"
+msgstr "De tu carpeta personal, para recuperar archivos"
+
+msgid "Open its page"
+msgstr "Abrir su página"
+
+msgid "Opens the Android apps made only for phones"
+msgstr "Abre las aplicaciones de Android hechas solo para móviles"
+
+msgid "Remote Access"
+msgstr "Acceso remoto"
+
+msgid "Remote access is already off."
+msgstr "El acceso remoto ya está desactivado."
+
+msgid "Remote access is off."
+msgstr "El acceso remoto está desactivado."
+
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
+msgid "Restart the computer to finish the change."
+msgstr "Reinicia el ordenador para completar el cambio."
+
+msgid "Restart the computer to use the version you chose."
+msgstr "Reinicia el ordenador para usar la versión que has elegido."
+
+msgid "Run it as your own user, without sudo."
+msgstr "Ejecútalo con tu propio usuario, sin sudo."
+
+msgid "Run it with sudo from your own account, not as root."
+msgstr "Ejecútalo con sudo desde tu propia cuenta, no como root."
+
+msgid "Run it with sudo."
+msgstr "Ejecútalo con sudo."
+
+msgid "Run this command as your own user, with sudo."
+msgstr "Ejecuta esta orden con tu usuario, con sudo."
+
+msgid "Run this command as your own user, without sudo."
+msgstr "Ejecuta esta orden con tu usuario, sin sudo."
+
+msgid "Scans with a right click, or at a fixed time"
+msgstr "Analiza con el clic derecho o a una hora fija"
+
+msgid "Set Up…"
+msgstr "Configurar…"
+
+msgid "Set up %1"
+msgstr "Configurar %1"
+
+msgid "Set up Android first"
+msgstr "Primero hay que configurar Android"
+
+msgid "Shows on the desktop the wallpaper that you choose in it"
+msgstr "Pone en el escritorio el fondo que elijas en él"
+
+msgid "Sign in to the desktop with this account first."
+msgstr "Primero inicia sesión en el escritorio con esta cuenta."
+
+msgid "Some copies could not be deleted."
+msgstr "No se pudieron borrar algunas copias."
+
+msgid "That copy no longer exists."
+msgstr "Esa copia ya no existe."
+
+msgid "That file is not in the list."
+msgstr "Ese archivo no está en la lista."
+
+msgid "That file no longer exists."
+msgstr "Ese archivo ya no existe."
+
+msgid "That program is no longer installed."
+msgstr "Ese programa ya no está instalado."
+
+msgid "That version was not installed on this computer."
+msgstr "Esa versión no ha estado instalada en este ordenador."
+
+msgid "The WinBoat download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga de WinBoat está dañada o no es la esperada. No se ha instalado nada."
+
+msgid "The apps that need it stop working until you turn it on again. The Android apps that are open are closed."
+msgstr "Las aplicaciones que lo necesitan dejan de funcionar hasta que lo actives otra vez. Las aplicaciones de Android que estén abiertas se cierran."
+
+msgid "The colors changed, but the icons did not."
+msgstr "Se han cambiado los colores, pero no los iconos."
+
+msgid "The copies that exist now are deleted, for all the users of this computer. Your current files do not change."
+msgstr "Se borran las copias que hay ahora, de todos los usuarios de este ordenador. Tus archivos actuales no cambian."
+
+msgid "The current desktop could not be saved, so nothing was changed."
+msgstr "No se pudo guardar el escritorio actual, así que no se ha cambiado nada."
+
+msgid "The desktop changed, but the icons did not."
+msgstr "El escritorio ha cambiado, pero los iconos no."
+
+msgid "The desktop could not be changed."
+msgstr "No se pudo cambiar el escritorio."
+
+msgid "The disk is almost full, so no new copy was made."
+msgstr "El disco está casi lleno, así que no se hizo una copia nueva."
+
+msgid "The download is damaged or is not the expected one. Nothing was installed."
+msgstr "La descarga está dañada o no es la esperada. No se ha instalado nada."
+
+msgid "The file has changed or is no longer there. Scan it again."
+msgstr "El archivo ha cambiado o ya no está. Analízalo otra vez."
+
+msgid "The files of the desktop are missing."
+msgstr "Faltan los archivos del escritorio."
+
+msgid "The home folder of this computer does not use Btrfs"
+msgstr "La carpeta personal de este equipo no usa Btrfs"
+
+msgid "The time has to be like 09:30."
+msgstr "La hora tiene que ser como 09:30."
+
+msgid "The translator is already on."
+msgstr "El traductor ya está activado."
+
+msgid "The translator only works with Android 13, and Waydroid has another version."
+msgstr "El traductor solo funciona con Android 13, y Waydroid tiene otra versión."
+
+msgid "The update could not be installed. The system has not changed."
+msgstr "No se pudo instalar la actualización. El sistema no ha cambiado."
+
+msgid "The version could not be changed."
+msgstr "No se pudo cambiar la versión."
+
+msgid "The version could not be downloaded. Check the internet connection; it may also be no longer published. The system has not changed."
+msgstr "No se pudo descargar la versión. Comprueba la conexión a internet; también puede que ya no esté publicada. El sistema no ha cambiado."
+
+msgid "There is no panel with the application menu."
+msgstr "No hay ningún panel con el menú de aplicaciones."
+
+msgid "There is no previous desktop to go back to."
+msgstr "No hay ningún escritorio anterior al que volver."
+
+msgid "There is not enough free space to download WinBoat."
+msgstr "No hay espacio libre suficiente para descargar WinBoat."
+
+msgid "There is not enough free space: Android needs 5 GB."
+msgstr "No hay espacio libre suficiente: Android necesita 5 GB."
+
+msgid "They cannot change your documents"
+msgstr "No pueden cambiar tus documentos"
+
+msgid "This can take a minute…"
+msgstr "Puede tardar un minuto…"
+
+msgid "This command only works in an installed MedleyOS system."
+msgstr "Esta orden solo funciona en un sistema MedleyOS instalado."
+
+msgid "This computer needs a change first"
+msgstr "Este equipo necesita antes un cambio"
+
+msgid "This system was not installed from an image registry, so it cannot be updated here."
+msgstr "Este sistema no se instaló desde un registro de imágenes, así que no se puede actualizar aquí."
+
+msgid "This turns off Docker, which it needs. Its Windows and your files are kept."
+msgstr "Se desactiva Docker, que WinBoat necesita. Su Windows y tus archivos se conservan."
+
+msgid "Those values are not valid."
+msgstr "Esos valores no son válidos."
+
+msgid "Turn Off"
+msgstr "Desactivar"
+
+msgid "Turn Off Automatic Copies?"
+msgstr "¿Desactivar las copias automáticas?"
+
+msgid "Turn Off Remote Access?"
+msgstr "¿Desactivar el acceso remoto?"
+
+msgid "Turn Off WinBoat?"
+msgstr "¿Desactivar WinBoat?"
+
+msgid "Turn Off the ARM Translator?"
+msgstr "¿Desactivar el traductor ARM?"
+
+msgid "Turn On"
+msgstr "Activar"
+
+msgid "Turn On Easy Anti-Cheat?"
+msgstr "¿Activar Easy Anti-Cheat?"
+
+msgid "Turn On the ARM Translator?"
+msgstr "¿Activar el traductor ARM?"
+
+msgid "Turn on the antivirus first, in System Settings > Virus Protection."
+msgstr "Activa antes el antivirus, en Preferencias del sistema > Protección contra virus."
+
+msgid "Updates are installed only when you ask."
+msgstr "Las actualizaciones se instalan solo cuando tú lo pides."
+
+msgid "Usage: medleyos-remote status [--machine]|on|off|repair|keep"
+msgstr "Uso: medleyos-remote status [--machine]|on|off|repair|keep"
+
+msgid "Use this computer from another one"
+msgstr "Usa este equipo desde otro"
+
+msgid "Wallpaper Engine"
+msgstr "Wallpaper Engine"
+
+msgid "Waydroid could not set up Android. The internet connection may not be the problem."
+msgstr "Waydroid no ha podido preparar Android. Puede que el problema no sea la conexión a internet."
+
+msgid "Waydroid is not installed."
+msgstr "Waydroid no está instalado."
+
+msgid "Waydroid's overlays are off (mount_overlays), and the translator needs them."
+msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traductor las necesita."
+
+msgid "WinBoat"
+msgstr "WinBoat"

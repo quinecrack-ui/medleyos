@@ -22,8 +22,8 @@ Image=MedleyOSMosaic
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.medleyos.decoration
+theme=MedleyOS
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 

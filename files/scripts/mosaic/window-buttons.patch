@@ -1,0 +1,71 @@
+--- a/kdecoration/breezebutton.cpp
++++ b/kdecoration/breezebutton.cpp
+@@ -153,6 +153,57 @@
+     painter->scale(width / 20, width / 20);
+     painter->translate(1, 1);
+ 
++    // MedleyOS: close, minimize and maximize are tiles, like those of the logo.
++    // The symbol appears with the pointer on the button.
++    if (type() == DecorationButtonType::Close || type() == DecorationButtonType::Minimize || type() == DecorationButtonType::Maximize) {
++        auto d = qobject_cast<Decoration *>(decoration());
++        if (!d) {
++            return;
++        }
++        const QColor bar = d->titleBarColor();
++        QColor tile = KColorUtils::mix(bar, d->fontColor(), 0.9);
++        if (type() == DecorationButtonType::Minimize) {
++            tile = QColor(0x1f, 0xa8, 0x9a);
++        } else if (type() == DecorationButtonType::Maximize) {
++            tile = QColor(0xe5, 0xa8, 0x3b);
++        }
++        if (!d->window()->isActive() && !isHovered()) {
++            tile = KColorUtils::mix(bar, d->fontColor(), 0.3);
++        }
++        if (isPressed()) {
++            tile = KColorUtils::mix(tile, bar, 0.35);
++        }
++
++        painter->translate(9, 9);
++        painter->save();
++        painter->rotate(45);
++        painter->setPen(Qt::NoPen);
++        painter->setBrush(tile);
++        painter->drawRoundedRect(QRectF(-6, -6, 12, 12), 2.6, 2.6);
++        painter->restore();
++
++        if (isHovered() || isPressed()) {
++            QPen pen(qGray(tile.rgb()) > 110 ? QColor(0x15, 0x19, 0x1e) : QColor(Qt::white));
++            pen.setCapStyle(Qt::RoundCap);
++            pen.setJoinStyle(Qt::RoundJoin);
++            pen.setWidthF(1.5);
++            painter->setPen(pen);
++            painter->setBrush(Qt::NoBrush);
++            if (type() == DecorationButtonType::Close) {
++                painter->drawLine(QPointF(-2.4, -2.4), QPointF(2.4, 2.4));
++                painter->drawLine(QPointF(-2.4, 2.4), QPointF(2.4, -2.4));
++            } else if (type() == DecorationButtonType::Minimize) {
++                painter->drawLine(QPointF(-3, 0), QPointF(3, 0));
++            } else if (isChecked()) {
++                painter->drawRect(QRectF(-2, -2, 4, 4));
++            } else {
++                painter->drawLine(QPointF(-3, 0), QPointF(3, 0));
++                painter->drawLine(QPointF(0, -3), QPointF(0, 3));
++            }
++        }
++        return;
++    }
++
+     // render background
+     const QColor backgroundColor(this->backgroundColor());
+     if (backgroundColor.isValid()) {
+--- a/kdecoration/CMakeLists.txt
++++ b/kdecoration/CMakeLists.txt
+@@ -20,7 +20,7 @@
+     ${breezedecoration_config_PART_FORMS_HEADERS})
+ 
+ set_target_properties(breezedecoration PROPERTIES
+-    OUTPUT_NAME org.kde.breeze
++    OUTPUT_NAME org.medleyos.decoration
+ )
+ 
+ target_link_libraries(breezedecoration
