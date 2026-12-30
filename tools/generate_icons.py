@@ -283,6 +283,8 @@ NAMES = {
         "folder-note": "folder-music",
         "folder-clip": "folder-videos",
         "folder-pad": "folder-games",
+        "screen": "user-desktop",
+        "net": "folder-network network-workgroup folder-remote",
         "trash": "user-trash",
         "trash-full": "user-trash-full",
     },
@@ -350,16 +352,22 @@ def main():
         folder = ICONS / theme
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
-        index = INDEX.format(name=theme.replace("-", " "), parent=parent, directories=",".join(FOLDERS))
-        for name, context in FOLDERS.items():
+        folders = FOLDERS if theme == "MedleyOS" else FOLDERS | {"logo": "Applications"}
+        index = INDEX.format(name=theme.replace("-", " "), parent=parent, directories=",".join(folders))
+        for name, context in folders.items():
             index += f"\n[{name}]\nContext={context}\nSize=48\nMinSize=8\nMaxSize=512\nType=Scalable\n"
         (folder / "index.theme").write_text(index, encoding="utf-8")
 
     theme = ICONS / "MedleyOS"
     for name in FOLDERS:
         (theme / name).mkdir()
-        # The light theme is the same: only what it takes from Breeze changes.
+        # The light theme is the same, except for the logo and what it takes from Breeze.
         (ICONS / "MedleyOS-Light" / name).symlink_to(f"../MedleyOS/{name}")
+    # The white tile of the logo is not visible on the light panel.
+    logo = (ICONS / "hicolor/scalable/apps/medleyos-logo.svg").read_text(encoding="utf-8")
+    (ICONS / "MedleyOS-Light/logo").mkdir()
+    (ICONS / "MedleyOS-Light/logo/medleyos-logo.svg").write_text(logo.replace("#e6e8eb", "#46535f"),
+                                                                 encoding="utf-8")
     for folder, drawings in NAMES.items():
         for drawing, names in drawings.items():
             first, *others = names.split()

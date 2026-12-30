@@ -4,7 +4,7 @@ Comment=Icons of MedleyOS
 Inherits=breeze,hicolor
 Example=folder
 FollowsColorScheme=true
-Directories=apps,places,mimetypes,devices,preferences,status
+Directories=apps,places,mimetypes,devices,preferences,status,logo
 
 [apps]
 Context=Applications
@@ -43,6 +43,13 @@ Type=Scalable
 
 [status]
 Context=Status
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+
+[logo]
+Context=Applications
 Size=48
 MinSize=8
 MaxSize=512
