@@ -305,18 +305,38 @@ def pick_registry(now, news, programs):
     return best if best and (score(best) or len(news) == 1) else None
 
 
+# --- What the programs can reach ---
+
+def permissions(folder=None, file=None):
+    """Options of `flatpak run` with the folders that a program can use.
+
+    folder: the one of the file that was opened, for the other files that an
+    installer needs. The home folder, or one that contains it, is never given:
+    then the program gets only the file.
+    """
+    shared = list(FOLDERS)
+    if folder:
+        wide = Path.home().resolve().is_relative_to(Path(folder).resolve())
+        place = file if wide else folder
+        if place:
+            shared.append(_flatpak_path(place))
+    return [f"--filesystem={name}" for name in shared]
+
+
+def _flatpak_path(path):
+    # A colon starts the mode, such as ":ro".
+    return str(path).replace("\\", "\\\\").replace(":", "\\:")
+
+
 # --- Running ---
 
-def start(target, arguments="", folder=None, on_start=None):
+def start(target, arguments="", folder=None, on_start=None, file=None):
     """Runs a program in the bottle and waits until it is closed.
 
-    target: a Windows path, or a file of this computer, whose folder the
-    program will be able to use. Returns the output.
+    target: a Windows path, or a file of this computer. folder and file: see
+    permissions(). Returns the output.
     """
-    command = ["flatpak", "run", "--command=sh"]
-    command += [f"--filesystem={name}" for name in FOLDERS]
-    if folder:
-        command.append(f"--filesystem={folder}")
+    command = ["flatpak", "run", "--command=sh", *permissions(folder, file)]
     command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b", BOTTLE,
                 "-e", str(target)]
     if arguments:
@@ -356,10 +376,11 @@ def open_file(path, checksum):
         # Run by the installer of Windows. Drive Z: is the root folder.
         target = MSIEXEC
         arguments = '/i "Z:' + str(path).replace("/", "\\") + '"'
-    execute(target, arguments, path.parent, path.name, checksum, open_after=kind == "msi")
+    execute(target, arguments, path.parent, path.name, checksum, open_after=kind == "msi",
+            file=path)
 
 
-def execute(target, arguments, folder, name, checksum=None, open_after=False):
+def execute(target, arguments, folder, name, checksum=None, open_after=False, file=None):
     """Runs something, adds to the menu what it installs and explains failures."""
     before, registry = shortcuts(), installed_programs()
     installed = []
@@ -373,7 +394,7 @@ def execute(target, arguments, folder, name, checksum=None, open_after=False):
                                    _("It is in the application menu."))
 
     started = time.monotonic()
-    output = start(target, arguments, folder, look)
+    output = start(target, arguments, folder, look, file)
     elapsed = time.monotonic() - started
     look()
     if installed:

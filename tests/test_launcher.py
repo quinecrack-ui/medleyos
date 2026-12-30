@@ -434,6 +434,30 @@ class WindowsTest(HomeTest):
                 windows.execute(path, "", self.home, "a.exe")
             self.assertEqual(bool(failure.exception.button), ready)
 
+    def test_folders_that_a_program_can_use(self):
+        usual = [f"--filesystem={name}" for name in windows.FOLDERS]
+        downloads, file = self.home / "Downloads", self.home / "a.exe"
+        self.assertEqual(windows.permissions(), usual)
+        self.assertEqual(windows.permissions(downloads, downloads / "a.exe"),
+                         [*usual, f"--filesystem={downloads}"])
+        # Never the home folder, nor one that contains it, also through a link.
+        link = self.home / "link"
+        link.symlink_to(self.home)
+        for folder in (self.home, self.home.parent, Path("/"), link):
+            self.assertEqual(windows.permissions(folder, file), [*usual, f"--filesystem={file}"])
+            self.assertEqual(windows.permissions(folder), usual)
+        self.assertEqual(windows.permissions(Path("/mnt/a:ro"))[-1], "--filesystem=/mnt/a\\:ro")
+
+    def test_opened_file_reaches_flatpak(self):
+        self.install()
+        runs = []
+        self.patch(windows, "ensure_bottle", lambda: None)
+        self.patch(desktop, "run", lambda command, *a, **k: runs.append(command) or (0, ""))
+        path = self.file("a.exe", pe())
+        windows.open_file(path, "x")
+        self.assertIn(f"--filesystem={path}", runs[0])
+        self.assertNotIn(f"--filesystem={self.home}", runs[0])
+
     def test_path_for_winboat(self):
         self.assertEqual(windows.shared_path(self.home / "Downloads/a b.exe"),
                          r"\\host.lan\Data\Downloads\a b.exe")
