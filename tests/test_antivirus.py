@@ -252,6 +252,16 @@ sys.exit(bad)
         self.scan(self.file("a.exe", BAD))
         self.assertEqual(len(self.found()), 1)
 
+    def test_clamd_that_ends_in_the_middle_is_not_a_finished_scan(self):
+        self.false_clamscan()
+        program = self.home.parent / "bin/clamscan"
+        program.rename(program.with_name("clamdscan"))
+        ready = [True, False]
+        self.patch(antivirus, "clamd_is_ready", lambda: ready.pop(0))
+        antivirus.change_state(engine="clamd")
+        self.fails(self.scan, self.file("a"))
+        self.assertEqual(self.notices, [])
+
     @unittest.skipIf(not (shutil.which("clamd") and shutil.which("clamdscan")), "not installed: clamd")
     def test_real_clamd(self):
         for file in antivirus.SIGNATURES.iterdir():

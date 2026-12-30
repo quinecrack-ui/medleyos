@@ -335,7 +335,8 @@ def run_clamav(files, on_progress):
         names.flush()
         command = ["--stdout", "--no-summary", f"--file-list={names.name}"]
         # While clamd is not ready, for example after login, clamscan does it.
-        if read_state()["engine"] == "clamd" and clamd_is_ready():
+        with_clamd = read_state()["engine"] == "clamd" and clamd_is_ready()
+        if with_clamd:
             command = ["clamdscan", f"--config-file={CLAMD_CONFIG}", *command]
         else:
             command = ["clamscan", f"--database={SIGNATURES}", *command,
@@ -365,7 +366,8 @@ def run_clamav(files, on_progress):
                 process.terminate()
                 raise
     # 0: nothing, 1: viruses, 2: errors, which can be files that it cannot read.
-    if process.returncode not in (0, 1, 2) or not done:
+    # If clamd ends in the middle, the rest of the files were not scanned.
+    if process.returncode not in (0, 1, 2) or not done or (with_clamd and not clamd_is_ready()):
         print("\n".join(output), file=sys.stderr)
         fail("ClamAV is not working.")
     return found, skipped
