@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The same switch as the Virus Protection page of System Settings
-// (kcm_medleyos_protection). Off unless the user turns it on.
+// The two switches of the Virus Protection page of System Settings
+// (kcm_medleyos_protection). Off unless the user turns them on.
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -14,6 +14,7 @@ Step {
 
     readonly property bool loaded: status.values.copies !== undefined
     readonly property bool copiesOn: status.values.copies === "yes"
+    readonly property bool antivirusOn: antivirusStatus.values.enabled === "yes"
     readonly property bool busy: status.running || copies.running
 
     Command {
@@ -34,22 +35,65 @@ Step {
         onFinished: status.run(["status", "--machine"])
     }
 
+    Command {
+        id: antivirusStatus
+        program: "medleyos-antivirus"
+        Component.onCompleted: run(["status", "--machine"])
+        onFinished: antivirusSwitch.checked = Qt.binding(() => root.antivirusOn)
+    }
+
+    Command {
+        id: antivirus
+        program: "medleyos-antivirus"
+        onFinished: antivirusStatus.run(["status", "--machine"])
+    }
+
     iconName: "security-high"
     heading: i18n("Protection against viruses")
 
     Paragraph {
-        text: i18n("Viruses made for Windows can also damage your files in MedleyOS. With a copy of each day, you can get them back. Copies do not stop viruses, so open only programs that you trust.")
+        text: i18n("Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, and with the copies you can recover your files. Neither stops every virus, so open only programs that you trust.")
     }
 
     Paragraph {
-        text: i18n("This is optional, and off unless you turn it on. You can change it later in System Settings > MedleyOS > Virus Protection.")
+        text: i18n("Both are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection.")
     }
 
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         type: Kirigami.MessageType.Error
         visible: text !== ""
-        text: status.errorText || copies.errorText
+        text: antivirusStatus.errorText || antivirus.errorText || status.errorText || copies.errorText
+    }
+
+    Kirigami.Heading {
+        level: 3
+        text: i18n("Antivirus")
+    }
+
+    RowLayout {
+        spacing: Kirigami.Units.largeSpacing
+
+        QQC2.Switch {
+            id: antivirusSwitch
+            checked: root.antivirusOn
+            enabled: antivirusStatus.values.enabled !== undefined && !antivirus.running && !antivirusStatus.running
+            Accessible.name: antivirusLabel.text
+            onToggled: antivirus.run([checked ? "enable" : "disable"])
+        }
+
+        Paragraph {
+            id: antivirusLabel
+            text: antivirus.running && antivirus.values.step === "signatures" ? i18n("Downloading the list of viruses…") : i18n("Look for viruses with ClamAV")
+        }
+    }
+
+    Paragraph {
+        text: i18n("Right click on a file or folder and choose \"Scan for Viruses\". ClamAV is free and open source, and recognizes fewer viruses than paid antivirus programs. Nothing is deleted or moved unless you ask.")
+    }
+
+    Paragraph {
+        text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses more than 1 GB of memory.")
     }
 
     Kirigami.Heading {

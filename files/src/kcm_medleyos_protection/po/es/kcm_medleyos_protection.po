@@ -15,9 +15,6 @@ msgstr "%1 se detuvo sin dar una explicación."
 msgid "Could not run %1."
 msgstr "No se pudo ejecutar %1."
 
-msgid "Viruses made for Windows can also damage your files in MedleyOS. With a copy of each day, you can get them back. Copies do not stop viruses, so open only programs that you trust."
-msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. Con una copia de cada día puedes recuperarlos. Las copias no detienen los virus, así que abre solo programas de confianza."
-
 msgid "Automatic copies"
 msgstr "Copias automáticas"
 
@@ -137,3 +134,141 @@ msgstr "¿Borrar esta copia?"
 
 msgid "It is deleted for all the users of this computer, and cannot be recovered. Your current files do not change."
 msgstr "Se borra para todos los usuarios de este ordenador y no se puede recuperar. Tus archivos actuales no cambian."
+
+msgid "Antivirus"
+msgstr "Antivirus"
+
+msgid "Downloading the list of viruses…"
+msgstr "Descargando la lista de virus…"
+
+msgid "Look for viruses with ClamAV"
+msgstr "Buscar virus con ClamAV"
+
+msgid "Right click on a file or folder and choose \"Scan for Viruses\". ClamAV is free and open source, and recognizes fewer viruses than paid antivirus programs. Nothing is deleted or moved unless you ask."
+msgstr "Haz clic derecho en un archivo o carpeta y elige \"Analizar en busca de virus\". ClamAV es libre y de código abierto, y reconoce menos virus que los antivirus de pago. No se borra ni se mueve nada si no lo pides."
+
+msgid "Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, and with the copies you can recover your files. Neither stops every virus, so open only programs that you trust."
+msgstr "Los virus hechos para Windows también pueden dañar tus archivos en MedleyOS. El antivirus puede encontrar algunos, y con las copias puedes recuperar tus archivos. Ninguno de los dos detiene todos los virus, así que abre solo programas de confianza."
+
+msgid "The time has to be like 09:30."
+msgstr "La hora tiene que ser como 09:30."
+
+msgid "Could not download the virus signatures. Check the internet connection and try again."
+msgstr "No se pudo descargar la lista de virus. Comprueba la conexión a internet e inténtalo de nuevo."
+
+msgid "ClamAV is not working."
+msgstr "ClamAV no funciona."
+
+msgid "Turn on the antivirus first, in System Settings > Virus Protection."
+msgstr "Activa antes el antivirus, en Preferencias del sistema > Protección contra virus."
+
+msgid "That file no longer exists."
+msgstr "Ese archivo ya no existe."
+
+msgid "That file is not in the list."
+msgstr "Ese archivo no está en la lista."
+
+msgid "The file has changed or is no longer there. Scan it again."
+msgstr "El archivo ha cambiado o ya no está. Analízalo otra vez."
+
+msgid "Could not move the file. It may be on a disk where you cannot write."
+msgstr "No se pudo mover el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Could not delete the file. It may be on a disk where you cannot write."
+msgstr "No se pudo borrar el archivo. Puede que esté en un disco en el que no puedes escribir."
+
+msgid "Run it as your own user, without sudo."
+msgstr "Ejecútalo con tu propio usuario, sin sudo."
+
+msgid "%1: hour"
+msgstr "%1 hora"
+
+msgid "%1: minute"
+msgstr "%1 minuto"
+
+msgid "never"
+msgstr "nunca"
+
+msgid "It only runs during a scan, when it uses more than 1 GB of memory. It does not check files when you open them."
+msgstr "Solo funciona durante un análisis, y entonces usa más de 1 GB de memoria. No comprueba los archivos al abrirlos."
+
+msgid "Update the list of viruses:"
+msgstr "Actualizar la lista de virus:"
+
+msgid "Every 3 days"
+msgstr "Cada 3 días"
+
+msgid "Only when I ask"
+msgstr "Solo cuando lo pida"
+
+msgid "Updating…"
+msgstr "Actualizando…"
+
+msgid "Update Now"
+msgstr "Actualizar ahora"
+
+msgid "Scan my files:"
+msgstr "Analizar mis archivos:"
+
+msgid "Stop"
+msgstr "Detener"
+
+msgid "Scan Now"
+msgstr "Analizar ahora"
+
+msgid "List of viruses updated: %1. Last scan: %2."
+msgstr "Lista de virus actualizada: %1. Último análisis: %2."
+
+msgid "The daily scan looks at the files that changed, and once a week at all of them. It skips Steam, music, video, pictures and files larger than 400 MB. If the computer is off at that time, it is done later."
+msgstr "El análisis diario mira los archivos que han cambiado y, una vez a la semana, todos. No mira Steam, la música, los vídeos, las imágenes ni los archivos de más de 400 MB. Si el ordenador está apagado a esa hora, se hace después."
+
+msgid "ClamAV thinks that these files are viruses. It can be wrong. If you do not know a file, move it to quarantine, where it cannot be opened."
+msgstr "ClamAV cree que estos archivos son virus. Puede equivocarse. Si no conoces un archivo, muévelo a la cuarentena, donde no se puede abrir."
+
+msgid "%1, in quarantine"
+msgstr "%1, en cuarentena"
+
+msgid "Move to Quarantine"
+msgstr "Mover a la cuarentena"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Ignore"
+msgstr "Ignorar"
+
+msgid "Delete This File?"
+msgstr "¿Borrar este archivo?"
+
+msgid "%1\n\nIt cannot be recovered from the trash."
+msgstr "%1\n\nNo se puede recuperar de la papelera."
+
+msgid "Possible viruses found: %d"
+msgstr "Posibles virus encontrados: %d"
+
+msgid "Do not open them. Choose what to do with each file in System Settings."
+msgstr "No los abras. Elige qué hacer con cada archivo en Preferencias del sistema."
+
+msgid "See the Files"
+msgstr "Ver los archivos"
+
+msgid "No known viruses found"
+msgstr "No se han encontrado virus conocidos"
+
+msgid "Files scanned: %d."
+msgstr "Archivos analizados: %d."
+
+msgid "Files that could not be scanned, for example because they are too large: %d."
+msgstr "Archivos que no se han podido analizar, por ejemplo por ser demasiado grandes: %d."
+
+msgid "Looking for viruses in your files"
+msgstr "Buscando virus en tus archivos"
+
+msgid "Looking for viruses"
+msgstr "Buscando virus"
+
+msgid "Could not scan for viruses"
+msgstr "No se pudo buscar virus"
+
+msgid "Turn on the antivirus, or turn it off and on again, in System Settings > Virus Protection."
+msgstr "Activa el antivirus, o desactívalo y vuelve a activarlo, en Preferencias del sistema > Protección contra virus."

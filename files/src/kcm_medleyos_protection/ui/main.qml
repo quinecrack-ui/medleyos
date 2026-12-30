@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Virus Protection page in System Settings > MedleyOS: copies the home
+// Virus Protection page in System Settings > MedleyOS: the antivirus
+// (Antivirus.qml) and copies of the home
 // folder once a day, with medleyos-protection. The assistant has the same switch
 //  (medleyos_welcome/ui/ProtectionStep.qml).
 
@@ -67,7 +68,7 @@ KCM.SimpleKCM {
         spacing: Kirigami.Units.largeSpacing
 
         Paragraph {
-            text: i18n("Viruses made for Windows can also damage your files in MedleyOS. With a copy of each day, you can get them back. Copies do not stop viruses, so open only programs that you trust.")
+            text: i18n("Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, and with the copies you can recover your files. Neither stops every virus, so open only programs that you trust.")
         }
 
         Kirigami.InlineMessage {
@@ -75,6 +76,10 @@ KCM.SimpleKCM {
             type: Kirigami.MessageType.Error
             visible: text !== ""
             text: status.errorText || copies.errorText || show.errorText
+        }
+
+        Antivirus {
+            Layout.fillWidth: true
         }
 
         Kirigami.Heading {

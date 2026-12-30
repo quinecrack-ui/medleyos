@@ -12,3 +12,5 @@ disable sshd.service
 disable tailscaled.service
 # Copies of the home folders are off until the user asks (medleyos-protection).
 disable medleyos-protection-copy.timer
+# medleyos-antivirus downloads the signatures.
+disable clamav-freshclam.service
