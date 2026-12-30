@@ -318,14 +318,35 @@ msgstr "Ese programa ya no está instalado."
 msgid "Could not copy the Windows programs. Check the free space of the disk."
 msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio libre del disco."
 
-msgid "These programs are installed. Turn off the isolation of the ones that need your documents, such as 7-Zip, and that you trust."
-msgstr "Estos programas están instalados. Desactiva el aislamiento de los que necesiten tus documentos, como 7-Zip, y en los que confíes."
+msgid "Open List"
+msgstr "Abrir lista"
 
-msgid "MedleyOS makes a copy of the Windows folders for each of them, so that the isolated programs cannot change it. It protects them from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated."
-msgstr "MedleyOS hace para cada uno una copia de las carpetas de Windows, así que los programas aislados no pueden cambiarla. Los protege desde ese momento: si ya había un virus, también se copia. Los programas que abres sin instalarlos siempre están aislados."
+msgid "Choose which programs are isolated and which work normally, such as 7-Zip, which needs your documents."
+msgstr "Elige qué programas se aíslan y cuáles funcionan de forma normal, como 7-Zip, que necesita tus documentos."
 
-msgid "%1: isolated"
-msgstr "%1: aislado"
+msgid "The Windows programs that you install appear here, to choose which are isolated."
+msgstr "Los programas de Windows que instales aparecerán aquí, para elegir cuáles se aíslan."
 
-msgid "%1: works normally"
-msgstr "%1: funciona de forma normal"
+msgid "Windows Programs"
+msgstr "Programas de Windows"
+
+msgid "With the switch on, the program is isolated. Turn it off only for programs that you trust and that need your documents. They find your personal folders in drive H:."
+msgstr "Con el interruptor activado, el programa está aislado. Desactívalo solo en programas en los que confíes y que necesiten tus documentos. Encontrarán tus carpetas personales en la unidad H:."
+
+msgid "Isolated"
+msgstr "Aislado"
+
+msgid "Works normally"
+msgstr "Funciona de forma normal"
+
+msgid "%1, in the bottle \"%2\""
+msgstr "%1, en la botella «%2»"
+
+msgid "%1. Changes together with %2"
+msgstr "%1. Cambia a la vez que %2"
+
+msgid "The programs of a bottle that you made in Bottles work normally if you open them from the application menu. From the window of Bottles, they are always isolated."
+msgstr "Los programas de una botella que hayas creado en Bottles funcionan de forma normal si los abres desde el menú de aplicaciones. Desde la ventana de Bottles siempre están aislados."
+
+msgid "The first time that you turn one off, MedleyOS makes a copy of the Windows folders for it, so that the isolated programs cannot change it. It protects it from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated."
+msgstr "La primera vez que desactivas uno, MedleyOS le hace una copia de las carpetas de Windows para que los programas aislados no puedan cambiarlo. Lo protege desde ese momento: si ya había un virus, también se copia. Los programas que abres sin instalarlos siempre están aislados."

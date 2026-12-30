@@ -157,7 +157,7 @@ def places():
     """[(name, size, used)] of what the launcher prepared."""
     found = []
     if windows.PREFIX.is_dir():
-        apps = desktop.apps("windows")
+        apps = [app for app in desktop.apps("windows") if not app.get("external")]
         used = sum(int(size(windows.prefix(name)) or 0)
                    for name in {app.get("bottle") for app in apps} | {None})
         found.append(("windows", used, bool(apps)))
@@ -175,8 +175,13 @@ def size(folder):
 
 
 def show_list(machine):
+    # The bottles of the user are uninstalled from Bottles.
+    apps = [app for app in all_apps() if not app.get("external")]
+    for app in apps:
+        if app["kind"] == "windows":
+            app["name"] = windows.title(app)
     if machine:
-        for app in all_apps():
+        for app in apps:
             icon = app.get("icon") or (
                 str(desktop.ICONS / app["icons"][0]) if app.get("icons") else "")
             name = app["name"].replace("|", " ")
@@ -184,7 +189,7 @@ def show_list(machine):
         for name, bytes_, used in places():
             print(f"place={name}|{bytes_}|{'yes' if used else 'no'}")
         return
-    for app in all_apps():
+    for app in apps:
         print(f"{app['name']} ({app['kind']}): {app['id']}")
     for name, _bytes, used in places():
         if not used:

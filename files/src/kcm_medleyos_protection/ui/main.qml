@@ -19,7 +19,7 @@ KCM.SimpleKCM {
     readonly property bool isolated: status.values.isolated === "yes"
     readonly property bool copiesOn: status.values.copies === "yes"
     readonly property bool busy: status.running || isolate.running || copies.running
-    // {id, isolated, name} of each Windows program in the menu. Those installed
+    // {id, isolated, bottle, name} of each Windows program in the menu. Those installed
     // together have the same id.
     property list<var> programs: []
     // Names of the copies, newest first.
@@ -41,8 +41,8 @@ KCM.SimpleKCM {
             isolateSwitch.checked = Qt.binding(() => root.isolated);
             copiesSwitch.checked = Qt.binding(() => root.copiesOn);
             root.programs = status.all("program").map(line => {
-                const [id, isolated, ...name] = line.split("|");
-                return { id, isolated: isolated === "yes", name: name.join("|") };
+                const [id, isolated, bottle, ...name] = line.split("|");
+                return { id, isolated: isolated === "yes", bottle, name: name.join("|") };
             });
             root.found = status.all("copy");
             everyBox.currentIndex = everyBox.indexOfValue(Number(status.values.every));

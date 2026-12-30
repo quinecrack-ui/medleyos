@@ -10,7 +10,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.Dialog {
     id: dialog
 
-    // {id, isolated, name}. Programs installed together have the same id, and
+    // {id, isolated, bottle, name}. bottle: only if the user made it in Bottles.
+    // Programs installed together have the same id, and
     // change at the same time.
     property list<var> programs: []
     property bool busy: false
@@ -35,7 +36,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
-            text: i18n("With the switch on, the program is isolated. Turn it off only for programs that you trust and that need your documents.")
+            text: i18n("With the switch on, the program is isolated. Turn it off only for programs that you trust and that need your documents. They find your personal folders in drive H:.")
         }
 
         Kirigami.InlineMessage {
@@ -76,7 +77,8 @@ Kirigami.Dialog {
                         wrapMode: Text.WordWrap
                         text: {
                             const state = row.modelData.isolated ? i18n("Isolated") : i18n("Works normally");
-                            return row.others.length === 0 ? state : i18n("%1. Changes together with %2", state, row.others.join(", "));
+                            const place = row.modelData.bottle ? i18n("%1, in the bottle \"%2\"", state, row.modelData.bottle) : state;
+                            return row.others.length === 0 ? place : i18n("%1. Changes together with %2", place, row.others.join(", "));
                         }
                     }
                 }
@@ -93,6 +95,15 @@ Kirigami.Dialog {
         QQC2.Label {
             visible: dialog.working
             text: i18n("This can take a minute…")
+        }
+
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: dialog.programs.some(program => program.bottle)
+            opacity: 0.75
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: i18n("The programs of a bottle that you made in Bottles work normally if you open them from the application menu. From the window of Bottles, they are always isolated.")
         }
 
         QQC2.Label {

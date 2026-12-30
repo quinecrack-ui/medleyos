@@ -41,6 +41,7 @@ ISOLATED = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / 
     "medleyos/isolate-windows")  # exists if the user turned it on
 EXCHANGE = Path.home() / "Windows"
 DRIVE = "w:"
+HOME_DRIVE = "h:"  # the home folder, for the programs that are not isolated
 
 # Runs a command of Bottles and stays until every Windows program is closed.
 # Flatpak ends everything when the first process ends, and many programs start
@@ -77,8 +78,9 @@ def prefix(bottle=None):
     return PREFIX.parent / bottle if bottle else PREFIX
 
 
-def bottle_ready():
-    return (PREFIX / "bottle.yml").is_file() and (PREFIX / "system.reg").is_file()
+def bottle_ready(bottle=None):
+    folder = prefix(bottle)
+    return (folder / "bottle.yml").is_file() and (folder / "system.reg").is_file()
 
 
 def ensure_bottle():
@@ -121,6 +123,17 @@ def to_unix(path, bottle=None):
                 return None
         found = found / part
     return found
+
+
+def to_windows(path, bottle):
+    """Windows path of a file, which Bottles saves in either of the two forms."""
+    if re.match(r"[A-Za-z]:", path):
+        return path
+    drive = (prefix(bottle) / "drive_c").resolve()
+    real = Path(path).resolve()
+    if real.is_relative_to(drive):
+        return "C:\\" + "\\".join(real.relative_to(drive).parts)
+    return "Z:" + str(real).replace("/", "\\")
 
 
 def expand(path):
@@ -273,6 +286,10 @@ def register(before, registry, source, checksum, bottle=None):
         name in changed for program in app["programs"] for name in program["shortcuts"])]
     app = owners[0] if owners else None
     entry = pick_registry(now, news, programs)
+    if app and entry and len(app["programs"]) > 1:
+        # The first call was before Wine wrote the name of the group.
+        app["registry"] = entry
+        app["name"] = title(app, now)
     if app is None:
         name = now[entry]["DisplayName"] if entry else programs[0]["name"]
         # "7-Zip 26.01 (x64)" is the name of a version, not of the program.
@@ -285,19 +302,37 @@ def register(before, registry, source, checksum, bottle=None):
         if same and same.get("bottle") != bottle:
             app["id"] = desktop.new_id("windows", f"{name} {bottle or BOTTLE}")
     fresh = app.get("programs") is None
-    for old in app.get("menu", []):
-        (desktop.MENU / old).unlink(missing_ok=True)
     if not fresh:
         # An update can leave part of the shortcuts as they were.
         kept = [p for p in app["programs"]
                 if any(name in after and name not in changed for name in p["shortcuts"])
                 and p["target"].lower() not in {q["target"].lower() for q in programs}]
         programs += kept
-    app.update(programs=programs, source=source, menu=[], icons=[])
+    app["source"] = source
     if checksum:
         app["checksum"] = checksum
     if entry:
         app["registry"] = entry
+    write_entries(app, programs)
+    return [app] if fresh else []
+
+
+def title(app, registry=None):
+    """The name of an app. When an installer brings several programs, such as
+    PuTTY, it is the one of the installer and not that of the first program."""
+    names = [program["name"] for program in app["programs"]]
+    if len(names) < 2 or app["name"] not in names or not app.get("registry"):
+        return app["name"]
+    values = (registry or installed_programs(app.get("bottle"))).get(app["registry"], {})
+    return values.get("DisplayName") or app["name"]
+
+
+def write_entries(app, programs):
+    """Saves an app with these programs, and its entries of the menu."""
+    bottle = app.get("bottle")
+    for old in app.get("menu", []):
+        (desktop.MENU / old).unlink(missing_ok=True)
+    app.update(programs=programs, menu=[], icons=[])
     for number, program in enumerate(programs):
         icon = save_icon(app["id"], number, program, bottle)
         if icon:
@@ -307,11 +342,10 @@ def register(before, registry, source, checksum, bottle=None):
         desktop.write(desktop.MENU / file, desktop.entry(
             app["id"], program["name"], f"{desktop.COMMAND} run {app['id']} {number}",
             str(desktop.ICONS / icon) if icon else "application-x-ms-dos-executable",
-            executable.lower()))
+            executable.lower(), uninstall=not app.get("external")))
         app["menu"].append(file)
     desktop.save(app)
     desktop.refresh_menu()
-    return [app] if fresh else []
 
 
 def pick_registry(now, news, programs):
@@ -326,6 +360,97 @@ def pick_registry(now, news, programs):
                 + any(program["name"].lower() in name for program in programs))
     best = max(news, key=score, default=None)
     return best if best and (score(best) or len(news) == 1) else None
+
+
+# --- What was installed from Bottles ---
+
+HIDDEN = "NoDisplay=true\nX-MedleyOS-Hidden=true"
+
+
+def bottle_config(folder):
+    import yaml  # only the list of programs needs it
+    try:
+        config = yaml.safe_load((folder / "bottle.yml").read_text(encoding="utf-8"))
+        return config if isinstance(config, dict) else {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+        return {}
+
+
+def programs_of(bottle, config):
+    """The programs that Bottles shows in a bottle: those that the user added,
+    and those of the Start menu."""
+    programs = []
+    added = config.get("External_Programs")
+    for values in added.values() if isinstance(added, dict) else []:
+        if isinstance(values, dict) and values.get("path") and not values.get("removed"):
+            programs.append({"name": str(values.get("name") or values.get("executable")),
+                             "target": to_windows(str(values["path"]), bottle),
+                             "arguments": str(values.get("arguments") or ""),
+                             "folder": "", "icon": "", "shortcuts": []})
+    known = {program["target"].lower() for program in programs}
+    programs += [program for program in read_shortcuts(shortcuts(bottle), bottle)
+                 if program["target"].lower() not in known]
+    return [program for program in programs
+            if (path := to_unix(program["target"], bottle)) and path.is_file()]
+
+
+def all_programs():
+    """The apps of the list and, without saving them, what the user installed
+    from Bottles.
+
+    Bottles has no access to the documents, so those are isolated until the user
+    takes them out. The programs of a bottle that the user made can change each
+    other, so the whole bottle is one app ("external" is its name in Bottles).
+    """
+    saved = desktop.apps("windows")
+    found = list(saved)
+    own = {app.get("bottle") for app in saved}
+    targets = {program["target"].lower() for app in saved if not app.get("external")
+               for program in app["programs"]}
+    for file in sorted(PREFIX.parent.glob("*/bottle.yml")):
+        bottle = file.parent.name
+        if bottle in own:
+            continue
+        config = bottle_config(file.parent)
+        if bottle != PREFIX.name:
+            programs = programs_of(bottle, config)
+            if programs:
+                name = str(config.get("Name") or bottle)
+                found.append({"id": desktop.new_id("windows", f"bottle {bottle}"), "kind": "windows",
+                              "name": name, "bottle": bottle, "external": name, "programs": programs})
+            continue
+        for program in programs_of(None, config):
+            if program["target"].lower() in targets:
+                continue
+            app_id = desktop.new_id("windows", program["name"])
+            if any(app["id"] == app_id for app in found):
+                app_id = desktop.new_id("windows", program["target"])
+            found.append({"id": app_id, "kind": "windows", "name": program["name"],
+                          "programs": [program]})
+    return sorted(found, key=lambda app: app["name"].casefold())
+
+
+def show_entries_of_bottles(app, show):
+    """Hides the menu entries that Bottles made for some programs, or shows them
+    again. Those open the programs without access to the documents."""
+    names = {desktop.escape(program["name"]) for program in app["programs"]}
+    for path in desktop.MENU.glob("*.desktop"):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        name = re.search(r"(?m)^Name=(.*)$", content)
+        command = re.search(r"(?m)^Exec=(.*)$", content)
+        if not name or not command or name[1].strip() not in names or not (
+                "bottles" in command[1] and app["external"] in command[1].replace("\\", "")):
+            continue
+        changed = content.replace(f"\n{HIDDEN}", "")
+        if not show:
+            changed = changed.replace("[Desktop Entry]", f"[Desktop Entry]\n{HIDDEN}", 1)
+        if changed != content:
+            # It can be a link to the folder where the desktop portal keeps it.
+            desktop.write(path.resolve(), changed)
+    desktop.refresh_menu()
 
 
 # --- What the programs can reach ---
@@ -357,7 +482,18 @@ def set_free(app, free):
     registry that runs with it, and reach the documents that way. So the first
     time it gets a copy of the bottle, which the others cannot write (see
     permissions()). It keeps that bottle when it is isolated again.
+
+    A bottle that the user made in Bottles is not copied. Taken out, its
+    programs get an entry in the menu that opens them with the documents.
     """
+    if app.get("external"):
+        if free:
+            app["free"] = True
+            write_entries(app, app["programs"])
+        show_entries_of_bottles(app, show=not free)
+        if not free:
+            desktop.forget(app)
+        return
     if free and not app.get("bottle"):
         if in_use():
             raise Failure(_("Close Bottles and the Windows programs that are open first."))
@@ -365,7 +501,10 @@ def set_free(app, free):
             raise Failure(_("%s is no longer installed.") % app["name"])
         app["bottle"] = copy_bottle(f"{BOTTLE}-{app['id'].removeprefix('windows-')}")
     app["free"] = free
-    desktop.save(app)
+    if "menu" in app:
+        desktop.save(app)
+    else:  # installed from Bottles
+        write_entries(app, app["programs"])
 
 
 def copy_bottle(name):
@@ -425,11 +564,17 @@ def protect_others(bottle):
     return options
 
 
-def add_drive(bottle=None):
-    """Shows the exchange folder as drive W:, if that letter is free."""
-    drive = prefix(bottle) / "dosdevices" / DRIVE
+def add_drive(letter, folder, bottle=None):
+    """Shows a folder as a drive, if that letter is free."""
+    drive = prefix(bottle) / "dosdevices" / letter
     if drive.parent.is_dir() and not drive.is_symlink():
-        drive.symlink_to(EXCHANGE)
+        drive.symlink_to(folder)
+
+
+def remove_drive(letter, folder, bottle=None):
+    drive = prefix(bottle) / "dosdevices" / letter
+    if drive.is_symlink() and drive.readlink() == folder:
+        drive.unlink()
 
 
 def permissions(folder=None, file=None, app=None):
@@ -445,10 +590,16 @@ def permissions(folder=None, file=None, app=None):
     shared = [] if alone else list(FOLDERS)
     if alone:
         EXCHANGE.mkdir(exist_ok=True)
+        # It would not give them anything, only show an empty drive.
+        remove_drive(HOME_DRIVE, Path.home(), bottle)
+    else:
+        # Nobody has to know that Downloads is Z:\\home\\name\\Downloads. Only the
+        # folders of the list below are inside.
+        add_drive(HOME_DRIVE, Path.home(), bottle)
     if EXCHANGE.is_dir():
         # Also after turning the isolation off, for what was saved there.
         shared.append(_flatpak_path(EXCHANGE))
-        add_drive(bottle)
+        add_drive(DRIVE, EXCHANGE, bottle)
     if folder and not Path(folder).is_relative_to(EXCHANGE):
         wide = Path.home().resolve().is_relative_to(Path(folder).resolve())
         place = file if wide else folder
@@ -473,7 +624,7 @@ def start(target, arguments="", folder=None, on_start=None, file=None, app=None)
     """
     command = ["flatpak", "run", "--command=sh", *permissions(folder, file, app)]
     command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b",
-                (app or {}).get("bottle") or BOTTLE, "-e", str(target)]
+                (app or {}).get("external") or (app or {}).get("bottle") or BOTTLE, "-e", str(target)]
     if arguments:
         # bottles-cli quotes each argument for the shell, and Wine joins them
         # again with the quotes that Windows needs.
@@ -557,7 +708,7 @@ def is_installed(app):
 
 
 def run_app(app, number=0):
-    if not bottle_ready() or number >= len(app["programs"]):
+    if not bottle_ready(app.get("external") and app["bottle"]) or number >= len(app["programs"]):
         raise Failure(_("%s is no longer installed.") % app["name"])
     program = app["programs"][number]
     path = to_unix(program["target"], app.get("bottle"))
@@ -568,6 +719,8 @@ def run_app(app, number=0):
 
 def remove(app):
     """Runs the uninstaller of a program, without questions if it can."""
+    if app.get("external"):
+        raise Failure(_("%s was installed from Bottles. Uninstall it there.") % app["name"])
     if app.get("bottle"):
         if in_use():
             raise Failure(_("Close Bottles and the Windows programs that are open first."))
@@ -610,7 +763,7 @@ def in_use():
 
 def clean():
     """Deletes the bottle, with every program and file in it."""
-    if desktop.apps("windows"):
+    if any(not app.get("external") for app in desktop.apps("windows")):
         raise Failure(_("There are apps that still use it. Uninstall them first."))
     if in_use():
         raise Failure(_("Close Bottles and the Windows programs that are open first."))

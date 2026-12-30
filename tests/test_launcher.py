@@ -474,6 +474,99 @@ class WindowsTest(HomeTest):
         windows.isolate(False)
         self.assertEqual(len(windows.permissions()), len(windows.FOLDERS) + 1)
 
+    def test_several_programs_of_one_installer(self):
+        self.install(("alpha", "beta"))
+        # Wine writes its registry later, so the first call has no name.
+        registry = (windows.PREFIX / "system.reg").read_text()
+        self.file("bottle/system.reg", b"")
+        [app] = windows.register({}, {}, "setup.msi", "abc")
+        self.assertEqual(app["name"], "Alpha")
+        # Those that were installed with another version kept that name.
+        self.file("bottle/system.reg", registry.encode())
+        old = dict(app, registry="Example")
+        self.assertEqual(windows.title(old), "Example á 1.0")
+        self.assertEqual(windows.register({}, {}, "setup.msi", "abc"), [])
+        self.assertEqual(desktop.apps()[0]["name"], "Example á 1.0")
+
+    def test_programs_installed_from_bottles(self):
+        self.patch(windows, "in_use", lambda: False)
+        self.install()
+        self.file("bottle/user.reg")
+        bottles = windows.PREFIX.parent
+        mine = "My-things/drive_c/Tools"
+        program = self.file(f"{mine}/my tool.exe", pe())
+        self.file(f"{mine}/hidden.exe", pe())
+        self.file("My-things/system.reg")
+        self.file(f"My-things/{self.MENU}/Other.lnk", lnk(r"C:\Tools\other.exe"))
+        self.file(f"{mine}/other.exe", pe())
+        self.file("My-things/bottle.yml", f"""Name: My things
+Path: My-things
+External_Programs:
+    a:
+        name: My tool
+        executable: my tool.exe
+        path: {program}
+    b:
+        name: Hidden
+        path: C:\\Tools\\hidden.exe
+        removed: true
+    c:
+        name: Gone
+        path: C:\\Tools\\gone.exe
+""".encode())
+        self.file("Broken/bottle.yml", b"[")
+        self.assertEqual([(app["name"], [p["name"] for p in app["programs"]])
+                          for app in windows.all_programs()],
+                         [("Example", ["Example"]), ("My things", ["My tool", "Other"])])
+        self.assertEqual(desktop.apps(), [])  # looking does not change the menu
+        example, app = windows.all_programs()
+        self.assertEqual(app["programs"][0]["target"], r"C:\Tools\my tool.exe")
+
+        # Taken out, it opens with the documents, and the entry of Bottles,
+        # which does not, is hidden until it is isolated again.
+        entry = "[Desktop Entry]\nName=My tool\nExec=flatpak run --command=bottles-cli " \
+                "com.usebottles.bottles run -p 'My tool' -b 'My things' -- %u\n"
+        desktop.write(desktop.MENU / "bottles.desktop", entry)
+        desktop.write(desktop.MENU / "another.desktop", entry.replace("My things", "Another"))
+        windows.isolate(True)
+        windows.set_free(app, True)
+        self.assertIn("NoDisplay=true", (desktop.MENU / "bottles.desktop").read_text())
+        self.assertNotIn("NoDisplay", (desktop.MENU / "another.desktop").read_text())
+        self.assertEqual(len(windows.all_programs()), 2)
+        [app] = desktop.apps()
+        content = (desktop.MENU / app["menu"][0]).read_text()
+        self.assertNotIn("Uninstall", content)
+        runs = []
+        self.patch(desktop, "run", lambda command, *_a, **_k: runs.append(command) or (0, ""))
+        windows.run_app(app)
+        self.assertIn("My things", runs[0])
+        self.assertIn("--filesystem=xdg-documents", runs[0])
+        with self.assertRaises(desktop.Failure):
+            windows.remove(app)
+        windows.set_free(app, False)
+        self.assertEqual(desktop.apps(), [])
+        self.assertEqual((desktop.MENU / "bottles.desktop").read_text(), entry)
+        self.assertTrue((bottles / "My-things").is_dir())
+
+        # One of the shared bottle becomes like those that MedleyOS installs.
+        windows.set_free(example, True)
+        [app] = desktop.apps()
+        self.assertEqual(app["bottle"], f"{windows.BOTTLE}-{app['id'].removeprefix('windows-')}")
+        self.assertTrue(app["menu"])
+        self.assertEqual(len(windows.all_programs()), 2)
+
+    def test_drive_of_the_home_folder(self):
+        drives = windows.PREFIX / "dosdevices"
+        drives.mkdir(parents=True)
+        windows.permissions()
+        self.assertEqual((drives / "h:").readlink(), self.home)
+        windows.isolate(True)
+        windows.permissions()
+        self.assertFalse((drives / "h:").is_symlink())
+        (drives / "h:").symlink_to("/mnt")  # one that the user made
+        windows.permissions()
+        self.assertEqual((drives / "h:").readlink(), Path("/mnt"))
+
     def test_program_out_of_the_isolation(self):
         self.install()
         self.patch(windows, "in_use", lambda: False)
