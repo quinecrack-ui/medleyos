@@ -411,9 +411,11 @@ def without_autostart(registry):
 
 def protect_others(bottle):
     """Options of `flatpak run` so that an isolated program cannot write in the
-    bottles of other programs, nor in the Wine that runs them."""
-    if not any(app.get("bottle") for app in desktop.apps("windows")):
-        return []
+    bottles of other programs, nor in the Wine that runs them.
+
+    Always, and not only while there is a free program: a virus could change
+    Wine first, and wait until the user takes a program out or turns the
+    isolation off."""
     data = PREFIX.parent.parent
     options = [f"--filesystem={_flatpak_path(prefix(bottle))}",
                f"--filesystem={_flatpak_path(PREFIX.parent)}:ro"]

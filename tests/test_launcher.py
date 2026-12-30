@@ -452,17 +452,22 @@ class WindowsTest(HomeTest):
         self.assertEqual(windows.permissions(Path("/mnt/a:ro"))[-1], "--filesystem=/mnt/a\\:ro")
 
     def test_isolated_programs(self):
+        self.patch(windows, "PREFIX", self.home / "data/bottles/MedleyOS")
         (windows.PREFIX / "dosdevices").mkdir(parents=True)
         windows.isolate(True)
         exchange = f"--filesystem={windows.EXCHANGE}"
         downloads, file = self.home / "Downloads", self.home / "a.exe"
-        self.assertEqual(windows.permissions(), [exchange])
+        # Neither the other bottles nor Wine, which later run with more access.
+        (windows.PREFIX.parent.parent / "runners").mkdir()
+        others = [f"--filesystem={windows.PREFIX}", f"--filesystem={windows.PREFIX.parent}:ro",
+                  f"--filesystem={windows.PREFIX.parent.parent / 'runners'}:ro"]
+        self.assertEqual(windows.permissions(), [exchange, *others])
         self.assertEqual(windows.permissions(downloads, downloads / "a.exe"),
-                         [exchange, f"--filesystem={downloads}:ro"])
+                         [exchange, f"--filesystem={downloads}:ro", *others])
         self.assertEqual(windows.permissions(self.home, file),
-                         [exchange, f"--filesystem={file}:ro"])
+                         [exchange, f"--filesystem={file}:ro", *others])
         # A read-only folder inside the exchange folder would win over it.
-        self.assertEqual(windows.permissions(windows.EXCHANGE / "a"), [exchange])
+        self.assertEqual(windows.permissions(windows.EXCHANGE / "a"), [exchange, *others])
         self.assertEqual((windows.PREFIX / "dosdevices/w:").resolve(), windows.EXCHANGE.resolve())
         self.file("Windows/Tool/a.exe")
         self.assertIsNotNone(windows.to_unix(r"W:\tool\A.exe"))
@@ -477,7 +482,6 @@ class WindowsTest(HomeTest):
         self.file("bottle/bottle.yml", b"Name: MedleyOS\nPath: MedleyOS\n")
         [app] = windows.register({}, {}, "setup.exe", "abc")
         windows.isolate(True)
-        self.assertNotIn(":ro", "".join(windows.permissions()))
         windows.set_free(app, True)
         [app] = desktop.apps()
         own = windows.prefix(app["bottle"])
