@@ -10,13 +10,13 @@ widgetStyle=Breeze
 ColorScheme=MedleyOSDark
 
 [kdeglobals][Icons]
-Theme=breeze-dark
+Theme=MedleyOS
 
 [plasmarc][Theme]
 name=default
 
 [Wallpaper]
-Image=MedleyOS
+Image=MedleyOSMosaic
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
@@ -24,6 +24,8 @@ cursorTheme=breeze_cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
+ButtonsOnLeft=XIA
+ButtonsOnRight=
 
 [ksplashrc][KSplash]
 Theme=org.kde.Breeze

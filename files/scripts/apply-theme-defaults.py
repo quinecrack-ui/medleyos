@@ -24,7 +24,7 @@ from pathlib import Path
 LOOK_AND_FEEL = "org.medleyos.desktop"
 COLOR_SCHEME_NAME = "MedleyOSDark"
 COLOR_SCHEME_FILE = Path("/usr/share/color-schemes/MedleyOSDark.colors")
-WALLPAPER_URL = "file:///usr/share/wallpapers/MedleyOS/"
+WALLPAPER_URL = "file:///usr/share/wallpapers/MedleyOSMosaic/"
 
 TARGET_DIRS = [Path("/etc/xdg"),
                Path("/usr/share/kde-settings/kde-profile/default/xdg")]
@@ -43,14 +43,17 @@ DEFAULTS = [
     ("kdeglobals", ["KDE"], "AutomaticLookAndFeel", "false"),
     ("kdeglobals", ["KDE"], "widgetStyle", "Breeze"),
     ("kdeglobals", ["General"], "ColorScheme", COLOR_SCHEME_NAME),
-    ("kdeglobals", ["Icons"], "Theme", "breeze-dark"),
+    ("kdeglobals", ["Icons"], "Theme", "MedleyOS"),
     ("kcminputrc", ["Mouse"], "cursorTheme", "breeze_cursors"),
     ("kwinrc", ["org.kde.kdecoration2"], "library", "org.kde.breeze"),
     ("kwinrc", ["org.kde.kdecoration2"], "theme", "Breeze"),
+    # Close, minimize and maximize at the left. In KWin's letters, X, I and A.
+    ("kwinrc", ["org.kde.kdecoration2"], "ButtonsOnLeft", "XIA"),
+    ("kwinrc", ["org.kde.kdecoration2"], "ButtonsOnRight", ""),
     ("plasmarc", ["Theme"], "name", "default"),
     # Default wallpaper for desktops created after the first login
     # (for example, when another monitor is connected).
-    ("plasmarc", ["Wallpapers"], "defaultWallpaperTheme", "MedleyOS"),
+    ("plasmarc", ["Wallpapers"], "defaultWallpaperTheme", "MedleyOSMosaic"),
     ("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"],
      "Image", WALLPAPER_URL),
     ("ksplashrc", ["KSplash"], "Theme", "org.kde.Breeze"),
