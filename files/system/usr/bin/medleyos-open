@@ -8,6 +8,7 @@ Usage: medleyos-open FILE
        medleyos-open run APP [NUMBER [FILE...]]
        medleyos-open remove [--ask] APP
        medleyos-open clean windows|ubuntu|fedora
+       medleyos-open sort-menu
 
   FILE     .exe and .msi (Wine, in a bottle of Bottles), .apk (Waydroid), .deb
            (Ubuntu container), .rpm (Fedora container), .AppImage, .flatpak
@@ -20,6 +21,9 @@ Usage: medleyos-open FILE
   run      Open an installed app. The menu entries use it.
   remove   Uninstall an app. --ask shows a window to confirm it.
   clean    Delete the bottle or the containers, if no app uses them.
+  sort-menu  Put the installed apps in the Linux and Windows sections of the menu.
+           New apps are already there: medleyos-menu-sections.service runs it
+           once for those installed with an older version of MedleyOS.
   --machine  Print key=value lines for programs (see below).
 
 Do not use sudo. Dolphin runs this command for each of those files
@@ -218,6 +222,8 @@ def main(arguments):
                 remove(find(app), True)
             case ["clean", ("windows" | "ubuntu" | "fedora") as place]:
                 clean(place)
+            case ["sort-menu"]:
+                desktop.sort_menu()
             case [file] if not file.startswith("--"):
                 open_file(real_file(file))
             case _:

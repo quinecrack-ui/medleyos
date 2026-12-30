@@ -116,6 +116,7 @@ class HomeTest(unittest.TestCase):
         data = self.home / ".local/share"
         for module, name, value in (
                 (desktop, "DATA", data), (desktop, "MENU", data / "applications"),
+                (desktop, "CONFIG", self.home / ".config"),
                 (desktop, "APPS", data / "medleyos/apps"),
                 (desktop, "ICONS", data / "medleyos/icons"),
                 (desktop, "STATE", self.home / "state"),
@@ -533,6 +534,35 @@ class ContainersTest(HomeTest):
                        containers.EXPORT, windows.KEEP_OPEN):
             subprocess.run(["sh", "-n", "-c", script], check=True)
 
+    def test_package_with_thousands_of_files(self):
+        """The name was lost among the files, and the package seemed not installed."""
+        for kind, script in containers.INSTALL.items():
+            files = [f"/usr/share/example/{number}" for number in range(3000)]
+            wanted = ["/usr/bin/example", "/usr/share/applications/example.desktop"]
+            listing = self.file(f"{kind}.txt", "\n".join(wanted + files).encode())
+            tail = script[script.index("dpkg -L" if kind == "deb" else "rpm -ql"):]
+            tail = tail.replace('dpkg -L "$name"', f"cat {listing}").replace(
+                'rpm -ql "$name"', f"cat {listing}")
+            code, output = desktop.run(["sh", "-ec", "name=example\n" + tail])
+            self.assertEqual(code, 0)
+            self.assertEqual(output.splitlines(), [*(f"medleyos-file={file}" for file in wanted),
+                                                   "medleyos-package=example"])
+
+    def test_progress_of_an_installation(self):
+        for kind, lines, expected in (
+                ("deb", ["Reading package lists...", "dlstatus:1:50.0:Retrieving file 1 of 2",
+                         "dlstatus:2:100:x", "pmstatus:zenity:0:Preparing",
+                         "pmstatus:libc6:amd64:50.0:Unpacking", "pmstatus:zenity:100:Done"],
+                 [20, 40, 70, 99]),
+                ("rpm", ["Total size", "[1/2] zenity 100% | 1 MiB/s", "[2/2] a 100%",
+                         "[1/4] Verify package files", "[ 2/4] Prepare", "[4/4] Installing"],
+                 [20, 40, 55, 70, 99])):
+            shown = []
+            on_line = containers.progress_of(kind, shown.append)
+            for line in lines:
+                on_line(line)
+            self.assertEqual(shown, expected)
+
     def test_export_script(self):
         icons = self.home / "icons"
         entry = self.file("a.desktop", ENTRY.replace(
@@ -615,6 +645,36 @@ class CommandTest(HomeTest):
     def test_menu_entries_cannot_be_injected(self):
         content = desktop.entry("a", "Bad\nExec=evil", "run", "icon")
         self.assertEqual(content.count("\nExec="), 2)  # the app and "Uninstall"
+
+    def test_sections_of_the_menu(self):
+        # Installed before there were sections: Windows had no category.
+        old = desktop.entry("windows-a", "A", "run", "i").replace(
+            "Categories=X-MedleyOS-Windows;\n", "")
+        linux = "[Desktop Entry]\nName=B\nCategories=Office;Qt\n"
+        desktop.write(desktop.MENU / "a.desktop", old)
+        desktop.write(desktop.MENU / "b.desktop", linux)
+        for app in (("windows-a", "windows", "a.desktop"), ("deb-b", "deb", "b.desktop"),
+                    ("rpm-c", "rpm", "gone.desktop")):
+            desktop.save({"id": app[0], "kind": app[1], "name": app[0], "menu": [app[2]]})
+        desktop.save({"id": "flatpak-d", "kind": "flatpak", "name": "D", "package": "org.x.D"})
+        for _time in range(2):
+            self.assertEqual(self.run_command("sort-menu")[0], 0)
+            content = (desktop.MENU / "a.desktop").read_text(encoding="utf-8")
+            self.assertEqual(content.count("Categories=X-MedleyOS-Windows;\n"), 1)
+            self.assertLess(content.index("Categories="), content.index("[Desktop Action"))
+            self.assertIn("Categories=Office;Qt;X-MedleyOS-Linux;\n",
+                          (desktop.MENU / "b.desktop").read_text(encoding="utf-8"))
+        menu = desktop.CONFIG / "menus/applications-merged/medleyos-flatpaks.menu"
+        self.assertIn("<Filename>org.x.D.desktop</Filename>", menu.read_text(encoding="utf-8"))
+        # Both files name the same section, or there would be two.
+        system = (ROOT / "files/system/etc/xdg/menus/applications-merged/medleyos.menu").read_text(
+            encoding="utf-8")
+        for text in ("<Name>MedleyOS Linux</Name>", *desktop.SECTIONS.values()):
+            self.assertIn(text, system + menu.read_text(encoding="utf-8"))
+        self.assertIn("<Name>MedleyOS Linux</Name>", system)
+        self.assertIn("<Name>MedleyOS Linux</Name>", menu.read_text(encoding="utf-8"))
+        desktop.forget(desktop.load("flatpak-d"))
+        self.assertFalse(menu.exists())
 
     def test_uninstall_in_the_entry_of_waydroid(self):
         original = ("[Desktop Entry]\nType=Application\nName=A\nExec=waydroid app launch a\n"

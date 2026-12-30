@@ -400,3 +400,7 @@ msgstr "No tienes permiso para leer %s."
 #. Printed by a medleyos-* command; keep in step with it.
 msgid "Close Bottles and the Windows programs that are open first."
 msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+#. Button of the "Open With" window (files/scripts/open-with-default.patch).
+msgid "Set as Default and Open"
+msgstr "Seleccionar como predeterminada y abrir"

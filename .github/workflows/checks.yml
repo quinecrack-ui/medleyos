@@ -50,7 +50,7 @@ jobs:
           command -v nft || sudo apt-get install -y -q --no-install-recommends nftables
           sudo ln -sf "$(command -v nft || echo /usr/sbin/nft)" /usr/bin/nft
           sudo nft --check --file files/system/usr/share/medleyos/remote-firewall.nft
-          sudo install -m 755 files/system/usr/bin/medleyos-{boot-labels,remote,update-notify,wallpaper-engine} /usr/bin/
+          sudo install -m 755 files/system/usr/bin/medleyos-{boot-labels,open,remote,update-notify,wallpaper-engine} /usr/bin/
           sudo install -m 755 files/system/usr/libexec/medleyos-{controller-activity,trial-boot,version-icon} /usr/libexec/
           systemd-analyze verify files/system/usr/lib/systemd/system/*.service
           XDG_RUNTIME_DIR="$RUNNER_TEMP" systemd-analyze verify --user files/system/usr/lib/systemd/user/*.{path,service,timer}

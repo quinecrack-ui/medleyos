@@ -21,8 +21,27 @@ from .desktop import Failure, _
 UBUNTU = ("medleyos-ubuntu", "quay.io/toolbx/ubuntu-toolbox:26.04")
 BIN = Path.home() / ".local/bin"
 
-# These run as root inside the container. $1 is the package. They end with 10
-# if it is damaged and with 11 if it is for another processor.
+# These run as root inside the container. $1 is the package and $2 the language.
+# They end with 10 if it is damaged and with 11 if it is for another processor.
+# Of the files of the package they print only the ones that can go in the menu
+# or in the terminal: large apps have thousands, and desktop.run() keeps the
+# last lines.
+#
+# Speed matters most on hard disks, so they do not install the optional
+# packages of the dependencies (only the ones of the package itself) nor the
+# manuals, and the .deb one does not wait for the disk after each file: a power
+# cut can damage the container, which can be made again, but nothing else.
+# BASE is what Ubuntu and Fedora programs expect to find in any desktop. The
+# first package installs it, so that there is only one round.
+BASE = {
+    "deb": "ca-certificates curl dbus-bin fontconfig gnupg libegl-mesa0 libegl1 libgl1 "
+           "libgles2 libglx-mesa0 libnss-myhostname libvulkan1 locales lsb-release mesa-vulkan-drivers "
+           "python3 sudo tzdata wget xdg-utils",
+    "rpm": "default-fonts-core-sans glibc-locale-source libglvnd-egl libglvnd-gles libglvnd-glx "
+           "mesa-dri-drivers mesa-libEGL mesa-libGL mesa-vulkan-drivers nss-mdns vulkan-loader "
+           "xdg-utils",
+}
+SHOWN = r"grep -E '^/usr/(local/)?(share/applications/[^/]+\.desktop|(bin|games)/[^/]+)$'"
 INSTALL = {
     "deb": """set -e
 export DEBIAN_FRONTEND=noninteractive
@@ -31,11 +50,34 @@ cp -- "$1" /tmp/medleyos.deb
 name=$(dpkg-deb -f /tmp/medleyos.deb Package) || exit 10
 arch=$(dpkg-deb -f /tmp/medleyos.deb Architecture)
 case $arch in all|"$(dpkg --print-architecture)") ;; *) exit 11 ;; esac
-apt-get update
-apt-get install -y --allow-downgrades -o APT::Sandbox::User=root \\
-    -o Dpkg::Options::=--force-confold /tmp/medleyos.deb
+cat > /etc/dpkg/dpkg.cfg.d/medleyos <<'END'
+force-unsafe-io
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/info/*
+path-exclude=/usr/share/man/*
+END
+rm -f /var/lib/man-db/auto-update
+ready=/var/lib/medleyos-ready
+base=
+[ -e $ready ] || base='""" + BASE["deb"] + """'
+update() { apt-get update && touch /var/lib/apt/medleyos-updated; }
+[ -n "$(find /var/lib/apt/medleyos-updated -mmin -720 2>/dev/null)" ] || update
+extra=
+for other in $(dpkg-deb -f /tmp/medleyos.deb Recommends | tr , '\\n' | sed 's/[|(:].*//'); do
+    ! apt-cache policy "$other" | grep -q 'Candidate: [^(]' || extra="$extra $other"
+done
+add() {
+    apt-get install -y --no-install-recommends --allow-downgrades -o APT::Status-Fd=1 \\
+        -o APT::Sandbox::User=root -o Dpkg::Options::=--force-confold /tmp/medleyos.deb "$@"
+}
+add $base $extra || { update; add $base; }
+if [ ! -e $ready ]; then
+    case $2 in *.UTF-8) locale-gen "$2" || : ;; esac
+    touch $ready
+fi
+dpkg -L "$name" | """ + SHOWN + """ | sed 's/^/medleyos-file=/'
 echo "medleyos-package=$name"
-dpkg -L "$name" | sed 's/^/medleyos-file=/'
 """,
     "rpm": """set -e
 trap 'rm -f /tmp/medleyos.rpm' EXIT
@@ -43,9 +85,18 @@ cp -- "$1" /tmp/medleyos.rpm
 name=$(rpm -qp --nosignature --qf '%{NAME}' /tmp/medleyos.rpm) || exit 10
 arch=$(rpm -qp --nosignature --qf '%{ARCH}' /tmp/medleyos.rpm)
 case $arch in noarch|"$(uname -m)"|i?86) ;; *) exit 11 ;; esac
-dnf install -y --allowerasing /tmp/medleyos.rpm
+ready=/var/lib/medleyos-ready
+base=
+[ -e $ready ] || base='""" + BASE["rpm"] + """'
+extra=$(rpm -qp --nosignature --recommends /tmp/medleyos.rpm | grep -E '^[A-Za-z0-9._+-]+$' || :)
+dnf install -y --allowerasing --skip-unavailable --setopt=install_weak_deps=False \\
+    --setopt=tsflags=nodocs /tmp/medleyos.rpm $base $extra
+if [ ! -e $ready ]; then
+    case $2 in *.UTF-8) localedef -i "${2%.*}" -f UTF-8 "$2" || : ;; esac
+    touch $ready
+fi
+rpm -ql "$name" | """ + SHOWN + """ | sed 's/^/medleyos-file=/'
 echo "medleyos-package=$name"
-rpm -ql "$name" | sed 's/^/medleyos-file=/'
 """,
 }
 REMOVE = {
@@ -121,13 +172,16 @@ def ensure_container(kind):
         with desktop.Progress(_("Preparing apps for Ubuntu") if kind == "deb"
                               else _("Preparing apps for Fedora")) as progress:
             progress.update(_("Only the first time. It can take several minutes."))
+            # Distrobox adds about 60 packages of terminal tools to each new
+            # container, unless this file says that it already did. INSTALL
+            # adds what the programs need.
             command = ["distrobox", "create", "--yes", "--no-entry", "--name", name,
-                       "--image", image]
+                       "--image", image, "--pre-init-hooks", "touch /.containersetupdone"]
             if Path("/proc/driver/nvidia").exists():
                 command.append("--nvidia")  # uses the driver of the system
             code, _output = desktop.run(command)
             if code == 0:
-                # The first start installs what Distrobox needs.
+                # The first start sets up the user and the shared folders.
                 code, _output = desktop.run(["distrobox", "enter", "--name", name, "--", "true"])
             if code != 0:
                 # A container that is half made would fail every time.
@@ -137,9 +191,46 @@ def ensure_container(kind):
     return name
 
 
-def inside(name, *command, root=False):
-    return ["distrobox", "enter", "--name", name, "--",
-            *(["sudo"] if root else []), *map(str, command)]
+def inside(name, *command):
+    return ["distrobox", "enter", "--name", name, "--", *map(str, command)]
+
+
+def run_as_root(name, script, *arguments, on_line=None):
+    """Runs a script as root inside a container. Returns (exit code, output)."""
+    code, output = desktop.run(inside(name, "true"))  # starts it
+    if code != 0:
+        return code, output
+    return desktop.run(["podman", "exec", "--user", "root", name, "sh", "-c", script, "sh",
+                        *map(str, arguments)], on_line)
+
+
+def progress_of(kind, show):
+    """A function that reads the output of apt or dnf and calls show(percent).
+
+    Both download first and install later, and each part goes from 0 to 100.
+    """
+    part, before, shown = 0, 0.0, 0
+
+    def on_line(line):
+        nonlocal part, before, shown
+        if kind == "deb":
+            found = re.match(r"(dl|pm)status:.*?:([\d.]+):", line)
+            if not found:
+                return
+            part, done = int(found[1] == "pm"), float(found[2]) / 100
+        else:
+            found = re.match(r"\[ *(\d+)/(\d+)\] ", line)
+            if not found or found[2] == "0":
+                return
+            done = int(found[1]) / int(found[2])
+            if before - done > 0.5:  # it counts again from 1
+                part = 1
+            before = done
+        percent = min(99, int(40 + done * 60 if part else done * 40))
+        if percent > shown:
+            shown = percent
+            show(percent)
+    return on_line
 
 
 def container_path(path):
@@ -218,7 +309,7 @@ def make_entry(app_id, number, original, icon):
               f"Icon={desktop.ICONS / icon if icon else 'application-x-executable'}",
               "Actions=medleyos-uninstall;", f"X-MedleyOS-App={app_id}", "",
               desktop.uninstall_action(app_id)]
-    return "\n".join(lines), {"name": keys["Name"], "command": command,
+    return desktop.add_section("\n".join(lines), app_id.partition("-")[0]), {"name": keys["Name"], "command": command,
                               "hidden": keys.get("NoDisplay") == "true"}
 
 
@@ -242,9 +333,11 @@ def open_file(path, checksum, kind):
         if app.get("checksum") == checksum and app["programs"] and exists(app["container"]):
             return run_app(app)
     name = ensure_container(kind)
-    with desktop.lock(f"{name}-packages"), desktop.Progress(_("Installing %s") % path.name):
-        code, output = desktop.run(inside(name, "sh", "-c", INSTALL[kind], "sh",
-                                          container_path(path), root=True))
+    with desktop.lock(f"{name}-packages"), desktop.Progress(
+            _("Installing %s") % path.name) as progress:
+        code, output = run_as_root(
+            name, INSTALL[kind], container_path(path), os.environ.get("LANG", ""),
+            on_line=progress_of(kind, lambda percent: progress.update(percent=percent)))
         if code == 10:
             raise Failure(_("%s is damaged. Download it again.") % path.name)
         if code == 11:
@@ -352,8 +445,7 @@ def run_app(app, number=0, files=()):
 
 def remove(app):
     if exists(app["container"]):
-        code, _output = desktop.run(inside(app["container"], "sh", "-c", REMOVE[app["kind"]],
-                                           "sh", app["package"], root=True))
+        code, _output = run_as_root(app["container"], REMOVE[app["kind"]], app["package"])
         stop_if_unused(app["container"])
         if code != 0:
             raise Failure(_("%s could not be uninstalled.") % app["name"])

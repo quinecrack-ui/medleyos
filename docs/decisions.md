@@ -448,6 +448,29 @@ One Ubuntu LTS container for all `.deb` files and one Fedora container, of the v
 
 The menu entries are written by the launcher. `distrobox-export` copies every icon with a similar name and, when it undoes an export, deletes entries that it did not create. A package without a window leaves its commands in `~/.local/bin`, never in front of one of the system. When the last program of a container closes, the container is stopped.
 
+### Containers without Distrobox's tools or optional packages (2026-12-29)
+
+On a mechanical hard disk, the first `.deb` file took more than ten minutes. Measured in a virtual machine limited to the speed of one (110 operations and 130 MB per second), with the same small package, it went from 460 seconds to 244, of which 100 are the download of Ubuntu's image. The time after creating the container went from 340 seconds to 132. A second package with the dependencies of a code editor takes 86 seconds. The plain `ubuntu` image is smaller (22 seconds instead of 100), but then twice as many packages have to be installed and the total is worse.
+
+- Distrobox installs about 60 packages in each new container: terminal tools, their manuals and their optional dependencies. The launcher skips that step (it creates `/.containersetupdone`, the file that Distrobox leaves when it ends) and installs a short list, `BASE`, together with the first package. If a program fails because something every desktop has is missing, add it there.
+- The dependencies come without their recommended packages, which bring terminals, mail tools or sound servers that a container does not use. The packages that the program itself recommends are installed.
+- `dpkg` does not wait for the disk after each file (`force-unsafe-io`) and skips manuals. A power cut in the middle can damage the container, not the system: it is deleted from the Installed Apps page and made again.
+- The list of packages of Ubuntu is downloaded at most twice a day, and again if an installation fails.
+
+A ready-made image with everything would save more, but it would have to be built, published and updated by this project.
+
+### Sections of the application menu (2026-12-29)
+
+Windows programs had no category, so Plasma put them in "Lost & Found", and Waydroid has a section with its own name. Now `/etc/xdg/menus/applications-merged/medleyos.menu` has a section for each system. The entries of the launcher carry the category of theirs, and the Android section uses the one of Waydroid, whose menu file is removed from the image. Programs from a `.deb` or `.rpm` stay in the section of their topic too, because their authors chose it. The menu entries of Flatpak apps belong to Flatpak and cannot be edited, so a menu file of the user names the ones opened from a file.
+
+Apps that come with MedleyOS or from Discover are not in the Linux section: it would be a list of everything. Entries made by v3.0 are changed once, at the next login (`medleyos-menu-sections.service`).
+
+### Downloads open with the default app, and "Set as Default and Open" (2026-12-29)
+
+Firefox runs in Flatpak, and an app in Flatpak opens a file through xdg-desktop-portal, which asks which app to use until the same one has been chosen three times. No setting changes that. The question is a window of Plasma (`xdg-desktop-portal-kde`), the same one of "Open With" in Dolphin, so both changes are in that program: `open-with-default.patch` answers with the default app when there is one, and replaces KDE's check box with a button. An app that insists on asking gets the default too.
+
+The program is compiled in a build stage from the source of the version in the base image. A separate program that answers instead of KDE's would not need compiling, but it would be one more process and could not change the window. If the patch does not apply to a new version of Plasma, the image keeps Fedora's program and the build shows a warning, because an old window is better than no updates.
+
 ### Android: without Google Apps and without a password the first time (2026-12-29)
 
 The first `.apk` file downloads Android without Google Apps, because with them Google asks to register each device, and most `.apk` files do not need them. The version can be changed later in System Settings, and apps are kept.
