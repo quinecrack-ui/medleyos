@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Category": "Windows and Tasks",
+        "Description": "Shows the name of the app in use",
+        "Description[es]": "Muestra el nombre de la aplicación en uso",
+        "Icon": "medleyos-logo",
+        "Id": "org.medleyos.activeapp",
+        "License": "Apache-2.0",
+        "Name": "App in Use",
+        "Name[es]": "Aplicación en uso",
+        "Website": "https://github.com/quinecrack-ui/medleyos"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

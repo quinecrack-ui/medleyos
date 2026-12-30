@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the MedleyOS pages for System Settings (files/src/kcm_medleyos_*) and
 # the first-boot assistant (files/src/medleyos_welcome), and installs the panel
-# icon (files/src/plasmoid_medleyos_version), in the "kcms" stage, which starts from the same base image as MedleyOS so that
-# they link against the same Qt and KDE Frameworks. The result is installed
-# into /out, and the main build copies /out into the image (see
-# recipes/common/system.yml). The compiler and the development packages stay
+# widgets (files/src/plasmoid_medleyos_*). It runs in the "kcms" stage, which
+# starts from the same base image as MedleyOS so that they link against the
+# same Qt and KDE Frameworks. The result is installed into /out, and the main
+# build copies /out into the image (see recipes/common/system.yml). The compiler and the development packages stay
 # in this stage and never reach the image.
 set -euo pipefail
 
@@ -23,7 +23,7 @@ dnf5 -y install --setopt=install_weak_deps=False \
     qt6-qtbase-devel \
     qt6-qtdeclarative-devel
 
-for source in "$SRC"/kcm_medleyos_*/ "$SRC"/medleyos_welcome/ "$SRC"/plasmoid_medleyos_version/; do
+for source in "$SRC"/kcm_medleyos_*/ "$SRC"/medleyos_welcome/ "$SRC"/plasmoid_medleyos_*/; do
     build=/tmp/build-$(basename "$source")
     cmake -S "$source" -B "$build" \
         -DCMAKE_BUILD_TYPE=Release \
