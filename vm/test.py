@@ -63,10 +63,13 @@ def click_word(rx, dy=0, last=False):
 
 
 def login(): sh("systemctl restart display-manager")
-def wait_plasma():
+def wait_plasma(retry=True):
     for _ in range(60):
         if "org.kde.plasmashell" in user("busctl --user list | grep plasmashell", quiet=True): break
         time.sleep(3)
+    else:
+        print("NO SESSION"); sh("systemctl status display-manager --no-pager | tail -20; loginctl; journalctl -b --no-pager | grep -iE 'plasmalogin|sddm|kwin|pam_|user@1000|display-manager|dumped' | tail -60 | cut -c1-260")
+        if retry: login(); wait_plasma(False)
     time.sleep(25)
 T0=time.time()
 def stamp(t): print(f"######## [{int(time.time()-T0)}s] {t}", flush=True)
