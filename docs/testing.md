@@ -80,7 +80,11 @@ Measure on the second boot of a version, because the first one does more work.
 - [ ] Dark colors with a teal accent (selections, active buttons).
 - [ ] A bar at the top with the logo, the name of the app in use, the system tray and the clock with the date. The name changes with the window, and is "Desktop" without any.
 - [ ] A dock at the bottom, in the middle, with: menu, Firefox, Dolphin, Steam, Bottles, Discover, Konsole and System Settings. It grows when other apps open.
-- [ ] Close, minimize and maximize are at the left of each window.
+- [ ] Close, minimize and maximize are at the left of each window, with the shape of tiles: white, teal and amber. Their symbols appear with the pointer on them, and they are gray in the windows that are not in use. GTK apps, such as Firefox, keep working buttons.
+- [ ] The menu of the dock and the Meta key open a window with three areas. Typing searches, Enter opens the first result, and the arrows move between areas. A right click adds and takes out favorites, pins to the dock and uninstalls.
+- [ ] The buttons at the bottom of the menu lock, log out, suspend, restart and shut down.
+- [ ] With a Windows and an Android program installed, each one is in its area, and its icon in the dock has a blue or an amber tile, closed (if pinned) and open.
+- [ ] The menu fits on a small screen (1366x768) and with a scale of 150 %.
 - [ ] Folders, KDE's apps, the system tray and the MedleyOS pages of System Settings have the MedleyOS icons.
 - [ ] The wallpaper has large rounded tiles.
 - [ ] The lock screen (Meta+L) shows the same wallpaper.
@@ -302,7 +306,7 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Settings
 
-- [ ] System Settings has a MedleyOS group with ten pages, also in Spanish. The first-boot assistant still works.
+- [ ] System Settings has four groups at the top, MedleyOS, Apps, Games and Security, with twelve pages, also in Spanish. The first-boot assistant still works.
 - [ ] Android Apps: turning Google Apps on or off shows a warning first. Cancel leaves the switch as it was.
 - [ ] With an app open that has data, turn Google Apps on. When it ends, the app is still in the menu, opens with its data, and the Play Store is there. The same when turning them off, now without the Play Store.
 - [ ] Android Apps > "Download Again" downloads Android again and keeps the apps.
@@ -310,6 +314,9 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Windows Programs: turning Docker on shows the same warning as the assistant and offers a restart.
 - [ ] Look and Bars, with a user who had MedleyOS before Mosaic: after the update the panels are the same as before. "Use the Mosaic Desktop" changes them, with the pinned apps in the dock. "Go Back to the Previous Desktop" brings back the same panels, widgets and wallpaper, with the window buttons at the right.
 - [ ] The same with two monitors and with a wallpaper of Wallpaper Engine.
+- [ ] Summary: each switch agrees with the page of the feature, and selecting a name opens that page. Turning on Easy Anti-Cheat and turning off the copies ask first; Cancel leaves the switch as it was.
+- [ ] Look and Bars: turning off the switch of the menu puts the one of Plasma in the same place of the dock, with the same pinned apps, and turning it on brings back the other. A user who had the first Mosaic, with the menu of Plasma, can turn it on too.
+- [ ] Remote Access: turning it on asks for the password and shows the button to sign in to Tailscale, and at the end the address. Turning it off brings back the login screen and sleep.
 - [ ] Wallpaper Engine: the switch agrees with `medleyos-wallpaper-engine status`.
 - [ ] Closing the password window leaves every switch as it was.
 

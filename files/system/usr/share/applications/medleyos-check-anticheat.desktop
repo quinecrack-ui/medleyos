@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Check Anti-Cheat Requirements
+Name[es]=Comprobar los requisitos del antitrampas
 Comment=Check whether this computer meets the requirements of Easy Anti-Cheat Linux v2
+Comment[es]=Comprueba si este equipo cumple los requisitos de Easy Anti-Cheat Linux v2
 Exec=konsole --hold -e medleyos-check-anticheat
-Icon=security-high
+Icon=medleyos-anticheat
 Categories=Game;System;
 Terminal=false
