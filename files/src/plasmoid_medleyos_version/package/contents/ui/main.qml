@@ -3,7 +3,7 @@
 //
 // It is only a front end: it reads `medleyos-update newer --machine` and runs
 // `pkexec medleyos-update rollback NAME`. medleyos-version-icon puts it in the
-// panel at login, only if it is needed.
+// panel at login, only if it is needed. The widget takes itself out.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -55,7 +55,9 @@ PlasmoidItem {
             current = version(values.current ?? "");
             newer = version(values.newer ?? "");
             if (newer.name === "") {
-                // For example, an update was installed after login.
+                // The newest version is running now, or an update was installed
+                // after login. Nothing else removes the icon in the first case:
+                // see medleyos-version-icon.
                 leave("hide");
             }
         });
