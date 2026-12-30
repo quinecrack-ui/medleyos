@@ -11,10 +11,12 @@ import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from xml.sax.saxutils import escape as escape_xml
 
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "medleyos"
 MENU = DATA / "applications"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 APPS = DATA / "medleyos/apps"    # one .json file for each installed app
 ICONS = DATA / "medleyos/icons"
 LOG = STATE / "open.log"         # what the programs printed the last time
@@ -222,6 +224,8 @@ def forget(app):
     for name in app.get("icons", []):
         (ICONS / name).unlink(missing_ok=True)
     (APPS / f"{app['id']}.json").unlink(missing_ok=True)
+    if app["kind"] == "flatpak":
+        write_flatpak_section()
     refresh_menu()
 
 
@@ -248,14 +252,78 @@ def uninstall_action(app_id):
             f"Exec={COMMAND} remove --ask {app_id}\n")
 
 
+# Categories of the Linux and Windows sections of the application menu
+# (/etc/xdg/menus/applications-merged/medleyos.menu). The Android section uses
+# the category that Waydroid gives to its entries.
+SECTIONS = {"windows": "X-MedleyOS-Windows", "deb": "X-MedleyOS-Linux", "rpm": "X-MedleyOS-Linux"}
+
+
+def add_section(content, kind):
+    """Puts a menu entry in the section of its system. It keeps its other categories."""
+    section = SECTIONS[kind]
+    head, separator, rest = content.partition("\n[Desktop Action")
+    if section in head:
+        return content
+    lines = head.rstrip("\n").split("\n")
+    for index, line in enumerate(lines):
+        if line.startswith("Categories="):
+            lines[index] = line.rstrip(";") + f";{section};"
+            break
+    else:
+        lines.append(f"Categories={section};")
+    return "\n".join(lines) + "\n" + separator + rest
+
+
+def write_flatpak_section():
+    """The Flatpak apps that were opened from a file, in the Linux section.
+
+    Their menu entries belong to Flatpak, so a menu file of the user names them.
+    """
+    path = CONFIG / "menus/applications-merged/medleyos-flatpaks.menu"
+    names = [app["package"] for app in apps("flatpak")]
+    if not names:
+        path.unlink(missing_ok=True)
+        return
+    write(path, """<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+"http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Written by medleyos-open -->
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>MedleyOS Linux</Name>
+    <Include>
+""" + "".join(f"      <Filename>{escape_xml(name)}.desktop</Filename>\n" for name in names)
+          + """    </Include>
+  </Menu>
+</Menu>
+""")
+
+
+def sort_menu():
+    """Puts in their section the apps installed before there were sections."""
+    for app in apps():
+        for name in app.get("menu", []) if app["kind"] in SECTIONS else []:
+            path = MENU / name
+            try:
+                content = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            sorted_content = add_section(content, app["kind"])
+            if sorted_content != content:
+                write(path, sorted_content)
+    write_flatpak_section()
+    refresh_menu()
+
+
 def entry(app_id, name, command, icon, wm_class=""):
-    """The menu entry of an app that is started by medleyos-open."""
+    """The menu entry of a Windows program, which medleyos-open starts."""
     return ("[Desktop Entry]\n"
             "Type=Application\n"
             f"Name={escape(name)}\n"
             f"Exec={command}\n"
             f"Icon={escape(icon)}\n"
             "Terminal=false\n"
+            f"Categories={SECTIONS['windows']};\n"
             + (f"StartupWMClass={escape(wm_class)}\n" if wm_class else "")
             + "Actions=medleyos-uninstall;\n"
             f"X-MedleyOS-App={app_id}\n\n"

@@ -35,6 +35,7 @@ What cannot be checked in CI. Use the standard edition ISO (`medleyos.iso`) in a
 - [ ] Without a connection, choosing one of those shows an error and changes nothing.
 - [ ] After going back, "Look for Updates" says that the newest version is already on the computer (if there is no newer one), and `systemctl --user start medleyos-update-notify.service` shows nothing. "Update" installs it again.
 - [ ] Start the previous version from the boot menu (both versions must have this feature). An icon appears at the left of the clock. "Start the Newest One" needs no password and offers to restart; "Restart Later" removes the icon until the next login.
+- [ ] With that icon in the panel, restart into the newest version. The panel is there after logging in, and the icon disappears by itself after a few seconds.
 - [ ] In the same situation, "Keep the One in Use" asks for the password and removes the icon. After a restart, the older version starts without choosing it, and there is no icon.
 - [ ] After "Use This Version" on the previous one and a restart, the icon appears. "Start the Newest One" asks for the password, and the newest one starts after the restart, without any icon.
 - [ ] The page shows the number of the version in use, "MedleyOS v2.20", and each version in the list has its own. It matches the boot menu, `medleyos-update versions` and the newest `v*` tag of the repository.
@@ -273,7 +274,14 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] `.flatpakref` from Flathub: it is installed and opens, without a password.
 - [ ] A file cut in half, and a text file renamed to `.exe`: a notification says that it is damaged.
 - [ ] A program renamed to `invoice.pdf.exe`: a window asks before running it. Cancel does not run it.
-- [ ] From Firefox, "Open file" in the list of downloads does the same as Dolphin.
+- [ ] From Firefox, "Open file" in the list of downloads does the same as Dolphin, without a window to choose the app. Also with a file that several apps can open, such as an image.
+- [ ] A `.deb` with thousands of files, such as VSCodium, opens after installing it, and its icon is in the application menu.
+- [ ] While a `.deb` or `.rpm` is installed, the notification shows a percentage.
+
+### Application menu
+
+- [ ] The sections Linux, Windows and Android have what was installed from files, and "Lost & Found" and "Waydroid" are gone.
+- [ ] After updating from v3.0, the programs installed before are in those sections too, after logging in.
 
 ### Uninstalling
 
@@ -283,6 +291,7 @@ With a new user, and double clicking each file in Dolphin:
 
 ### Right click on a file
 
+- [ ] "Open With" > "Other Application": a click selects an app and does not open it. "Open" opens it once: the next double click uses the previous default. "Set as Default and Open" changes the default, also for Firefox.
 - [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat set up, a notification says so.
 - [ ] On an `.rpm`, "Install on the System" warns of the restart, of the updates and of kernel modules. Cancel changes nothing.
 - [ ] After accepting and restarting, the package is there, `medleyos-update check` and `medleyos-update install` work, and Installed Apps can remove it.

@@ -34,9 +34,9 @@ The maintainer asked for version numbers and chose the rule. The first number is
 - To start a phase, change the number in `recipes/phase` in the same pull request. From phase 4 on, the file does not matter.
 - `set-version.sh` writes the number to `/usr/lib/os-release` as `MEDLEYOS_VERSION` and in `PRETTY_NAME`, so OSTree puts "MedleyOS v2.20" in the boot menu. The image also has the label `org.medleyos.version`, for reading the number of an update without downloading it. The image tags do not change.
 - Images from pull requests and other branches are called, for example, v2.20-test. They use up no number.
-- The images published before this have no number inside and cannot be changed without breaking their signature. `old-versions.json` gives them one by the time of their build, following the same rule: v1.0 to v1.14 until phase 2 was merged on 2026-12-24, and v2.0 from then on. The page and the boot menu use that list. It does not grow any more.
+- The images published before this have no number inside and cannot be changed without breaking their signature. `old-versions.json` gives them one by the time of their build, following the same rule: v1.0 to v1.14 until phase 2 was merged on 2026-12-24, and v2.0 from then on. The page and the boot menu use that list. It does not grow any more, except for the four versions of the last point.
 - `/ostree` can be private to root (`ostree admin init-fs --epoch 2`), and then the page cannot read the number of the other versions in their files. It reads the one in use from `/usr/lib/os-release` and the others from `/var/lib/medleyos/versions.json`, where `medleyos-update` saves them as root with each update.
-- From v2.22 to v3.1, `MEDLEYOS_VERSION` is at the end of the line of `OSTREE_VERSION`, because the file of the base image does not end with a line break. The page showed the build date of those versions. `versions.py` accepts both forms, since those images do not change.
+- From v2.22 to v3.1, `MEDLEYOS_VERSION` is at the end of the line of `OSTREE_VERSION`, because the file of the base image does not end with a line break. The page showed the build date of those versions. `versions.py` accepts both forms, since those images do not change. They are also in `old-versions.json`, so that they have a number when their files cannot be read. While one of them is running, the icon next to the clock shows dates, because the command is the one of that image.
 - The tag of the ISO releases keeps its name (`iso-DATE-RUN`), because the list of changes depends on it. Only their title has the number.
 
 ### The boot menu marks the older versions (2026-12-28)
@@ -213,9 +213,10 @@ The maintainer asked for the updates page to offer going back to a version insta
 The maintainer asked for a way to return to the newest version without opening the updates page. While the computer runs an older version and a newer one is on the disk, an icon at the left of the clock asks which of the two starts by default. It covers both ways of getting there: choosing the older version in the boot menu, which does not change the default, and "Use This Version" in the page, which does.
 
 - It is a Plasma widget and not an icon of the system tray, because the tray decides the order of its icons.
-- `medleyos-version-icon` adds the widget at login and removes it when it is not needed. The version in use only changes with a restart, so looking once is enough and nothing stays running. Leaving the widget in the panel was rejected: Plasma 6 does not hide the widgets of a panel, and a version of MedleyOS from before the widget existed would show an error in its place.
+- `medleyos-version-icon` adds the widget at login, and the widget removes itself when it is not needed. The version in use only changes with a restart, so looking once is enough and nothing stays running. Leaving the widget in the panel was rejected: Plasma 6 does not hide the widgets of a panel, and a version of MedleyOS from before the widget existed would show an error in its place.
 - After "Keep the One in Use", the icon does not return until there is a different newer version, or until the newest one has been used again. The answer is in `~/.local/state/medleyos/version-to-keep`.
 - With an update waiting for a restart there is no icon: that is what the user has just asked for.
+- The login service never removes the widget (2026-12-30). It did until v3.3, and after a restart from the older version into the newest one the panel could stay invisible until Plasma was restarted. Plasma shows a panel when all its widgets have loaded, and libplasma keeps waiting for a widget that is removed before that (`ContainmentPrivate::appletDeleted` does not take it out of `loadingApplets`). The slower the desktop loads, the more likely it is. The panel was never deleted from the user's settings, so there is nothing to repair: logging in again shows it.
 
 ## Boot and background services
 
@@ -446,6 +447,29 @@ To uninstall, the launcher runs the uninstaller that the program registered, wit
 One Ubuntu LTS container for all `.deb` files and one Fedora container, of the version of MedleyOS, for all `.rpm` files. One for each package would repeat hundreds of megabytes. When MedleyOS moves to another Fedora, the new packages go to a new container, and those installed before stay in the old one, which keeps working.
 
 The menu entries are written by the launcher. `distrobox-export` copies every icon with a similar name and, when it undoes an export, deletes entries that it did not create. A package without a window leaves its commands in `~/.local/bin`, never in front of one of the system. When the last program of a container closes, the container is stopped.
+
+### Containers without Distrobox's tools or optional packages (2026-12-29)
+
+On a mechanical hard disk, the first `.deb` file took more than ten minutes. Measured in a virtual machine limited to the speed of one (110 operations and 130 MB per second), with the same small package, it went from 460 seconds to 244, of which 100 are the download of Ubuntu's image. The time after creating the container went from 340 seconds to 132. A second package with the dependencies of a code editor takes 86 seconds. The plain `ubuntu` image is smaller (22 seconds instead of 100), but then twice as many packages have to be installed and the total is worse.
+
+- Distrobox installs about 60 packages in each new container: terminal tools, their manuals and their optional dependencies. The launcher skips that step (it creates `/.containersetupdone`, the file that Distrobox leaves when it ends) and installs a short list, `BASE`, together with the first package. If a program fails because something every desktop has is missing, add it there.
+- The dependencies come without their recommended packages, which bring terminals, mail tools or sound servers that a container does not use. The packages that the program itself recommends are installed.
+- `dpkg` does not wait for the disk after each file (`force-unsafe-io`) and skips manuals. A power cut in the middle can damage the container, not the system: it is deleted from the Installed Apps page and made again.
+- The list of packages of Ubuntu is downloaded at most twice a day, and again if an installation fails.
+
+A ready-made image with everything would save more, but it would have to be built, published and updated by this project.
+
+### Sections of the application menu (2026-12-29)
+
+Windows programs had no category, so Plasma put them in "Lost & Found", and Waydroid has a section with its own name. Now `/etc/xdg/menus/applications-merged/medleyos.menu` has a section for each system. The entries of the launcher carry the category of theirs, and the Android section uses the one of Waydroid, whose menu file is removed from the image. Programs from a `.deb` or `.rpm` stay in the section of their topic too, because their authors chose it. The menu entries of Flatpak apps belong to Flatpak and cannot be edited, so a menu file of the user names the ones opened from a file.
+
+Apps that come with MedleyOS or from Discover are not in the Linux section: it would be a list of everything. Entries made by v3.0 are changed once, at the next login (`medleyos-menu-sections.service`).
+
+### Downloads open with the default app, and "Set as Default and Open" (2026-12-29)
+
+Firefox runs in Flatpak, and an app in Flatpak opens a file through xdg-desktop-portal, which asks which app to use until the same one has been chosen three times. No setting changes that. The question is a window of Plasma (`xdg-desktop-portal-kde`), the same one of "Open With" in Dolphin, so both changes are in that program: `open-with-default.patch` answers with the default app when there is one, and replaces KDE's check box with a button. An app that insists on asking gets the default too.
+
+The program is compiled in a build stage from the source of the version in the base image. A separate program that answers instead of KDE's would not need compiling, but it would be one more process and could not change the window. If the patch does not apply to a new version of Plasma, the image keeps Fedora's program and the build shows a warning, because an old window is better than no updates.
 
 ### Android: without Google Apps and without a password the first time (2026-12-29)
 

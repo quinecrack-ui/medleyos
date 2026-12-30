@@ -6,7 +6,7 @@ Usage: medleyos-version-icon update
        medleyos-version-icon keep NAME
 
   update  Add the icon to the panel if the computer is running an older
-          version and a newer one is on the disk. Otherwise, remove it.
+          version and a newer one is on the disk. It never removes it.
   hide    Remove the icon until the next login.
   keep    The user wants to go on with the version in use: remove the icon and
           do not show it again for the newer version NAME.
@@ -18,6 +18,13 @@ only changes with a restart. The icon is the Plasma widget org.medleyos.version
 The widget is only in the panel while it is needed: Plasma does not hide the
 widgets of a panel, and going back to a version of MedleyOS from before this
 one existed would leave a widget with an error next to the clock.
+
+An icon that is left from the last session, after a restart into the newest
+version, removes itself: the widget runs `hide` when it finds that there is
+nothing newer. `update` must not do it. Plasma shows a panel when all its
+widgets have loaded, and a widget removed before that (libplasma 6.8, in
+Containment) counts as loading forever: the panel stays invisible until Plasma
+is restarted. Once the widget itself is running, removing it is safe.
 """
 
 import json
@@ -104,7 +111,8 @@ def main():
     if arguments in (["-h"], ["--help"]):
         print(__doc__)
     elif arguments == ["update"]:
-        set_icon(wanted(newer()))
+        if wanted(newer()):
+            set_icon(True)
     elif arguments == ["hide"]:
         set_icon(False)
     elif len(arguments) == 2 and arguments[0] == "keep":

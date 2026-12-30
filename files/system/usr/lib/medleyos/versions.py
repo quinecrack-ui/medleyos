@@ -2,8 +2,8 @@
 
 Each image has its number in /usr/lib/os-release, as MEDLEYOS_VERSION (see
 docs/decisions.md, "Version numbers"). The images published before 2026-12-30
-do not. old-versions.json gives theirs, from the time at which each one was
-built.
+do not, and up to v3.1 it was badly written. old-versions.json gives the number
+of all those, from the time at which each one was built.
 """
 
 import datetime
