@@ -1,4 +1,5 @@
-# The MedleyOS group in System Settings. Its pages are files/src/kcm_medleyos_*.
+# The MedleyOS group in System Settings. The other three are medleyos-apps,
+# medleyos-games and medleyos-security. Their pages are files/src/kcm_medleyos_*.
 [Desktop Entry]
 Type=Service
 X-KDE-System-Settings-Category=medleyos

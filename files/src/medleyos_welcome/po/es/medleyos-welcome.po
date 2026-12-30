@@ -634,8 +634,8 @@ msgstr "No se pudo borrar el archivo. Puede que esté en un disco en el que no p
 msgid "Run it as your own user, without sudo."
 msgstr "Ejecútalo con tu propio usuario, sin sudo."
 
-msgid "All of them are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection."
-msgstr "Todas las opciones se activan solo si tú quieres. Puedes cambiarlas después en Preferencias del sistema > MedleyOS > Protección contra virus."
+msgid "All of them are optional, and off unless you turn them on. You can change them later in System Settings > Virus Protection."
+msgstr "Todas las opciones se activan solo si tú quieres. Puedes cambiarlas después en Preferencias del sistema > Protección contra virus."
 
 msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings."
 msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema."

@@ -8,6 +8,6 @@
     },
     "X-KDE-Keywords": "windows,wine,bottles,winboat,docker,exe,msi,virtual machine,MedleyOS",
     "X-KDE-Keywords[es]": "windows,wine,bottles,winboat,docker,exe,msi,máquina virtual,MedleyOS",
-    "X-KDE-System-Settings-Parent-Category": "medleyos",
-    "X-KDE-Weight": 30
+    "X-KDE-System-Settings-Parent-Category": "medleyos-apps",
+    "X-KDE-Weight": 20
 }

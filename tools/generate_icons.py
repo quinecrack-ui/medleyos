@@ -180,6 +180,12 @@ obj('virus',lg('@a','#ff9186','#b92f2f'),P(sh,'url(#@a)'),P('M32 4 L55 12 V30 C5
 obj('copy',lg('@a','#9fd0f7','#2f73b8')+lg('@k','#ffffff','#d9e2e9'),R(6,8,38,30,5,'#2a5f97'),R(12,15,38,30,5,'url(#@a)'),C(43,42,16,'#1d3f63'),C(43,42,13.4,'url(#@k)'),P('M43 34 V42.6 L49 46','none',S('#1d3f63',3.4)))
 def mon(sc): return R(5,8,54,37,5,'#2a333d')+R(8.5,11.5,47,30,2.4,sc)+P('M26 45 H38 L40 54 H24 Z','#8794a1')+R(18,53,28,4,2,'#c0cad3')
 obj('remote',lg('@a','#7cc0f5','#2f73b8')+lg('@s','#ffd27a','#e08e1f'),mon('url(#@a)'),R(39,24,20,35,4.4,'#161c22'),R(41.6,28,14.8,25,1.6,'url(#@s)'))
+obj('isolate', lg('@a', '#7cc0f5', '#2468ad'), P(sh, 'url(#@a)'),
+    P('M32 4 L55 12 V30 C55 45 45 55 32 60 Z', '#0c2c4d', 'fill-opacity=".25"'),
+    *[R(x, y, 11, 11, 2, '#ffffff') for x in (20, 33) for y in (19, 32)])
+obj('switches', lg('@a', '#4a5664', '#20272e') + lg('@o', '#5fdcc9', '#148173'), R(5, 6, 54, 52, 9, 'url(#@a)'),
+    *[R(13, y, 38, 11, 5.5, color) + C(x, y + 5.5, 7.4, '#ffffff')
+      for y, color, x in ((12, 'url(#@o)', 45), (26.5, '#7f8e9a', 19), (41, '#e5a83b', 45))])
 obj('screen',lg('@a','#5fdcc9','#2f73b8',1,1),mon('url(#@a)'),P('M8.5 34 L24 20 L37 31 L45 25 L55.5 33 V39 C55.5 40.5 54.5 41.5 53 41.5 H11 C9.5 41.5 8.5 40.5 8.5 39 Z','#123f5c','fill-opacity=".6"'))
 obj('net',lg('@a','#7cc0f5','#2f73b8')+rg('@b','#8fd0ff','#2468ad'),C(32,32,27,'url(#@b)'),P('M13 28 A27 27 0 0 1 51 28 M20.5 36.5 A16.5 16.5 0 0 1 43.5 36.5','none',S('#ffffff',5)),C(32,46,4.6,'#ffffff'))
 obj('sound',lg('@a','#5a6674','#20272e')+rg('@c','#ffe09a','#d98a1c'),R(12,4,40,56,7,'url(#@a)'),C(32,18,6.4,'#11161b'),C(32,18,3.4,'url(#@c)'),C(32,41,13.6,'#11161b'),C(32,41,10,'url(#@c)'),C(32,41,4,'#7a4a08'))
@@ -310,10 +316,11 @@ NAMES = {
         "sound": "preferences-desktop-sound",
     },
 }
-# Pages of MedleyOS in System Settings. They go in hicolor, so that they show
+# Pages of MedleyOS in System Settings, and two of the Summary page. They go in hicolor, so that they show
 # with any icon theme.
 PAGES = {"look": "appearance", "paint": "icons", "box": "apps", "win": "windows", "phone": "android", "pad": "games",
-         "shield": "anticheat", "virus": "protection", "update": "updates", "photo": "wallpaper"}
+         "shield": "anticheat", "virus": "protection", "update": "updates", "photo": "wallpaper",
+         "switches": "summary", "remote": "remote", "copy": "copies", "isolate": "isolation"}
 
 INDEX = """[Icon Theme]
 Name={name}

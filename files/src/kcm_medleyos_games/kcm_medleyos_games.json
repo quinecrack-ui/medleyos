@@ -8,6 +8,6 @@
     },
     "X-KDE-Keywords": "games,steam,anti-cheat,windows,restart,dual boot,valorant,MedleyOS",
     "X-KDE-Keywords[es]": "juegos,steam,antitrampas,windows,reiniciar,arranque dual,valorant,MedleyOS",
-    "X-KDE-System-Settings-Parent-Category": "medleyos",
-    "X-KDE-Weight": 50
+    "X-KDE-System-Settings-Parent-Category": "medleyos-games",
+    "X-KDE-Weight": 10
 }

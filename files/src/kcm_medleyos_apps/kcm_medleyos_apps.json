@@ -8,6 +8,6 @@
     },
     "X-KDE-Keywords": "apps,programs,uninstall,remove,exe,msi,apk,deb,rpm,flatpak,wine,launcher,MedleyOS",
     "X-KDE-Keywords[es]": "aplicaciones,programas,desinstalar,quitar,exe,msi,apk,deb,rpm,flatpak,wine,lanzador,MedleyOS",
-    "X-KDE-System-Settings-Parent-Category": "medleyos",
-    "X-KDE-Weight": 20
+    "X-KDE-System-Settings-Parent-Category": "medleyos-apps",
+    "X-KDE-Weight": 10
 }

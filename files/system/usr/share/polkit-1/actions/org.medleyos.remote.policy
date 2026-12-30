@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Used by pkexec when System Settings turns remote access on or off. -->
+<policyconfig>
+  <vendor>MedleyOS</vendor>
+  <vendor_url>https://github.com/quinecrack-ui/medleyos</vendor_url>
+  <action id="org.medleyos.remote.on">
+    <description>Turn on remote access</description>
+    <description xml:lang="es">Activar el acceso remoto</description>
+    <message>Authentication is required to let this computer be used from another one.</message>
+    <message xml:lang="es">Se necesita autenticación para que este equipo se pueda usar desde otro.</message>
+    <icon_name>medleyos-remote</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-remote</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">on</annotate>
+  </action>
+  <action id="org.medleyos.remote.off">
+    <description>Turn off remote access</description>
+    <description xml:lang="es">Desactivar el acceso remoto</description>
+    <message>Authentication is required to turn off remote access.</message>
+    <message xml:lang="es">Se necesita autenticación para desactivar el acceso remoto.</message>
+    <icon_name>medleyos-remote</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/medleyos-remote</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">off</annotate>
+  </action>
+</policyconfig>

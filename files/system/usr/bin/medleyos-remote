@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Lets you use this computer from another one, over the internet.
 
-Usage: medleyos-remote status
+Usage: medleyos-remote status [--machine]
        sudo medleyos-remote on
        sudo medleyos-remote off
        medleyos-remote repair
@@ -9,7 +9,7 @@ Usage: medleyos-remote status
 
   status  Say whether remote access is on, and the address to connect to.
   on      Turn on remote access for the user who runs sudo. The first time it
-          prints a link to sign in to Tailscale.
+          prints a link to sign in to Tailscale, and waits.
   off     Turn it off and undo every change that "on" made.
   repair  Restart the remote desktop, for example if its picture freezes. Use
           it through SSH. If nobody is signed in, it restarts the login too.
@@ -27,11 +27,20 @@ Remote access is off in a new installation. "on" does this:
   - Tries each new version of MedleyOS once. If you do not say in 20 minutes
     that it works, the computer restarts into the version it had. See
     /usr/libexec/medleyos-trial-boot.
+
+The page of System Settings (files/src/kcm_medleyos_remote) runs
+`pkexec medleyos-remote on|off --machine`, and `status --machine`, which prints:
+  enabled=yes|no
+  user=NAME      whose session it is
+  address=IP     empty if Tailscale is not connected
+"on --machine" prints link=ADDRESS when Tailscale asks to sign in. Keep these
+names stable.
 """
 
 import json
 import os
 import pwd
+import re
 import subprocess
 import sys
 import time
@@ -83,6 +92,9 @@ def read_state():
 
 def caller():
     name = os.environ.get("SUDO_USER", "")
+    uid = os.environ.get("PKEXEC_UID", "")
+    if not name and uid.isdigit():
+        name = pwd.getpwuid(int(uid)).pw_name
     if not name or name == "root":
         fail("Run it with sudo from your own account, not as root.")
     if not Path(f"/run/user/{pwd.getpwnam(name).pw_uid}/bus").exists():
@@ -104,7 +116,23 @@ def make_certificate(user):
                 "--key", name, str(path))
 
 
-def turn_on():
+def connect(machine):
+    """Connects to Tailscale. It waits until the user opens the link that it
+    prints and signs in, if this computer is not in an account yet."""
+    print("Connecting to Tailscale. If a link appears, open it and sign in.", flush=True)
+    with subprocess.Popen(["tailscale", "up"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True) as process:
+        for line in process.stdout:
+            link = re.search(r"https://\S+", line)
+            if machine and link:
+                print(f"link={link[0]}", flush=True)
+            elif line.strip():
+                print(line.rstrip(), flush=True)
+    if process.returncode != 0:
+        fail("Could not connect to Tailscale. Try again.")
+
+
+def turn_on(machine=False):
     user = caller()
     state = read_state()
     if state and state["user"] != user:
@@ -124,9 +152,7 @@ def turn_on():
     run("firewall-cmd", "--reload")
 
     run("systemctl", "enable", "--now", "tailscaled.service")
-    print("Connecting to Tailscale. If a link appears, open it and sign in.", flush=True)
-    if subprocess.run(["tailscale", "up"], check=False).returncode != 0:
-        fail("Could not connect to Tailscale. Run the same command again.")
+    connect(machine)
 
     run("systemctl", "enable", "--now", "sshd.service")
     run("systemctl", "mask", *SLEEP)
@@ -184,8 +210,13 @@ def turn_off():
           "account: https://login.tailscale.com/admin/machines")
 
 
-def show_status():
+def show_status(machine=False):
     state = read_state()
+    if machine:
+        address = run("tailscale", "ip", "-4", check=False).stdout.split() if state else []
+        print(f"enabled={'yes' if state else 'no'}\nuser={state['user'] if state else ''}\n"
+              f"address={address[0] if address else ''}")
+        return
     if not state:
         print("Remote access is off.")
         return
@@ -224,12 +255,15 @@ def keep():
 def main():
     commands = {"status": show_status, "on": turn_on, "off": turn_off, "repair": repair,
                 "keep": keep}
+    machine = sys.argv[2:] == ["--machine"]
     if sys.argv[1:] in ([], ["-h"], ["--help"]):
         print(__doc__)
-    elif len(sys.argv) == 2 and sys.argv[1] in commands:
+    elif machine and sys.argv[1] in ("status", "on"):
+        commands[sys.argv[1]](machine=True)
+    elif (len(sys.argv) == 2 or machine) and sys.argv[1] in commands:
         commands[sys.argv[1]]()
     else:
-        fail("Usage: medleyos-remote status|on|off|repair|keep")
+        fail("Usage: medleyos-remote status [--machine]|on|off|repair|keep")
 
 
 if __name__ == "__main__":

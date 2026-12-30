@@ -8,6 +8,6 @@
     },
     "X-KDE-Keywords": "android,waydroid,apk,google,play store,arm,arm64,64-bit,apps,phone,translator,teto,MedleyOS",
     "X-KDE-Keywords[es]": "android,waydroid,apk,google,play store,arm,arm64,64 bits,aplicaciones,móvil,teléfono,traductor,teto,MedleyOS",
-    "X-KDE-System-Settings-Parent-Category": "medleyos",
-    "X-KDE-Weight": 40
+    "X-KDE-System-Settings-Parent-Category": "medleyos-apps",
+    "X-KDE-Weight": 30
 }

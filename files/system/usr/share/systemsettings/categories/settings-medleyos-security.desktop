@@ -1,0 +1,9 @@
+# A group of MedleyOS in System Settings, below the one called MedleyOS.
+[Desktop Entry]
+Type=Service
+X-KDE-System-Settings-Category=medleyos-security
+X-KDE-System-Settings-Parent-Category=
+X-KDE-Weight=8
+Icon=medleyos-protection
+Name=Security
+Name[es]=Seguridad
