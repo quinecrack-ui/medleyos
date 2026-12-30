@@ -635,10 +635,28 @@ msgid "Run it as your own user, without sudo."
 msgstr "Ejecútalo con tu propio usuario, sin sudo."
 
 msgid "All of them are optional, and off unless you turn them on. You can change them later in System Settings > MedleyOS > Virus Protection."
-msgstr "Todas las opciones se activan solo si tú quieres. Puedes cambiarlos después en Preferencias del sistema > MedleyOS > Protección contra virus."
+msgstr "Todas las opciones se activan solo si tú quieres. Puedes cambiarlas después en Preferencias del sistema > MedleyOS > Protección contra virus."
 
-msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory."
-msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema. Solo funciona durante un análisis, y entonces usa cerca de 1 GB de memoria."
+msgid "It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings."
+msgstr "También analiza tus archivos una vez al día y actualiza su lista de virus cada dos días. Puedes cambiar cuándo en Preferencias del sistema."
 
 msgid "Could not prepare the folder \"Windows\" of your home folder."
 msgstr "No se pudo preparar la carpeta \"Windows\" de tu carpeta personal."
+
+msgid "Save memory (clamscan)"
+msgstr "Ahorrar memoria (clamscan)"
+
+msgid "Scan at once (clamd)"
+msgstr "Analizar al instante (clamd)"
+
+msgid "It loads the list of viruses for each scan. Each one takes some seconds to start, 6 or more, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing."
+msgstr "Carga la lista de virus en cada análisis. Cada uno tarda unos segundos en empezar, 6 o más, y usa cerca de 1 GB de memoria hasta que termina. El resto del tiempo no usa nada."
+
+msgid "It keeps the list of viruses loaded, so a small file takes less than a second. In exchange, about 1 GB of memory is in use all the time, also when there is no scan."
+msgstr "Mantiene cargada la lista de virus, así que un archivo pequeño tarda menos de un segundo. A cambio, hay cerca de 1 GB de memoria ocupado todo el tiempo, también cuando no se analiza nada."
+
+msgid "Both find the same viruses, and take about the same time to scan all your files."
+msgstr "Los dos encuentran los mismos virus y tardan más o menos lo mismo en analizar todos tus archivos."
+
+msgid "Could not change how ClamAV works."
+msgstr "No se pudo cambiar cómo funciona ClamAV."

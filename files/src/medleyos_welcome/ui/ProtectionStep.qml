@@ -47,7 +47,11 @@ Step {
         id: antivirusStatus
         program: "medleyos-antivirus"
         Component.onCompleted: run(["status", "--machine"])
-        onFinished: antivirusSwitch.checked = Qt.binding(() => root.antivirusOn)
+        onFinished: {
+            antivirusSwitch.checked = Qt.binding(() => root.antivirusOn);
+            clamscanButton.checked = Qt.binding(() => antivirusStatus.values.engine === "clamscan");
+            clamdButton.checked = Qt.binding(() => antivirusStatus.values.engine === "clamd");
+        }
     }
 
     Command {
@@ -101,7 +105,39 @@ Step {
     }
 
     Paragraph {
-        text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings. It only runs during a scan, when it uses about 1 GB of memory.")
+        text: i18n("It also scans your files once a day and updates its list of viruses every two days. You can change when in System Settings.")
+    }
+
+    // --- clamscan or clamd ---
+
+    QQC2.RadioButton {
+        id: clamscanButton
+        text: i18n("Save memory (clamscan)")
+        checked: antivirusStatus.values.engine === "clamscan"
+        enabled: antivirusStatus.values.enabled !== undefined && !antivirus.running && !antivirusStatus.running
+        onClicked: antivirus.run(["engine", "clamscan"])
+    }
+
+    Paragraph {
+        Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
+        text: i18n("It loads the list of viruses for each scan. Each one takes some seconds to start, 6 or more, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing.")
+    }
+
+    QQC2.RadioButton {
+        id: clamdButton
+        text: i18n("Scan at once (clamd)")
+        checked: antivirusStatus.values.engine === "clamd"
+        enabled: antivirusStatus.values.enabled !== undefined && !antivirus.running && !antivirusStatus.running
+        onClicked: antivirus.run(["engine", "clamd"])
+    }
+
+    Paragraph {
+        Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
+        text: i18n("It keeps the list of viruses loaded, so a small file takes less than a second. In exchange, about 1 GB of memory is in use all the time, also when there is no scan.")
+    }
+
+    Paragraph {
+        text: i18n("Both find the same viruses, and take about the same time to scan all your files.")
     }
 
     Kirigami.Heading {

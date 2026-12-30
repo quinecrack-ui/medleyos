@@ -44,6 +44,8 @@ ColumnLayout {
         onFinished: {
             // Also after an error, put everything back to the real state.
             turnedOnSwitch.checked = Qt.binding(() => root.turnedOn);
+            clamscanButton.checked = Qt.binding(() => status.values.engine === "clamscan");
+            clamdButton.checked = Qt.binding(() => status.values.engine === "clamd");
             scansSwitch.checked = Qt.binding(() => status.values.scans === "yes");
             daysBox.currentIndex = daysBox.indexOfValue(Number(status.values.updatedays));
             updateTime.time = status.values.updatetime ?? "00:00";
@@ -55,11 +57,13 @@ ColumnLayout {
         }
     }
 
-    // While another program scans, look now and then if it has finished.
+    // While another program scans or clamd loads, look now and then if it has
+    // finished.
     Timer {
         interval: 5000
         repeat: true
-        running: root.visible && status.values.scanning === "yes" && !scan.running
+        running: root.visible && !scan.running && (status.values.scanning === "yes"
+            || (root.turnedOn && status.values.engine === "clamd" && status.values.ready === "no"))
         onTriggered: root.refresh()
     }
 
@@ -124,7 +128,45 @@ ColumnLayout {
     }
 
     Paragraph {
-        text: i18n("It only runs during a scan, when it uses about 1 GB of memory. It does not check files when you open them.")
+        text: i18n("It does not check files when you open them.")
+    }
+
+    // --- clamscan or clamd ---
+
+    QQC2.RadioButton {
+        id: clamscanButton
+        text: i18n("Save memory (clamscan)")
+        checked: status.values.engine === "clamscan"
+        enabled: root.loaded && !root.busy && !status.running
+        onClicked: change.run(["engine", "clamscan"])
+    }
+
+    Paragraph {
+        Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
+        text: i18n("It loads the list of viruses for each scan. Each one takes some seconds to start, 6 or more, and uses about 1 GB of memory until it ends. The rest of the time it uses nothing.")
+    }
+
+    QQC2.RadioButton {
+        id: clamdButton
+        text: i18n("Scan at once (clamd)")
+        checked: status.values.engine === "clamd"
+        enabled: root.loaded && !root.busy && !status.running
+        onClicked: change.run(["engine", "clamd"])
+    }
+
+    Paragraph {
+        Layout.leftMargin: Kirigami.Units.gridUnit * 1.5
+        text: i18n("It keeps the list of viruses loaded, so a small file takes less than a second. In exchange, about 1 GB of memory is in use all the time, also when there is no scan.")
+    }
+
+    Paragraph {
+        text: i18n("Both find the same viruses, and take about the same time to scan all your files.")
+    }
+
+    Paragraph {
+        visible: root.turnedOn && status.values.engine === "clamd" && status.values.ready === "no"
+        opacity: 0.75
+        text: i18n("clamd is loading the list of viruses. Until it finishes, scans use clamscan.")
     }
 
     // --- Schedules ---

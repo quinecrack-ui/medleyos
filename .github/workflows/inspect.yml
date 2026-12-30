@@ -4,7 +4,7 @@ permissions: { contents: read }
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v7
       - run: sudo podman run --rm -v "$PWD:/src:ro" ghcr.io/ublue-os/kinoite-main:45 bash /src/vm/clamd.sh 2>&1
