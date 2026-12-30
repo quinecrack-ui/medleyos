@@ -146,9 +146,9 @@ The `mosaic` stage compiles two parts of KDE from the source of the version in t
 
 - The dock is Plasma's task manager with one more element, the tile. A copy of the whole widget with another name was discarded: it would have to be updated by hand with each version of Plasma.
 - The window buttons are Breeze's decoration with another drawing of close, minimize and maximize. It is installed next to Breeze, as `org.medleyos.decoration`. An Aurorae theme (SVG) was considered: it needs no compiling, but it does not follow the color scheme by itself, so it takes two themes, and it does not have the shadows and borders of Breeze.
-- The symbols appear with the pointer on the button, and the buttons of windows that are not in use are gray. The colors are not the only difference between them: the order is always the same, and their names are read by screen readers.
+- The symbols appear with the pointer on the button, and the buttons of windows that are not in use are gray. The color is not the only difference between them: their order never changes.
 - If a patch stops applying, the image is built without that part and GitHub Actions shows a warning: the dock has no marks, or KWin uses Breeze. The same happens when starting an older version of MedleyOS.
-- Both programs of KDE are free software (GPL and LGPL), and the changes are in the repository.
+- Both programs of KDE are free software (GPL), and the changes are in the repository.
 
 ### Settings in four groups, with a summary (2026-12-30)
 

@@ -27,6 +27,8 @@ fetch() { # repository package folder patch
 }
 
 build() { # build-folder target plugin folder
+    # CMAKE_SKIP_RPATH: without it, KWin and Plasma would look for libraries in
+    # /tmp, where any program can write.
     cmake --build "$1" -j"$(nproc)" --target "$2"
     local plugin
     plugin=$(find "$1" -name "$3.so" -print -quit)
@@ -43,7 +45,7 @@ dock() {
     # Only this widget, without what the rest of plasma-desktop needs.
     cp "$FILES/dock.cmake" /tmp/dock/CMakeLists.txt
     cmake -S /tmp/dock -B /tmp/build-dock -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
+        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_RPATH=ON -DBUILD_TESTING=OFF
     build /tmp/build-dock "$plugin" "$plugin" plasma/applets
 }
 
@@ -52,7 +54,7 @@ buttons() {
     fetch breeze plasma-breeze /tmp/buttons window-buttons.patch
     python3 "$FILES/plugin-name.py" /tmp/buttons/kdecoration/breeze.json
     cmake -S /tmp/buttons -B /tmp/build-buttons -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DBUILD_QT5=OFF \
+        -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_RPATH=ON -DBUILD_TESTING=OFF -DBUILD_QT5=OFF \
         -DBUILD_CURSOR=OFF -DWITH_WALLPAPERS=OFF
     build /tmp/build-buttons breezedecoration org.medleyos.decoration \
         org.kde.kdecoration3
