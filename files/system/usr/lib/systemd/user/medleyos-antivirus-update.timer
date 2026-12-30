@@ -1,0 +1,12 @@
+[Unit]
+Description=Download the virus signatures
+
+# Off until the user turns on the antivirus. medleyos-antivirus writes the time
+# that the user chooses in a drop-in.
+[Timer]
+OnCalendar=*-*-* 12:00:00
+# If the computer was off at that time, after the next login.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

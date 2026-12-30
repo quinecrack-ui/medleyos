@@ -1,0 +1,12 @@
+[Unit]
+Description=Download the virus signatures
+Documentation=https://github.com/quinecrack-ui/medleyos
+
+[Service]
+# It ends by itself: no part of ClamAV stays in memory.
+Type=exec
+ExecStart=/usr/bin/medleyos-antivirus scheduled update
+# Behind everything that the user is doing.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle

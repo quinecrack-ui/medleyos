@@ -1,0 +1,13 @@
+# Right click on files and folders in Dolphin. medleyos-antivirus copies it to
+# the user's folder while the antivirus is on.
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=medleyos-antivirus;
+X-KDE-Priority=TopLevel
+
+[Desktop Action medleyos-antivirus]
+Name=Scan for Viruses
+Name[es]=Analizar en busca de virus
+Icon=security-high
+Exec=/usr/bin/medleyos-antivirus scan %F

@@ -1,0 +1,587 @@
+#!/usr/bin/python3
+"""Looks for viruses in your files with ClamAV. Off by default.
+
+Usage: medleyos-antivirus enable|disable
+       medleyos-antivirus status [--machine]
+       medleyos-antivirus update
+       medleyos-antivirus scan FILE...
+       medleyos-antivirus scan-home
+       medleyos-antivirus stop
+       medleyos-antivirus schedule updates DAYS HH:MM
+       medleyos-antivirus schedule scans on|off HH:MM
+       medleyos-antivirus quarantine|delete|restore|ignore ID
+
+  enable      Download the signatures, the list of viruses that ClamAV knows,
+              turn on the schedules and add "Scan for Viruses" to the right
+              click menu. "disable" undoes it. Files in quarantine stay.
+  update      Download the newest signatures.
+  scan        Look for viruses in files and folders.
+  scan-home   The same in the home folder, without games, music, video and
+              what is only a cache.
+  stop        Stop the scan that is running.
+  schedule    updates: every how many DAYS (0: never) and when.
+              scans: once a day at that time, or off. If the computer was off,
+              it is done after the next login.
+  quarantine  Move a file that was found to a folder where it cannot be opened.
+  restore     Take a file out of quarantine and do not report it again.
+  ignore      Do not report a file again.
+  --machine   Print key=value lines for programs (see below).
+
+Do not use sudo: everything belongs to the user, also the signatures, so no
+part of it runs as administrator. ClamAV only runs during a scan, because its
+signatures take more than 1 GB of memory. Nothing is ever deleted or moved
+unless the user asks.
+
+The scheduled scan looks only at the files that changed since the last one,
+and once a week at all of them, because new signatures can recognize an old
+file.
+
+System Settings and the assistant use `status --machine`. Keep the names:
+  enabled=yes|no   scanning=yes|no   updated=DATE   scanned=DATE (or empty)
+  updatedays=N     updatetime=HH:MM  scans=yes|no   scantime=HH:MM
+  found=ID|found or quarantined|VIRUS|PATH          one line for each file
+"scan", "scan-home" and "update" print progress=N, from 0 to 100.
+"""
+
+import fcntl
+import gettext
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import date, datetime
+from pathlib import Path
+
+# In the image, /usr/lib/medleyos.
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+sys.dont_write_bytecode = True
+
+from launcher import desktop  # noqa: E402
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+SHARE = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+DATA = SHARE / "medleyos/antivirus"
+SIGNATURES = DATA / "signatures"
+QUARANTINE = DATA / "quarantine"
+STATE = DATA / "state.json"
+LOCK = DATA / "scan.lock"
+MENU = SHARE / "kio/servicemenus/medleyos-antivirus.desktop"
+MENU_SOURCE = Path("/usr/share/medleyos/antivirus-menu.desktop")
+UNITS = CONFIG / "systemd/user"
+UPDATE_TIMER = "medleyos-antivirus-update.timer"
+SCAN_TIMER = "medleyos-antivirus-scan.timer"
+
+DEFAULTS = {"enabled": False, "updated": 0, "scanned": 0, "scanned_all": 0,
+            "update_days": 2, "update_time": "12:00", "scans": True, "scan_time": "13:00",
+            "found": [], "ignored": []}
+
+LARGEST = 400     # MB: ClamAV does not look inside larger files
+AFTER_BOOT = 600  # seconds that a scheduled task waits after the computer starts
+WEEK = 7 * 24 * 3600
+
+# What scan-home leaves out, inside the home folder.
+FOLDERS = (".cache", ".local/share/Steam", ".local/share/containers", ".local/share/waydroid",
+           ".local/share/Trash", ".var/app/com.valvesoftware.Steam")
+# Large files that no system runs: music, video, pictures and data of games.
+KINDS = tuple("""
+    .aac .avi .flac .gif .jpeg .jpg .m4a .m4v .mkv .mov .mp3 .mp4 .mpg .ogg .opus .png .raw
+    .wav .webm .webp .assets .bnk .bsa .forge .pak .ress .ucas .utoc .vpk .wad .wem .qcow2
+    .vdi .vmdk""".split())
+
+_ = gettext.translation("kcm_medleyos_protection", "/usr/share/locale", fallback=True).gettext
+
+
+def fail(message):
+    say(message)
+    sys.exit(1)
+
+
+def say(line):
+    """Prints a line. A page that was closed does not stop the work."""
+    try:
+        print(line, flush=True)
+    except BrokenPipeError:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+
+
+# --- State ---
+
+def read_state():
+    try:
+        return DEFAULTS | json.loads(STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(DEFAULTS)
+
+
+def change_state(**values):
+    """Changes some values, also if another command is changing others."""
+    DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(DATA / "state.lock", "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = read_state()
+        for name, value in values.items():
+            state[name] = value(state[name]) if callable(value) else value
+        new = STATE.with_suffix(".new")
+        new.write_text(json.dumps(state, indent=1), encoding="utf-8")
+        new.replace(STATE)
+    return state
+
+
+# --- Turning it on and off ---
+
+def systemctl(*arguments):
+    return subprocess.run(["systemctl", "--user", *arguments], check=False,
+                          capture_output=True).returncode == 0
+
+
+def apply_schedules(state):
+    """Writes the times that the user chose and starts or stops the timers."""
+    timers = ((UPDATE_TIMER, state["update_days"] > 0, state["update_time"]),
+              (SCAN_TIMER, state["scans"], state["scan_time"]))
+    for timer, _wanted, hour in timers:
+        folder = UNITS / f"{timer}.d"
+        folder.mkdir(parents=True, exist_ok=True)
+        # The empty line removes the time that the unit has.
+        (folder / "schedule.conf").write_text(
+            f"[Timer]\nOnCalendar=\nOnCalendar=*-*-* {hour}:00\n", encoding="utf-8")
+    systemctl("daemon-reload")
+    for timer, wanted, _hour in timers:
+        turned_on = state["enabled"] and wanted
+        if turned_on:
+            done = systemctl("enable", timer) and systemctl("restart", timer)
+        else:
+            done = systemctl("disable", "--now", timer)
+        if not done:
+            fail("Could not change the schedule.")
+
+
+def enable():
+    update()
+    MENU.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(MENU_SOURCE, MENU)
+    MENU.chmod(0o755)  # Dolphin only trusts the menus of the user that can run
+    apply_schedules(change_state(enabled=True))
+
+
+def disable():
+    stop()
+    apply_schedules(change_state(enabled=False, updated=0, scanned=0, scanned_all=0))
+    MENU.unlink(missing_ok=True)
+    for timer in (UPDATE_TIMER, SCAN_TIMER):
+        shutil.rmtree(UNITS / f"{timer}.d", ignore_errors=True)
+    shutil.rmtree(SIGNATURES, ignore_errors=True)
+    systemctl("daemon-reload")
+
+
+def schedule(**values):
+    hour = values.get("update_time") or values.get("scan_time")
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", hour):
+        fail("The time has to be like 09:30.")
+    state = change_state(**values)
+    if state["enabled"]:
+        apply_schedules(state)
+
+
+# --- Signatures ---
+
+def update():
+    SIGNATURES.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(DATA / "update.lock", "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with tempfile.NamedTemporaryFile("w", suffix=".conf") as config:
+            config.write(f"DatabaseDirectory {SIGNATURES}\nDatabaseMirror database.clamav.net\n"
+                         "DNSDatabaseInfo current.cvd.clamav.net\nTestDatabases no\n")
+            config.flush()
+            say("step=signatures")
+            result = subprocess.run(["freshclam", f"--config-file={config.name}", "--stdout"],
+                                    capture_output=True, text=True, errors="replace", check=False)
+    if result.returncode != 0 or not has_signatures():
+        print(result.stdout[-2000:], file=sys.stderr)
+        fail("Could not download the virus signatures. Check the internet connection and try again.")
+    change_state(updated=time.time())
+
+
+def has_signatures():
+    return any(SIGNATURES.glob("main.c[lv]d")) and any(SIGNATURES.glob("daily.c[lv]d"))
+
+
+# --- Scanning ---
+
+def files_in(folder, since=0):
+    """The files of the home folder that are worth looking at."""
+    skipped = {HOME / name for name in FOLDERS} | {DATA}
+    for root, folders, names in os.walk(folder):
+        here = Path(root)
+        folders[:] = [name for name in folders if here / name not in skipped
+                      # The cache of each Flatpak app: ~/.var/app/ID/cache.
+                      and not (name == "cache" and here.parent == HOME / ".var/app")]
+        for name in names:
+            if name.lower().endswith(KINDS):
+                continue
+            path = os.path.join(root, name)
+            try:
+                status = os.lstat(path)
+            except OSError:
+                continue
+            # The change time cannot be set by the program that made the file.
+            if stat.S_ISREG(status.st_mode) and status.st_size and status.st_ctime >= since:
+                yield path
+
+
+def files_of(paths):
+    """The files that the user chose, with everything in the folders."""
+    for path in paths:
+        if os.path.isdir(path):
+            for root, _folders, names in os.walk(path):
+                if Path(root).is_relative_to(DATA):
+                    continue
+                yield from (file for file in (os.path.join(root, name) for name in names)
+                            if os.path.isfile(file) and not os.path.islink(file))
+        elif os.path.isfile(path):
+            yield path
+
+
+def run_clamscan(files, on_progress):
+    """Returns ({path: virus}, files that could not be scanned)."""
+    # ClamAV reads one name in each line.
+    wanted = [file for file in files if "\n" not in file]
+    skipped = len(files) - len(wanted)
+    limit = LARGEST * 1024 * 1024
+    for file in list(wanted):
+        try:
+            large = os.path.getsize(file) > limit
+        except OSError:
+            large = True
+        if large:
+            wanted.remove(file)
+            skipped += 1
+    if not wanted:
+        return {}, skipped
+    found, done, output = {}, 0, []
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", errors="surrogateescape") as names:
+        names.write("".join(f"{file}\n" for file in wanted))
+        names.flush()
+        command = ["clamscan", "--stdout", "--no-summary", f"--database={SIGNATURES}",
+                   f"--file-list={names.name}", f"--max-filesize={LARGEST}M",
+                   f"--max-scansize={LARGEST}M"]
+        try:
+            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                       text=True, errors="surrogateescape")
+        except OSError:
+            fail("ClamAV is not working.")
+        with process:
+            try:
+                for line in process.stdout:
+                    line = line.rstrip("\n")
+                    output.append(line)
+                    del output[:-20]
+                    # From the end: names can contain ": ".
+                    path, _colon, answer = line.rpartition(": ")
+                    if not path.startswith("/"):
+                        continue
+                    done += 1
+                    if answer.endswith(" FOUND"):
+                        found[path] = answer.removesuffix(" FOUND")
+                    elif answer != "OK" and answer != "Empty file":
+                        skipped += 1
+                    on_progress(min(100, done * 100 // len(wanted)))
+            except BaseException:
+                process.terminate()
+                raise
+    # 0: nothing, 1: viruses, 2: errors, which can be files that it cannot read.
+    if process.returncode not in (0, 1, 2) or not done:
+        print("\n".join(output), file=sys.stderr)
+        fail("ClamAV is not working.")
+    return found, skipped
+
+
+def scan(files, title, quiet=False):
+    """Scans, saves what it finds and says it. quiet: only if it finds something."""
+    if not has_signatures():
+        fail("Turn on the antivirus first, in System Settings > Virus Protection.")
+    with open(LOCK, "a+", encoding="utf-8") as lock:
+        # One at a time, because of the memory.
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        lock.truncate(0)
+        lock.write(str(os.getpid()))
+        lock.flush()
+        view = None if quiet else desktop.Progress(title)
+        last = [-1]
+
+        def progress(percent):
+            if percent != last[0]:
+                last[0] = percent
+                say(f"progress={percent}")
+                if view:
+                    view.update("", percent)
+
+        try:
+            files = list(files)
+            found, skipped = run_clamscan(files, progress) if files else ({}, 0)
+        finally:
+            if view:
+                view.close()
+            lock.truncate(0)
+    news = save_found(found)
+    tell(len(files), len(news), skipped, quiet)
+    return news
+
+
+def save_found(found):
+    news = []
+    ignored = set(read_state()["ignored"])
+    for path, virus in found.items():
+        try:
+            checksum = digest(path)
+        except OSError:
+            continue
+        if checksum not in ignored:
+            news.append({"id": secrets.token_hex(4), "state": "found", "virus": virus,
+                         "path": path, "checksum": checksum})
+    paths = {entry["path"] for entry in news}
+    change_state(found=lambda old: [entry for entry in old if entry["state"] != "found"
+                                    or entry["path"] not in paths] + news)
+    return news
+
+
+def digest(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def tell(files, found, skipped, quiet):
+    if found:
+        desktop.notify(_("Possible viruses found: %d") % found,
+                       _("Do not open them. Choose what to do with each file in System Settings."),
+                       "dialog-warning",
+                       (_("See the Files"), ["systemsettings", "kcm_medleyos_protection"]))
+    elif not quiet:
+        text = _("Files scanned: %d.") % (files - skipped)
+        if skipped:
+            text += " " + _("Files that could not be scanned, for example because they are too large: %d.") % skipped
+        desktop.notify(_("No known viruses found"), text, "security-high")
+
+
+def scan_home(scheduled=False):
+    state, now = read_state(), time.time()
+    # Two hours less, so that a scan at the same time next week is a week later.
+    everything = not scheduled or now - state["scanned_all"] > WEEK - 7200
+    since = 0 if everything else state["scanned"]
+    scan(files_in(HOME, since), _("Looking for viruses in your files"), quiet=scheduled)
+    change_state(scanned=now, **({"scanned_all": now} if everything else {}))
+
+
+def scan_files(names):
+    paths = [os.path.abspath(name) for name in names]
+    if not all(os.path.exists(path) for path in paths):
+        fail("That file no longer exists.")
+    scan(files_of(paths), _("Looking for viruses"))
+
+
+def scanning():
+    """The process of the scan that is running, or None."""
+    try:
+        with open(LOCK, encoding="utf-8") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                return None
+            except BlockingIOError:
+                return int(lock.read() or 0) or None
+    except (OSError, ValueError):
+        return None
+
+
+def stop():
+    process = scanning()
+    if process:
+        os.kill(process, signal.SIGTERM)
+
+
+# --- Scheduled tasks ---
+
+def wait_after_boot():
+    """The disk is busy while the desktop loads."""
+    with open("/proc/uptime", encoding="utf-8") as file:
+        time.sleep(max(0, AFTER_BOOT - float(file.read().split()[0])))
+
+
+def scheduled(task):
+    state = read_state()
+    if not state["enabled"]:
+        return
+    wait_after_boot()
+    if task == "scan":
+        scan_home(scheduled=True)
+        return
+    # The timer runs every day, because systemd has no "every N days".
+    days = (date.today() - date.fromtimestamp(state["updated"])).days
+    if days >= state["update_days"]:
+        update()
+
+
+# --- What was found ---
+
+def entry_of(app_id):
+    entry = next((e for e in read_state()["found"] if e["id"] == app_id), None)
+    if not entry:
+        fail("That file is not in the list.")
+    return entry
+
+
+def forget(entry, **others):
+    change_state(found=lambda old: [e for e in old if e["id"] != entry["id"]], **others)
+
+
+def is_the_same(entry):
+    """The file is still there and nobody changed it. If not, forgets it."""
+    path = entry["path"]
+    try:
+        if not os.path.islink(path) and digest(path) == entry["checksum"]:
+            return True
+    except OSError:
+        pass
+    forget(entry)
+    fail("The file has changed or is no longer there. Scan it again.")
+
+
+def quarantine(app_id):
+    entry = entry_of(app_id)
+    if entry["state"] != "found":
+        return
+    is_the_same(entry)
+    QUARANTINE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    place = QUARANTINE / app_id
+    mode = stat.S_IMODE(os.stat(entry["path"]).st_mode)
+    try:
+        shutil.move(entry["path"], place)
+        place.chmod(0)
+    except OSError:
+        fail("Could not move the file. It may be on a disk where you cannot write.")
+    changed = entry | {"state": "quarantined", "mode": mode}
+    change_state(found=lambda old: [changed if e["id"] == app_id else e for e in old])
+
+
+def delete(app_id):
+    entry = entry_of(app_id)
+    if entry["state"] == "found":
+        is_the_same(entry)
+    place = QUARANTINE / app_id if entry["state"] == "quarantined" else Path(entry["path"])
+    try:
+        place.unlink(missing_ok=True)
+    except OSError:
+        fail("Could not delete the file. It may be on a disk where you cannot write.")
+    forget(entry)
+
+
+def ignore(app_id):
+    entry = entry_of(app_id)
+    if entry["state"] == "quarantined":
+        restore(app_id)
+        return
+    forget(entry, ignored=lambda old: old + [entry["checksum"]])
+
+
+def restore(app_id):
+    entry = entry_of(app_id)
+    if entry["state"] != "quarantined":
+        fail("That file is not in the list.")
+    place, target = QUARANTINE / app_id, Path(entry["path"])
+    number = 1
+    while os.path.lexists(target):  # never over another file
+        number += 1
+        target = Path(entry["path"]).with_stem(f"{Path(entry['path']).stem} ({number})")
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        place.chmod(entry["mode"])
+        shutil.move(place, target)
+    except OSError:
+        fail("Could not move the file. It may be on a disk where you cannot write.")
+    forget(entry, ignored=lambda old: old + [entry["checksum"]])
+
+
+# --- Status ---
+
+def show_status(machine):
+    state = read_state()
+
+    def word(value):
+        return "yes" if value else "no"
+
+    def moment(seconds):
+        return datetime.fromtimestamp(seconds).strftime("%Y-%m-%d %H:%M") if seconds else ""
+
+    if machine:
+        print(f"enabled={word(state['enabled'])}\nscanning={word(scanning())}\n"
+              f"updated={moment(state['updated'])}\nscanned={moment(state['scanned'])}\n"
+              f"updatedays={state['update_days']}\nupdatetime={state['update_time']}\n"
+              f"scans={word(state['scans'])}\nscantime={state['scan_time']}")
+        for entry in state["found"]:
+            path = re.sub(r"[\x00-\x1f]", "?", entry["path"]).encode(errors="replace").decode()
+            print(f"found={entry['id']}|{entry['state']}|{entry['virus'].replace('|', ' ')}|{path}")
+        return
+    print(f"Antivirus:   {'on' if state['enabled'] else 'off'}")
+    print(f"Signatures:  {moment(state['updated']) or 'never downloaded'}")
+    print(f"Last scan:   {moment(state['scanned']) or 'never'}")
+    for entry in state["found"]:
+        print(f"{entry['id']}  {entry['state']}  {entry['virus']}  {ascii(entry['path'])}")
+
+
+def main(arguments):
+    if arguments in ([], ["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if os.geteuid() == 0:
+        fail("Run it as your own user, without sudo.")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    match arguments:
+        case ["enable"]:
+            enable()
+        case ["disable"]:
+            disable()
+        case ["status"] | ["status", "--machine"]:
+            show_status(len(arguments) == 2)
+        case ["update"]:
+            update()
+        case ["scan", _, *_]:
+            try:
+                scan_files(arguments[1:])
+            except SystemExit as error:
+                if error.code == 1:
+                    desktop.notify(_("Could not scan for viruses"),
+                                   _("Turn on the antivirus, or turn it off and on again, in System Settings > Virus Protection."),
+                                   "dialog-error")
+                raise
+        case ["scan-home"]:
+            scan_home()
+        case ["stop"]:
+            stop()
+        case ["scheduled", ("scan" | "update") as task]:
+            scheduled(task)
+        case ["schedule", "updates", days, hour] if re.fullmatch(r"\d{1,2}", days):
+            schedule(update_days=int(days), update_time=hour)
+        case ["schedule", "scans", ("on" | "off") as value, hour]:
+            schedule(scans=value == "on", scan_time=hour)
+        case ["quarantine", app_id]:
+            quarantine(app_id)
+        case ["delete", app_id]:
+            delete(app_id)
+        case ["restore", app_id]:
+            restore(app_id)
+        case ["ignore", app_id]:
+            ignore(app_id)
+        case _:
+            print(__doc__.split("\n\n")[1])
+            sys.exit(2)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
