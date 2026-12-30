@@ -478,6 +478,22 @@ Wine does not say if a program worked. The launcher reads the file first and exp
 
 WinBoat has no command to open a file. The launcher starts its container and opens the program with FreeRDP, with the same options as WinBoat 0.9.0. If a newer WinBoat changes them, `windows.py` has to follow.
 
+### A maximized Android app hides the others (2026-12-29)
+
+The maximize button that Android draws, and F11, change the app to full screen inside Android. Android then stops drawing the rest, and their windows disappear until that app is closed or made smaller. It happens in the framework of Waydroid, which has no setting for it, so the Android Apps page and the README explain it. Removing the button was the alternative, and it also removes a useful function.
+
+### Android takes its notifications with it when it closes (2026-12-29)
+
+Waydroid copies the notifications of Android to the desktop, but it does not remove them when Android closes. Some apps also show theirs again every time Android starts: the download manager of Android does it with every finished download, so opening Android filled a corner of the screen.
+
+`files/scripts/clean-waydroid-notifications.py` adds two calls to `notification_manager.py` of Waydroid at build time, to the class in `files/system/usr/lib/medleyos/waydroid_notifications.py`:
+
+- When the Waydroid session ends, the notifications that it has on the desktop are closed.
+- During the first three minutes of a session, a notification with the same app, title and text as one from an earlier session is not shown. New ones always are. For this, the SHA-256 sums of the last 200 are kept in `~/.local/state/medleyos/android-notifications`, never their text.
+- Empty notifications, which Android uses only to group others, are not shown.
+
+Clearing them inside Android was the alternative. It does not help when the computer is turned off with Android open, which is the usual case, and it depends on the internal numbers of each Android version. The build stops if Waydroid changes its file, instead of leaving the change out in silence.
+
 ### A MedleyOS group in System Settings (2026-12-29)
 
 The pages of MedleyOS were spread over the groups of Plasma, and Docker, Android or the Wallpaper Engine integration could only be changed in the assistant or in a terminal. Now they are together, first in the list, and each part has a page. The assistant stays, because it is what a new user sees.
