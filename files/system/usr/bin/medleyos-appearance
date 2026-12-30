@@ -17,7 +17,8 @@ Usage: medleyos-appearance status [--machine]
           window buttons of Breeze at the right.
   menu    Changes the application menu of the panels, and leaves the rest as it
           is: "medleyos" has an area for Linux, Windows and Android, and
-          "plasma" is Plasma's own menu.
+          "plasma" is Plasma's own menu. In a Mosaic desktop from before
+          that menu existed, "medleyos" also puts the new window buttons.
 
 It runs as the user, inside the Plasma session, and changes only that user's
 settings. The same can be done by hand in System Settings > Colors & Themes
@@ -162,6 +163,11 @@ def current_menu():
     return next((name for name, menu in MENUS.items() if menu == answer), "other")
 
 
+def read_buttons(key):
+    return (run(["kreadconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
+                 "--key", key]) or "").strip()
+
+
 def set_buttons(left, right, library, theme):
     """Window decoration and its buttons, with KWin's letters: X close,
     I minimize, A maximize, H help, M menu, S on all desktops."""
@@ -248,6 +254,7 @@ def set_menu(name):
     menu = current_menu()
     if menu == name:
         return
+    mosaic = current_desktop() == "mosaic"
     if menu == "other":
         fail("There is no panel with the application menu.")
     # In the file and not with a script, so that the menu keeps its place in
@@ -260,6 +267,12 @@ def set_menu(name):
         path.write_text(replace_menu(content, MENUS[menu], MENUS[name]), encoding="utf-8")
     finally:
         run(["systemctl", "--user", "start", SHELL_SERVICE])
+    # The first Mosaic had the buttons of Breeze. Plasma copies the values of
+    # the global theme to ~/.config/kdedefaults only once for each user, so
+    # those of a newer version do not arrive with the update.
+    if (name == "medleyos" and mosaic
+            and (read_buttons("library"), read_buttons("ButtonsOnLeft")) == ("org.kde.breeze", "XIA")):
+        set_buttons("XIA", "", "org.medleyos.decoration", "MedleyOS")
 
 
 def set_icons(name):

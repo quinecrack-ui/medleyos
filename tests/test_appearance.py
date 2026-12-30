@@ -28,6 +28,7 @@ class DesktopTest(unittest.TestCase):
         self.write("old panels")
         self.desktop = "other"
         self.icons = "breeze-dark"
+        self.decoration = {}
         self.menu = "org.kde.plasma.kickoff"
         self.closing = "written when Plasma closes"
         self.commands = []
@@ -50,6 +51,8 @@ class DesktopTest(unittest.TestCase):
             self.write(self.closing)
         if command[0] == "kreadconfig6" and command[-1] == "Theme":
             return self.icons + "\n"
+        if command[0] == "kreadconfig6":
+            return self.decoration.get(command[-1], "") + "\n"
         return ""
 
     def plasma(self, script):
@@ -106,6 +109,22 @@ class DesktopTest(unittest.TestCase):
                          self.closing.replace("kde.plasma.kickoff\n", "medleyos.menu\n")
                          .replace("popupWidth=640\n", ""))
         self.assertEqual([command[2] for command in self.commands], ["stop", "start"])
+
+    def test_the_menu_brings_the_buttons_to_the_first_mosaic(self):
+        self.closing = "[Applets][3]\nplugin=org.kde.plasma.kickoff\n"
+        for desktop, library, left, expected in (
+                ("mosaic", "org.kde.breeze", "XIA",
+                 ["XIA", "", "org.medleyos.decoration", "MedleyOS"]),
+                ("mosaic", "org.medleyos.decoration", "XIA", []),
+                ("mosaic", "org.kde.oxygen", "XIA", []),
+                ("mosaic", "org.kde.breeze", "MS", []),
+                ("other", "org.kde.breeze", "XIA", [])):
+            with self.subTest(desktop=desktop, library=library, left=left):
+                self.commands.clear()
+                self.desktop = desktop
+                self.decoration = {"library": library, "ButtonsOnLeft": left}
+                appearance.set_menu("medleyos")
+                self.assertEqual(self.buttons(), expected)
 
     def test_menu_already_chosen(self):
         appearance.set_menu("plasma")

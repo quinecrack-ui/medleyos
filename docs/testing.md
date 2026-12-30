@@ -315,7 +315,7 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Look and Bars, with a user who had MedleyOS before Mosaic: after the update the panels are the same as before. "Use the Mosaic Desktop" changes them, with the pinned apps in the dock. "Go Back to the Previous Desktop" brings back the same panels, widgets and wallpaper, with the window buttons at the right.
 - [ ] The same with two monitors and with a wallpaper of Wallpaper Engine.
 - [ ] Summary: each switch agrees with the page of the feature, and selecting a name opens that page. Turning on Easy Anti-Cheat and turning off the copies ask first; Cancel leaves the switch as it was.
-- [ ] Look and Bars: turning off the switch of the menu puts the one of Plasma in the same place of the dock, with the same pinned apps, and turning it on brings back the other. A user who had the first Mosaic, with the menu of Plasma, can turn it on too.
+- [ ] Look and Bars: turning off the switch of the menu puts the one of Plasma in the same place of the dock, with the same pinned apps, and turning it on brings back the other. A user who had the first Mosaic, with the menu of Plasma, can turn it on too, and also gets the window buttons with the shape of tiles.
 - [ ] Remote Access: turning it on asks for the password and shows the button to sign in to Tailscale, and at the end the address. Turning it off brings back the login screen and sleep.
 - [ ] Wallpaper Engine: the switch agrees with `medleyos-wallpaper-engine status`.
 - [ ] Closing the password window leaves every switch as it was.
