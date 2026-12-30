@@ -322,6 +322,8 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] The assistant and System Settings > Virus Protection show the three options off, and `systemctl is-enabled medleyos-protection-copy.timer` says `disabled`.
 - [ ] An `.exe` directly in the home folder opens.
 - [ ] With "Isolate Windows programs" on, Notepad++ cannot save in Documents, shows the folder "Windows" as drive W:, and saves there. The programs installed before still open. With it off, it can save in Documents again.
+- [ ] "Open List" shows all the Windows programs: the four of PuTTY, which change together, and one installed from Bottles in another bottle. Taken out, the one of Bottles opens from the menu with drive H:, and its old entry is hidden. Isolated again, the old entry comes back.
+- [ ] A program that is not isolated shows Documents and Downloads in drive H:. An isolated one has no drive H:.
 - [ ] With the isolation on, turning off the one of 7-Zip in the list lets it open and save files in Documents, with its settings. Another program still cannot. Turning it on again, uninstalling 7-Zip and installing it again work.
 - [ ] Turning on the antivirus downloads the signatures without a password, and "Scan for Viruses" appears with a right click in Dolphin. Turning it off removes both.
 - [ ] Scanning the [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/), which is harmless, shows a notification whose button opens the page. Quarantine, Restore, Ignore and Delete work.

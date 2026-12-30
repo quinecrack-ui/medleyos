@@ -407,3 +407,6 @@ msgstr "No se pudieron copiar los programas de Windows. Comprueba el espacio lib
 #. Button of the "Open With" window (files/scripts/open-with-default.patch).
 msgid "Set as Default and Open"
 msgstr "Seleccionar como predeterminada y abrir"
+
+msgid "%s was installed from Bottles. Uninstall it there."
+msgstr "%s se instaló desde Bottles. Desinstálalo allí."

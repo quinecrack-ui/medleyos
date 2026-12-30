@@ -15,7 +15,7 @@ Usage: medleyos-protection status [--machine]
   isolate-app  "off" lets one of the installed programs work normally while
            the others are isolated. The first time, it gets a copy of the
            Windows folders for itself, so that the others cannot change it.
-           `medleyos-open list` shows the IDs.
+           `medleyos-protection status --machine` shows the IDs.
   copies   Keep copies of the home folders of all users. Only administrators
            can change or delete a copy. "off" deletes them.
     set    Make a copy every HOURS (6, 12, 24, 48 or 168), keep each one for
@@ -32,8 +32,10 @@ again or changes a lot (EXCLUDED).
 
 The assistant and System Settings use `status --machine`. Keep the names:
   isolated=yes|no
-  program=ID|yes|NAME   one line for each installed Windows program. yes or no:
-                    it is isolated when the option is on
+  program=ID|yes|BOTTLE|NAME   one line for each Windows program. yes or no: it
+                    is isolated when the option is on. Programs installed
+                    together have the same ID. BOTTLE: name of the bottle,
+                    if the user made it in Bottles
   supported=yes|no (copies need Btrfs)   copies=yes|no
   space=yes|no      no: the disk is too full to make new copies
   every=HOURS   keep=DAYS   minfree=PERCENT
@@ -289,8 +291,8 @@ def set_program(app_id, isolate):
     if os.geteuid() == 0:
         fail("Run it as your own user, without sudo.")
     from launcher import desktop, windows
-    app = desktop.load(app_id)
-    if not app or app["kind"] != "windows":
+    app = next((app for app in windows.all_programs() if app["id"] == app_id), None)
+    if not app:
         fail("That program is no longer installed.")
     try:
         windows.set_free(app, not isolate)
@@ -308,13 +310,15 @@ def show_status(machine):
     def word(value):
         return "yes" if value else "no"
 
-    from launcher import desktop, windows
+    from launcher import windows
 
     isolated, on, copies = windows.isolated(), turned_on(), my_copies()
     if machine:
         print(f"isolated={word(isolated)}")
-        for app in desktop.apps("windows"):
-            print(f"program={app['id']}|{word(not windows.is_free(app))}|{app['name']}")
+        for app in windows.all_programs():
+            for program in app["programs"]:
+                print(f"program={app['id']}|{word(not windows.is_free(app))}"
+                      f"|{app.get('external', '').replace('|', ' ')}|{program['name']}")
         print(f"supported={word(supported())}")
         print(f"copies={word(on)}")
         print(f"space={word(enough_space())}")

@@ -315,7 +315,7 @@ def sort_menu():
     refresh_menu()
 
 
-def entry(app_id, name, command, icon, wm_class=""):
+def entry(app_id, name, command, icon, wm_class="", uninstall=True):
     """The menu entry of a Windows program, which medleyos-open starts."""
     return ("[Desktop Entry]\n"
             "Type=Application\n"
@@ -325,9 +325,9 @@ def entry(app_id, name, command, icon, wm_class=""):
             "Terminal=false\n"
             f"Categories={SECTIONS['windows']};\n"
             + (f"StartupWMClass={escape(wm_class)}\n" if wm_class else "")
-            + "Actions=medleyos-uninstall;\n"
-            f"X-MedleyOS-App={app_id}\n\n"
-            + uninstall_action(app_id))
+            + ("Actions=medleyos-uninstall;\n" if uninstall else "")
+            + f"X-MedleyOS-App={app_id}\n"
+            + (f"\n{uninstall_action(app_id)}" if uninstall else ""))
 
 
 def add_uninstall(content, app_id):

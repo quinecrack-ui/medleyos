@@ -19,7 +19,8 @@ KCM.SimpleKCM {
     readonly property bool isolated: status.values.isolated === "yes"
     readonly property bool copiesOn: status.values.copies === "yes"
     readonly property bool busy: status.running || isolate.running || copies.running
-    // {id, isolated, name} of each installed Windows program.
+    // {id, isolated, bottle, name} of each Windows program in the menu. Those installed
+    // together have the same id.
     property list<var> programs: []
     // Names of the copies, newest first.
     property list<string> found: []
@@ -40,8 +41,8 @@ KCM.SimpleKCM {
             isolateSwitch.checked = Qt.binding(() => root.isolated);
             copiesSwitch.checked = Qt.binding(() => root.copiesOn);
             root.programs = status.all("program").map(line => {
-                const [id, isolated, ...name] = line.split("|");
-                return { id, isolated: isolated === "yes", name: name.join("|") };
+                const [id, isolated, bottle, ...name] = line.split("|");
+                return { id, isolated: isolated === "yes", bottle, name: name.join("|") };
             });
             root.found = status.all("copy");
             everyBox.currentIndex = everyBox.indexOfValue(Number(status.values.every));
@@ -127,43 +128,20 @@ KCM.SimpleKCM {
             text: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
         }
 
-        Paragraph {
-            visible: root.isolated && root.programs.length > 0
-            text: i18n("These programs are installed. Turn off the isolation of the ones that need your documents, such as 7-Zip, and that you trust.")
-        }
+        RowLayout {
+            visible: root.isolated
+            spacing: Kirigami.Units.largeSpacing
 
-        Repeater {
-            model: root.isolated ? root.programs : []
-
-            RowLayout {
-                id: program
-
-                required property var modelData
-                spacing: Kirigami.Units.largeSpacing
-
-                QQC2.Switch {
-                    checked: program.modelData.isolated
-                    enabled: !root.busy
-                    Accessible.name: programLabel.text
-                    onToggled: isolate.run(["isolate-app", program.modelData.id, checked ? "on" : "off"])
-                }
-
-                Paragraph {
-                    id: programLabel
-                    text: program.modelData.isolated ? i18n("%1: isolated", program.modelData.name) : i18n("%1: works normally", program.modelData.name)
-                }
+            QQC2.Button {
+                text: i18n("Open List")
+                icon.name: "view-list-details"
+                enabled: root.programs.length > 0
+                onClicked: programsDialog.open()
             }
-        }
 
-        Paragraph {
-            visible: isolate.running
-            text: i18n("This can take a minute…")
-        }
-
-        Paragraph {
-            visible: root.isolated && root.programs.length > 0
-            opacity: 0.75
-            text: i18n("MedleyOS makes a copy of the Windows folders for each of them, so that the isolated programs cannot change it. It protects them from that moment: if there was a virus already, it is copied too. Programs that you open without installing them are always isolated.")
+            Paragraph {
+                text: root.programs.length > 0 ? i18n("Choose which programs are isolated and which work normally, such as 7-Zip, which needs your documents.") : i18n("The Windows programs that you install appear here, to choose which are isolated.")
+            }
         }
 
         Kirigami.Heading {
@@ -315,6 +293,15 @@ KCM.SimpleKCM {
             icon.name: "edit-delete"
             onClicked: root.askToDelete("all")
         }
+    }
+
+    ProgramsDialog {
+        id: programsDialog
+        programs: root.programs
+        busy: root.busy
+        working: isolate.running
+        errorText: isolate.errorText
+        onIsolateProgram: (id, isolated) => isolate.run(["isolate-app", id, isolated ? "on" : "off"])
     }
 
     Kirigami.PromptDialog {

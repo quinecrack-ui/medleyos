@@ -45,6 +45,8 @@ modules:
         # Containers of other distributions, for .deb and .rpm files
         # (medleyos-open).
         - distrobox
+        # Reads the list of programs of Bottles (medleyos-protection).
+        - python3-pyyaml
         # The questions and warnings of medleyos-open.
         - kdialog
         # Used by medleyos-check-anticheat to read the TPM event log
