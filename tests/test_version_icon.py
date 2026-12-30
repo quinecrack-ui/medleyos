@@ -40,6 +40,15 @@ class VersionIconTest(unittest.TestCase):
         self.assertFalse(icon.wanted(""))
         self.assertTrue(icon.wanted("b.0"))
 
+    def test_login_never_removes_the_icon(self):
+        # Removing a widget while Plasma loads leaves the panel invisible.
+        for newer, calls in (("", []), ("b.0", [mock.call(True)])):
+            with mock.patch.object(icon.sys, "argv", ["medleyos-version-icon", "update"]), \
+                    mock.patch.object(icon, "newer", return_value=newer), \
+                    mock.patch.object(icon, "set_icon") as set_icon:
+                icon.main()
+            self.assertEqual(set_icon.mock_calls, calls)
+
 
 if __name__ == "__main__":
     unittest.main()
