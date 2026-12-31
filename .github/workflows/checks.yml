@@ -21,6 +21,14 @@ jobs:
           shellcheck --version
           grep -rlE '^#!.*\b(ba)?sh$' files | xargs shellcheck
 
+      # The same version of BlueBuild that build.yml uses (v0.9).
+      - name: Recipes
+        run: |
+          docker create --name bluebuild ghcr.io/blue-build/cli:v0.9-installer
+          sudo docker cp bluebuild:/out/bluebuild /usr/bin/bluebuild
+          bluebuild validate recipes/recipe.yml
+          bluebuild validate recipes/recipe-nvidia.yml
+
       - name: Python syntax
         run: |
           grep -rlE '^#!.*\bpython3( |$)' files tools | while read -r file; do
