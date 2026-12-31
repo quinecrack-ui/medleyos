@@ -1,5 +1,5 @@
 """The desktop bridge without Wine: which programs use it, the command that
-runs them, and the X11 properties. tests/bridge.sh runs it with Wine."""
+runs them, and what it tells X11 and Wayland. tests/bridge.py runs it with Wine."""
 
 import importlib.util
 import subprocess
@@ -18,6 +18,7 @@ HELPER = ROOT / "files/system/usr/lib/medleyos/bridge/x11.py"
 SPEC = importlib.util.spec_from_file_location("bridge_x11", HELPER)
 x11 = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(x11)
+wayland = sys.modules["wayland"]
 
 
 class Case(unittest.TestCase):
@@ -27,7 +28,7 @@ class Case(unittest.TestCase):
         self.home = Path(folder.name)
         source = self.home / "source"
         source.mkdir()
-        for name in (bridge.PROGRAM, bridge.HELPER, *bridge.TESTS.values()):
+        for name in (bridge.PROGRAM, bridge.HELPER, bridge.LIBRARY, *bridge.TESTS.values()):
             (source / name).write_bytes(name.encode())
         for module, values in (
                 (bridge, {"SOURCE": source, "COPY": self.home / "copy", "OFF": self.home / "c/off",
@@ -174,6 +175,21 @@ class Properties(unittest.TestCase):
         fake.ignore_mouse.assert_called_once_with(16)
         bridge_x11.line(b"normal 16")
         self.assertEqual(bridge_x11.windows, {})
+
+    def test_space_in_wayland(self):
+        two = {5: (0, 0, 1920, 1080), 6: (1920, 0, 1920, 1080)}
+        self.assertEqual(wayland.space((0, 40, 1920, 30), x11.TOP, (3840, 1080), two), (5, 30))
+        # The strut of X11 cannot say this: a bar between two screens.
+        self.assertEqual(wayland.space((1920, 0, 50, 1080), x11.LEFT, (3840, 1080), two), (6, 50))
+        # XWayland at twice the size.
+        self.assertEqual(wayland.space((0, 0, 3840, 60), x11.TOP, (3840, 2160), {5: (0, 0, 1920, 1080)}), (5, 30))
+        self.assertIsNone(wayland.space((0, 5000, 10, 10), x11.TOP, (3840, 1080), two))
+        self.assertIsNone(wayland.space((0, 0, 10, 10), x11.TOP, (3840, 1080), {}))
+
+    def test_message_of_wayland(self):
+        # wl_registry.bind(7, "wl_output", 1, 9), with the padding of the text.
+        self.assertEqual(wayland.message(2, 0, 7, "wl_output", 1, 9), bytes.fromhex(
+            "02000000 00002400 07000000 0a000000 776c5f6f757470757400 0000 01000000 09000000"))
 
 
 if __name__ == "__main__":
