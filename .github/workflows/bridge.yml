@@ -19,7 +19,7 @@ permissions:
   contents: read
 env:
   RUNNER: soda-11.0-10
-  RUNNER_SHA256: 0000000000000000000000000000000000000000000000000000000000000000
+  RUNNER_SHA256: 14633fabd180d308d2c1ebcb84a16f36d0484dded5809c64f8a7c93e654d7296
 jobs:
   wine:
     name: Wine with the bridge
@@ -39,7 +39,6 @@ jobs:
         run: |
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/wine.tar.xz" \
             "https://github.com/bottlesdevs/wine/releases/download/$RUNNER/$RUNNER-x86_64.tar.xz"
-          sha256sum "$RUNNER_TEMP/wine.tar.xz"
           echo "$RUNNER_SHA256  $RUNNER_TEMP/wine.tar.xz" | sha256sum --check
           mkdir "$RUNNER_TEMP/wine"
           tar -xJf "$RUNNER_TEMP/wine.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1
