@@ -630,6 +630,15 @@ The pages have no logic. Five of them have no C++ of their own either: they shar
 - Waydroid writes its entries again each time that it starts. `medleyos-icons.path` notices it, and only runs while the icons are on. systemd watches the folders, so no process waits.
 - PNG and not SVG: Qt does not apply `clipPath`, and the logos of others use more of SVG than Qt draws.
 
+### Discover always shows the original icons (2026-12-31)
+
+Discover uses the icon of the desktop theme when there is one with the name that the app or the category asks for, and the one of its catalog when not (`AppStreamUtils::iconForComponent`). With the MedleyOS icons or those chosen in App Icons, some came out changed and others not, both in the list of categories and among the apps.
+
+- Only Discover goes back to the theme that ours inherits from (Breeze). The menu, the dock and the windows keep the chosen icons.
+- Alternative: icons in our style for the whole catalog. It would mean thousands of images made or downloaded on each computer, and an app that is not installed yet is easier to recognize by its own icon.
+- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with a `discoverrc` for that theme, and then starts Discover. Nothing is written in the user's folder, and with any other icon theme it does nothing.
+- `set-discover-icons.sh` changes the menu entries of Discover at build time; the notice of updates and the links of apps use them too. The build fails if Fedora changes that entry. `plasma-discover` in a terminal still shows the mix.
+
 ## License
 
 ### Apache License 2.0 for everything in the repository (2026-12-19)

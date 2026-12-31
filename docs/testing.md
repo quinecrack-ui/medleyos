@@ -329,6 +329,7 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] After starting Android again, its apps keep the chosen icons.
 - [ ] Changing between dark and light colors keeps the chosen icons and changes the rest.
 - [ ] An app uninstalled afterwards leaves no entry in the menu.
+- [ ] Discover, opened from the menu, the dock and the notice of updates, shows its categories and the apps with their original icons, also those with a chosen icon and with light colors. The menu and the dock do not change.
 
 ### Virus protection
 
