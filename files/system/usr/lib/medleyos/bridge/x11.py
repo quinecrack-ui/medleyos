@@ -22,7 +22,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python3 -I leaves it out
 from wayland import Wayland  # noqa: E402
 
-LINE = re.compile(rb"(wallpaper|bar|widget|normal) (\d{1,10})(?: ([0-3]))?")
+LINE = re.compile(rb"(wallpaper|bar|widget|tool|normal) (\d{1,10})(?: ([0-3]))?")
 LEFT, TOP, RIGHT, BOTTOM = range(4)  # ABE_* of Windows
 
 ATOM, CARDINAL = 4, 6  # predefined in X11
@@ -30,14 +30,18 @@ PROPERTY_NOTIFY, CONFIGURE_NOTIFY, CLIENT_MESSAGE, DESTROY_NOTIFY = 28, 22, 33, 
 STRUCTURE_MASK, PROPERTY_MASK = 1 << 17, 1 << 22
 SUBSTRUCTURE_MASKS = 1 << 19 | 1 << 20
 SHAPE_INPUT = 2
+BELOW = "_NET_WM_STATE_BELOW"
 
 TYPES = {"wallpaper": "_NET_WM_WINDOW_TYPE_DESKTOP", "bar": "_NET_WM_WINDOW_TYPE_DOCK",
-         "widget": "_NET_WM_WINDOW_TYPE_NORMAL", "normal": "_NET_WM_WINDOW_TYPE_NORMAL"}
+         "widget": "_NET_WM_WINDOW_TYPE_NORMAL", "tool": "_NET_WM_WINDOW_TYPE_NORMAL",
+         "normal": "_NET_WM_WINDOW_TYPE_NORMAL"}
 # KWin reads the type again when a state changes, so every kind asks for one.
-STATES = {"wallpaper": ("_NET_WM_STATE_BELOW", "_NET_WM_STATE_STICKY"),
+STATES = {"wallpaper": (BELOW, "_NET_WM_STATE_STICKY"),
           "bar": ("_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER"),
-          "widget": ("_NET_WM_STATE_BELOW", "_NET_WM_STATE_STICKY",
-                     "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER")}
+          "widget": (BELOW, "_NET_WM_STATE_STICKY",
+                     "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER"),
+          # A widget that is not at the bottom: other windows can cover it.
+          "tool": ("_NET_WM_STATE_STICKY", "_NET_WM_STATE_SKIP_TASKBAR", "_NET_WM_STATE_SKIP_PAGER")}
 
 c_ulong, c_long, c_int, c_void_p = ctypes.c_ulong, ctypes.c_long, ctypes.c_int, ctypes.c_void_p
 
@@ -108,15 +112,19 @@ class X11:
 
     def get(self, window, name):
         """First value of a property, or None."""
+        values = self.get_all(window, name)
+        return values[0] if values else None
+
+    def get_all(self, window, name):
         kind, form, number, left = c_ulong(), c_int(), c_ulong(), c_ulong()
         data = ctypes.POINTER(c_ulong)()
         self.lib.XGetWindowProperty(
-            self.display, window, self.atom(name), 0, 1, 0, 0, ctypes.byref(kind), ctypes.byref(form),
+            self.display, window, self.atom(name), 0, 64, 0, 0, ctypes.byref(kind), ctypes.byref(form),
             ctypes.byref(number), ctypes.byref(left), ctypes.byref(data))
-        value = data[0] if data and number.value and form.value == 32 else None
+        values = data[:number.value] if data and form.value == 32 else []
         if data:
             self.lib.XFree(data)
-        return value
+        return values
 
     def state(self, window, name, turn_on=True):
         """Asks the window manager for a state, as EWMH says."""
@@ -187,11 +195,12 @@ class Bridge:
         if kind == "wallpaper":
             # The clicks go to the desktop of Plasma, which is below.
             self.x11.ignore_mouse(window)
+        for name in STATES.get(old, ()):
+            if name not in STATES.get(kind, ()):
+                self.x11.state(window, name, False)
         self.apply(window)
         if kind == "normal":
             self.x11.lib.XSelectInput(self.x11.display, window, 0)
-            for name in STATES.get(old, ()):
-                self.x11.state(window, name, False)
             for name in ("_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"):
                 self.x11.lib.XDeleteProperty(self.x11.display, window, self.x11.atom(name))
             self.forget(window)
@@ -244,6 +253,12 @@ class Bridge:
                 # WM_STATE: the window manager took the window, and Wine wrote
                 # its own list of states.
                 self.apply(window)
+            elif (event.type == PROPERTY_NOTIFY and kind == "widget"
+                  and event.any.atom == self.x11.atom("_NET_WM_STATE")
+                  and self.x11.atom(BELOW) not in self.x11.get_all(window, "_NET_WM_STATE")):
+                # The Wine of Valve, and that of Bottles, which comes from it,
+                # takes this state away when the program moves the window.
+                self.x11.state(window, BELOW)
         # No XSync here: it would leave events in the queue of Xlib, where
         # select() does not see them. XPending has already sent everything.
 

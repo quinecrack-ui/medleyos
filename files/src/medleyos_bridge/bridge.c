@@ -12,13 +12,15 @@
  *   - Bars docked to an edge (SHAppBarMessage). Wine keeps the list of bars,
  *     but it does not tell the Linux desktop. This program gets the messages
  *     first, passes them on, and takes note.
- *   - Widgets: windows without a title that a program sends below the desktop
- *     window, such as those of Rainmeter.
+ *   - Widgets: windows without a title bar that a program sends below the
+ *     desktop window, such as those of Rainmeter. Those that it does not send
+ *     there are left to the window manager too, or they would be always on top.
+ *   - The font that Wine uses when a program asks for one that is not there.
  *
  * It cannot change the X11 properties of those windows from here, so it writes
  * one line for each to PIPE, a FIFO that x11.py reads in the same sandbox:
  *
- *   wallpaper XID | bar XID EDGE | widget XID | normal XID
+ *   wallpaper XID | bar XID EDGE | widget XID | tool XID | normal XID
  *
  * Only documented functions of Windows are used, and three details of Wine:
  * the property with the X11 window, the class "WineAppBar" with its message,
@@ -79,7 +81,8 @@ static BOOL tell(const char *what, HWND window, int edge)
 
 /* --- Windows of other programs --- */
 
-enum kind { BAR, WIDGET };
+enum kind { BAR, WIDGET, TOOL };
+static const char *const names[] = {"bar", "widget", "tool"};
 
 static struct entry
 {
@@ -139,7 +142,7 @@ static void mark(struct entry *entry)
      * if the program shows it at the same time, that change would be lost. */
     if (!IsWindowVisible(window) || IsHungAppWindow(window)) return;
     SetWindowLongW(window, GWL_STYLE, GetWindowLongW(window, GWL_STYLE) | WS_SYSMENU);
-    if (tell(entry->kind == BAR ? "bar" : "widget", window, entry->edge)) entry->told = x11_window(window);
+    if (tell(names[entry->kind], window, entry->edge)) entry->told = x11_window(window);
     Sleep(50); /* for x11.py, before the window manager sees the window */
     SetWindowPos(window, NULL, 0, 0, 0, 0, KEEP | SWP_FRAMECHANGED);
     /* What it had drawn is lost when Wine makes it a normal window of X11. */
@@ -364,37 +367,67 @@ static void split_desktop(void)
 
 /* --- Widgets --- */
 
-/* A window without a title that is below the desktop window, where only a
- * program that asks for it (HWND_BOTTOM) can be. */
+static BOOL can_be_widget(HWND window)
+{
+    DWORD process;
+    RECT rect;
+
+    return IsWindowVisible(window) && is_popup(window) && !GetWindow(window, GW_OWNER)
+           && GetWindowThreadProcessId(window, &process) && process != explorer_process
+           && process != GetCurrentProcessId() && GetWindowRect(window, &rect) && !IsRectEmpty(&rect);
+}
+
+/* A widget that can be covered by other windows, but is not at the bottom: the
+ * position "Normal" of Rainmeter. Wine keeps such a window from the window
+ * manager, and then it is above all the others. Menus and tips are also popups
+ * that Wine keeps, and have to stay so: they are topmost or have no name. */
+static BOOL is_tool(HWND window)
+{
+    LONG style = GetWindowLongW(window, GWL_EXSTYLE);
+
+    return (style & WS_EX_TOOLWINDOW) && !(style & (WS_EX_TOPMOST | WS_EX_NOACTIVATE))
+           && GetWindowTextLengthW(window) && can_be_widget(window);
+}
+
 static void look_for_widgets(void)
 {
-    static BOOL below[MAX_WINDOWS];
-    HWND found[64], window = icons ? icons : progman;
+    static BOOL keep[MAX_WINDOWS];
+    struct { HWND window; enum kind kind; } found[64];
+    HWND desktop = icons ? icons : progman, window = GetTopWindow(NULL);
+    BOOL below = FALSE;
     int number = 0;
 
-    memset(below, 0, sizeof(below));
-    while ((window = GetWindow(window, GW_HWNDNEXT)))
+    memset(keep, 0, sizeof(keep));
+    /* From top to bottom. Below the desktop window there are only those of a
+     * program that asks for it (HWND_BOTTOM). The order can change meanwhile,
+     * so there is a limit. */
+    for (int i = 0; window && i < 4096; i++, window = GetWindow(window, GW_HWNDNEXT))
     {
         struct entry *entry = find(window);
-        DWORD process;
-        RECT rect;
+        enum kind kind = below ? WIDGET : TOOL;
 
-        if (entry) below[entry - entries] = TRUE;
-        else if (IsWindowVisible(window) && is_popup(window) && !GetWindow(window, GW_OWNER)
-                 && GetWindowThreadProcessId(window, &process) && process != explorer_process
-                 && process != GetCurrentProcessId() && GetWindowRect(window, &rect) && !IsRectEmpty(&rect)
-                 && number < (int)ARRAYSIZE(found))
-            found[number++] = window;
+        if (window == desktop) below = TRUE;
+        else if (entry && (entry->kind == BAR || !IsWindowVisible(window))) keep[entry - entries] = TRUE;
+        else if (below ? can_be_widget(window) : is_tool(window))
+        {
+            if (entry && entry->kind == kind) keep[entry - entries] = TRUE;
+            else if (number < (int)ARRAYSIZE(found))
+            {
+                if (entry) keep[entry - entries] = TRUE;
+                found[number].window = window;
+                found[number++].kind = kind;
+            }
+        }
     }
     for (int i = count - 1; i >= 0; i--)
-        if (entries[i].kind == WIDGET && !below[i])
+        if (entries[i].kind != BAR && !keep[i])
         {
             tell("normal", entries[i].window, -1);
             forget(&entries[i]);
         }
     while (number--)
     {
-        struct entry *entry = add(found[number], WIDGET);
+        struct entry *entry = add(found[number].window, found[number].kind);
         if (entry) mark(entry);
     }
 }
@@ -409,6 +442,29 @@ static void tick(void)
     }
     if (wallpaper && has_visible_child() != wallpaper_shown) show_wallpaper(!wallpaper_shown);
     look_for_widgets();
+}
+
+/* --- Tahoma ---
+ *
+ * DirectWrite of Wine uses it when a program asks for a font that is not
+ * there, and draws no text if it does not find it either. The Wine of Bottles
+ * has it (it is a free font made by Wine), but outside of the folder where
+ * DirectWrite looks. */
+static void add_font(const WCHAR *name, const WCHAR *file)
+{
+    static const WCHAR key[] = L"Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts";
+    WCHAR source[MAX_PATH] = L"", target[MAX_PATH];
+    DWORD length = GetEnvironmentVariableW(L"WINEDATADIR", source, MAX_PATH);
+
+    if (!length || length + 32 > MAX_PATH || wcsncmp(source, L"\\??\\", 4)) return;
+    source[1] = '\\'; /* the form that Windows programs can use */
+    wcscat(wcscat(source, L"\\fonts\\"), file);
+    GetWindowsDirectoryW(target, MAX_PATH - 32);
+    wcscat(wcscat(target, L"\\Fonts\\"), file);
+    CopyFileW(source, target, TRUE); /* not if it is there */
+    if (GetFileAttributesW(target) != INVALID_FILE_ATTRIBUTES
+        && RegGetValueW(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_SZ, NULL, NULL, NULL))
+        RegSetKeyValueW(HKEY_LOCAL_MACHINE, key, name, REG_SZ, file, (lstrlenW(file) + 1) * sizeof(*file));
 }
 
 /* --- Windows of the desktop --- */
@@ -493,6 +549,8 @@ static int serve(const WCHAR *path, const WCHAR *ready)
     CloseHandle(CreateThread(NULL, 0, bar_thread, event, 0, NULL));
     WaitForSingleObject(event, 5000);
 
+    add_font(L"Tahoma (TrueType)", L"tahoma.ttf");
+    add_font(L"Tahoma Bold (TrueType)", L"tahomabd.ttf");
     ended = last_program_ended();
     if ((event = OpenEventW(EVENT_MODIFY_STATE, FALSE, ready))) SetEvent(event);
     if (!ended) return 1; /* without it, this process would never end */

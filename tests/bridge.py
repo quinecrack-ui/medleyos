@@ -111,9 +111,22 @@ def is_bar():
         and color(WIDTH // 2, PANEL + 10) in ("A02060", None)
 
 
+def widget(window):
+    return (window["managed"] and "_NET_WM_STATE_SKIP_TASKBAR" in window["text"]
+            and window["place"] == [200, 200, 300, 150])
+
+
 def is_widget():
-    return any("_NET_WM_STATE_BELOW" in window["text"] and "_NET_WM_STATE_SKIP_TASKBAR" in window["text"]
-               and window["managed"] and window["place"] == [200, 200, 300, 150] for window in windows().values())
+    """It has to stay at the bottom, also when the program moves the window."""
+    for _time in range(5):
+        if not any(widget(window) and "_NET_WM_STATE_BELOW" in window["text"] for window in windows().values()):
+            return False
+        time.sleep(0.4)
+    return True
+
+
+def is_normal_widget():
+    return any(widget(window) and "_NET_WM_STATE_BELOW" not in window["text"] for window in windows().values())
 
 
 def until(check, seconds):
@@ -138,6 +151,7 @@ def report(good, text):
 def run(name, check, *arguments):
     program = f"Z:{programs}/{name}.exe".replace("/", "\\")
     pipe = work / "pipe"
+    name = " ".join([name, *arguments])
 
     print(f"--- {name} without the bridge", flush=True)
     alone = subprocess.Popen([wine, program, *arguments, "8"], env=environment)
@@ -197,6 +211,7 @@ def in_kwin():
         run("test-wallpaper", is_wallpaper)
         run("test-bar", is_bar, "top")
         run("test-widget", is_widget)
+        run("test-widget", is_normal_widget, "normal")
     finally:
         subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
         shutil.rmtree(work, ignore_errors=True)
@@ -228,6 +243,7 @@ def main():
             run(test, is_bar, "top")
         else:
             run(test, is_widget)
+            run(test, is_normal_widget, "normal")
     finally:
         subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
         for child in reversed(children):
