@@ -64,7 +64,7 @@ Measure on the second boot of a version, because the first one does more work.
 - [ ] Turning the switch off shows the same dialog; "Restart Now" logs out and restarts, and the arguments are gone. `sudo medleyos-anticheat disable` in a terminal does the same. Turn them back on before the next checks.
 - [ ] `cat /sys/kernel/security/lsm` includes `bpf`.
 - [ ] `sudo medleyos-check-anticheat` runs and prints a result for each requirement. In a virtual machine, Secure Boot, TPM or IOMMU fail unless you enabled them for the VM: that is expected. Paste the output in your report.
-- [ ] "Install Epic Games Launcher" in the menu downloads the launcher, "Epic Games Launcher" appears in the menu, and it opens.
+- [ ] "Install Epic Games Launcher" in the menu downloads the launcher, "Epic Games Launcher" appears in the menu with its own icon, and it opens. The icon is the same in the dock before opening it, while it is open and after closing it. With a launcher installed before, the icon changes after the first login.
 
 ## Identity
 
@@ -331,6 +331,7 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] After starting Android again, its apps keep the chosen icons.
 - [ ] Changing between dark and light colors keeps the chosen icons and changes the rest.
 - [ ] An app uninstalled afterwards leaves no entry in the menu.
+- [ ] Discover, opened from the menu, the dock and the notice of updates, shows its categories and the apps with their original icons, also those with a chosen icon and with light colors. The menu and the dock do not change.
 
 ### Virus protection
 

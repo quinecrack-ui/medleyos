@@ -428,7 +428,7 @@ What MedleyOS does:
 - Kernel arguments (opt-in since 2026-12-20, see the next entry): `lockdown=integrity`, `iommu.passthrough=0`, `intel_iommu=on` and `sysctl.kernel.kexec_load_disabled=1`. They are the ones Bazzite sets with `ujust check-anticheat --set-kargs`, including `intel_iommu=on` on AMD, because EAC looks for it on the command line.
 - No `lsm=` argument: it replaces the kernel's whole LSM list, and Bazzite does not touch it either unless bpf is missing. The virtual machine test checks that `/sys/kernel/security/lsm` includes `bpf`.
 - `medleyos-check-anticheat` checks all of the above. It is adapted from Bazzite's `ujust check-anticheat` (Apache License 2.0), without depending on `ujust`.
-- Epic Games Launcher: Epic publishes an official AppImage for Fedora 43 or later. It is not shipped in the image because it is proprietary software and its license does not allow redistribution; a menu entry downloads it from Epic.
+- Epic Games Launcher: Epic publishes an official AppImage for Fedora 43 or later. It is not shipped in the image because it is proprietary software and its license does not allow redistribution; a menu entry downloads it from Epic. Its icon and the class of its windows come from the AppImage on each computer, for the same reason. `medleyos-epic-icon.service` does it once for the launchers installed before 2026-12-31, whose menu entry had the general icon of games.
 
 Accepted risk: Bazzite makes these arguments opt-in, and MedleyOS sets them by default. In the Nvidia edition, with Secure Boot disabled, the kernel does not trust MOKs and lockdown prevents loading the Nvidia driver: the computer boots with no picture. The README asks users to enable Secure Boot before installing and explains how to remove `lockdown=integrity` from GRUB if that happens. The standard edition does not have this problem, because it has no modules outside the Fedora kernel. Lockdown also disables hibernation and undervolting tools.
 
@@ -647,6 +647,15 @@ The pages have no logic. Five of them have no C++ of their own either: they shar
 - The icons are in a theme of the user, `medleyos-apps`, that inherits from the one in use. Turning them off is going back to that theme. Some menu entries have the path of a file (Android, Windows) or a general icon that other places also use; those entries get a name of their own and keep the original in `X-MedleyOS-Icon`. For an entry of the system, that is a copy in the user's folder, made again when the original changes.
 - Waydroid writes its entries again each time that it starts. `medleyos-icons.path` notices it, and only runs while the icons are on. systemd watches the folders, so no process waits.
 - PNG and not SVG: Qt does not apply `clipPath`, and the logos of others use more of SVG than Qt draws.
+
+### Discover always shows the original icons (2026-12-31)
+
+Discover uses the icon of the desktop theme when there is one with the name that the app or the category asks for, and the one of its catalog when not (`AppStreamUtils::iconForComponent`). With the MedleyOS icons or those chosen in App Icons, some came out changed and others not, both in the list of categories and among the apps.
+
+- Only Discover goes back to the theme that ours inherits from (Breeze). The menu, the dock and the windows keep the chosen icons.
+- Alternative: icons in our style for the whole catalog. It would mean thousands of images made or downloaded on each computer, and an app that is not installed yet is easier to recognize by its own icon.
+- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with a `discoverrc` for that theme, and then starts Discover. Nothing is written in the user's folder, and with any other icon theme it does nothing.
+- `set-discover-icons.sh` changes the menu entries of Discover at build time; the notice of updates and the links of apps use them too. The build fails if Fedora changes that entry. `plasma-discover` in a terminal still shows the mix.
 
 ## Desktop bridge
 

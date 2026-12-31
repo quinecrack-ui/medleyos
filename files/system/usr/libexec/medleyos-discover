@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Opens Discover with the original icons of the apps.
+#
+# For each app, Discover uses the icon of the desktop theme if there is one
+# with that name, and the one of its catalog if not. With the icons of MedleyOS
+# or those chosen in App Icons, that mixes two styles in the same list. Here
+# Discover gets the theme that those inherit from (Breeze). The menu, the dock
+# and the windows do not change.
+#
+# The menu entries of Discover run this (files/scripts/set-discover-icons.sh).
+set -euo pipefail
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+theme=$(kreadconfig6 --file kdeglobals --group Icons --key Theme || true)
+original=$theme
+# medleyos-apps can inherit from MedleyOS, which inherits from Breeze.
+for _ in 1 2 3; do
+    case $original in
+        medleyos-apps | MedleyOS*)
+            original=$(cat "$data/icons/$original/index.theme" "/usr/share/icons/$original/index.theme" 2>/dev/null |
+                sed -n 's/^Inherits=\([^,]*\).*/\1/p' | head -n 1) || true
+            ;;
+    esac
+done
+
+# KDE reads the icon theme of a single program from its own configuration
+# file. These folders have a discoverrc with nothing else.
+config=/usr/share/medleyos/discover/$original
+if [ "$original" != "$theme" ] && [ -n "$original" ] && [ -d "$config" ]; then
+    export XDG_CONFIG_DIRS="$config:${XDG_CONFIG_DIRS:-/etc/xdg}"
+fi
+exec plasma-discover "$@"

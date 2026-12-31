@@ -43,6 +43,9 @@ systemctl --global enable medleyos-version-icon.service
 # The icon runs commands with this part of Plasma.
 test -e /usr/lib64/qt6/qml/org/kde/plasma/plasma5support/qmldir
 
+# Once for each user: the Epic Games Launcher installed before had a general icon.
+systemctl --global enable medleyos-epic-icon.service
+
 # Lets apps such as Firefox read text aloud. Without this socket, Firefox warns
 # that Speech Dispatcher cannot be opened. systemd starts the program only when
 # an app connects, and it ends by itself (speech-dispatcher.service.d).

@@ -1,0 +1,17 @@
+[Unit]
+Description=Give the Epic Games Launcher its own icon in the menu
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+# Once for each user, for the launchers installed when their menu entry had a
+# general icon. Those installed from now on already have their own.
+ConditionPathExists=%h/.local/share/applications/epic-games-launcher.desktop
+ConditionPathExists=!%h/.local/state/medleyos/epic-icon
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/medleyos-install-epic-launcher --icon
+ExecStartPost=/usr/bin/install -D -m 644 /dev/null %h/.local/state/medleyos/epic-icon
+
+[Install]
+WantedBy=graphical-session.target

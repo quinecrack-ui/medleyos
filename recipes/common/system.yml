@@ -157,6 +157,11 @@ modules:
     scripts:
       - set-menu-sections.sh
 
+  # Discover with the original icons of the apps.
+  - type: script
+    scripts:
+      - set-discover-icons.sh
+
   # Makes the MedleyOS boot splash the default. It only shows if the recipe
   # regenerates the initramfs afterwards (`initramfs` module).
   - type: script
