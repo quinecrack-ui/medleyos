@@ -1,0 +1,6 @@
+ARG BASE
+FROM ${BASE}
+COPY agent.py /usr/libexec/agent.py
+COPY agent.service /usr/lib/systemd/system/agent.service
+COPY t /usr/share/t
+RUN dnf install -y -q xprop xwininfo glibc.i686 libunwind; echo 'LANG=es_ES.UTF-8' > /etc/locale.conf; systemctl mask system-flatpak-setup.service; systemctl enable agent.service

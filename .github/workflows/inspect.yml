@@ -4,25 +4,20 @@ on:
     branches: [claude/project-thread-hxqr25]
 permissions:
   contents: read
+  packages: read
 jobs:
-  probe:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+  vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v7
       - run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gcc-mingw-w64-x86-64 >/dev/null
-          files/src/medleyos_bridge/build.sh "$RUNNER_TEMP/bridge"
-          curl -fsSL -o "$RUNNER_TEMP/w.tar.xz" https://github.com/bottlesdevs/wine/releases/download/soda-11.0-10/soda-11.0-10-x86_64.tar.xz
-          mkdir "$RUNNER_TEMP/wine"; tar -xJf "$RUNNER_TEMP/w.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1; rm "$RUNNER_TEMP/w.tar.xz"
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
-          docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ghcr.io/quinecrack-ui/medleyos:latest bash -c '
-            kwin_wayland --version; plasmashell --version
-            dnf install -y dbus-daemon dbus-tools dbus-x11 xorg-x11-server-Xvfb xdotool ImageMagick xprop xwininfo glibc.i686 libunwind 2>&1 | tail -3
-            mkdir -p /usr/share/kwin/scripts; cp -r /medleyos/files/system/usr/share/kwin/scripts/medleyos-bridge /usr/share/kwin/scripts/
-            cp /usr/sbin/kwin_wayland /tmp/k; cp /tmp/k /usr/sbin/kwin_wayland
-            useradd -m tester; mkdir -m 700 /run/test; chown tester /run/test; mkdir -p -m 1777 /tmp/.X11-unix
-            echo "export XDG_RUNTIME_DIR=/run/test QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=kwin*=true KWIN_COMPOSE=Q; Xvfb :9 >/dev/null 2>&1 & sleep 2
-            for b in \"--x11-display :9\" --virtual; do DISPLAY=:9 timeout 10 dbus-run-session kwin_wayland \$b --xwayland --no-lockscreen 2>&1 | tail -60; echo kwin ended \${PIPESTATUS[0]} with \$b; done; pkill Xvfb; dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine" > /tmp/t.sh
-            ls -l /dev/dri; ldd /usr/sbin/kwin_wayland | grep "not found"
-            runuser -u tester -- bash /tmp/t.sh'
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android
+          mkdir -p vm/t/wine
+          curl -fsSL https://github.com/bottlesdevs/wine/releases/download/soda-11.0-10/soda-11.0-10-x86_64.tar.xz | tar -xJ -C vm/t/wine --strip-components=1
+          u=$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/rainmeter/rainmeter/releases?per_page=40" | grep -oE 'https://[^"]*/Rainmeter-4\.5\.[0-9]+\.exe' | head -1); echo "$u"; curl -fsSL -o vm/t/rm.exe "$u"; chmod -R a+rX vm/t
+          sudo apt-get update -q; sudo apt-get install -y -q qemu-system-x86 ovmf tesseract-ocr python3-pil >/dev/null
+          echo "${{ github.token }}" | sudo podman login ghcr.io -u x --password-stdin
+          sudo podman pull -q ghcr.io/quinecrack-ui/medleyos:bfe001f-45
+      - run: sudo bash vm/install.sh ghcr.io/quinecrack-ui/medleyos:bfe001f-45
+      - run: sudo bash vm/run.sh
