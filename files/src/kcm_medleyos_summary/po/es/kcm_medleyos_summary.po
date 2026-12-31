@@ -156,6 +156,9 @@ msgstr "Es experimental: algunas de estas aplicaciones no funcionan o van lentas
 msgid "It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games."
 msgstr "Activa el bloqueo del kernel y otros ajustes del kernel, que desactivan la hibernación y bloquean el undervolting y algunas herramientas de control de ventiladores. Déjalo desactivado si no juegas a estos juegos."
 
+msgid "Lets programs such as Rainmeter draw on the desktop"
+msgstr "Permite que programas como Rainmeter dibujen en el escritorio"
+
 msgid "Light"
 msgstr "Claro"
 
@@ -392,3 +395,6 @@ msgstr "Las capas de Waydroid están desactivadas (mount_overlays) y el traducto
 
 msgid "WinBoat"
 msgstr "WinBoat"
+
+msgid "Windows Wallpapers, Widgets and Bars"
+msgstr "Fondos, widgets y barras de Windows"
