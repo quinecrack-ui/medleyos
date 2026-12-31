@@ -87,7 +87,6 @@ static struct entry
     enum kind kind;
     int edge;        /* -1 until the bar has a place */
     unsigned long told; /* X11 window that x11.py knows, or 0 */
-    BOOL seen;       /* it was already visible when it was marked */
 } entries[MAX_WINDOWS];
 static int count;
 
@@ -111,7 +110,6 @@ static struct entry *add(HWND window, enum kind kind)
     entry->kind = kind;
     entry->edge = -1;
     entry->told = 0;
-    entry->seen = FALSE;
     return entry;
 }
 
@@ -137,12 +135,15 @@ static void mark(struct entry *entry)
 {
     HWND window = entry->window;
 
-    if (IsHungAppWindow(window)) return; /* the next tick tries again */
+    /* The next tick tries again. The style of a hidden window is not touched:
+     * if the program shows it at the same time, that change would be lost. */
+    if (!IsWindowVisible(window) || IsHungAppWindow(window)) return;
     SetWindowLongW(window, GWL_STYLE, GetWindowLongW(window, GWL_STYLE) | WS_SYSMENU);
     if (tell(entry->kind == BAR ? "bar" : "widget", window, entry->edge)) entry->told = x11_window(window);
     Sleep(50); /* for x11.py, before the window manager sees the window */
     SetWindowPos(window, NULL, 0, 0, 0, 0, KEEP | SWP_FRAMECHANGED);
-    entry->seen = IsWindowVisible(window);
+    /* What it had drawn is lost when Wine makes it a normal window of X11. */
+    RedrawWindow(window, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 /* --- Bars ---
@@ -405,8 +406,6 @@ static void tick(void)
         if (!IsWindow(entries[i].window)) forget(&entries[i]);
         /* Wine can make the X11 window of a hidden one later, or make it again. */
         else if (entries[i].told != x11_window(entries[i].window)) mark(&entries[i]);
-        /* The program can show it at the same time as mark() changes it. */
-        else if (!entries[i].seen && IsWindowVisible(entries[i].window)) mark(&entries[i]);
     }
     if (wallpaper && has_visible_child() != wallpaper_shown) show_wallpaper(!wallpaper_shown);
     look_for_widgets();

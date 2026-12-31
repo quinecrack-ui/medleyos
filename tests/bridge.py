@@ -2,6 +2,7 @@
 """Runs the desktop bridge with Wine in a virtual X server.
 
 Usage: bridge.py FOLDER [WINE [PROGRAM]]
+       bridge.py --kwin FOLDER [WINE]
 
 FOLDER has the programs that files/src/medleyos_bridge/build.sh makes, and WINE
 is the folder of a Wine with bin/wine ("soda", of Bottles, in bridge.yml). By
@@ -12,10 +13,15 @@ and import (ImageMagick).
 Each program runs first without the bridge, where it has to fail, and then with
 it. openbox takes the place of KWin: it follows the same rules (EWMH) for docked
 bars and for the windows that stay below the others.
+
+With --kwin, they run one after another in a Wayland session of the real KWin,
+without a screen. What they draw cannot be read there, so only the windows and
+the space they reserve are checked.
 """
 
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -30,16 +36,23 @@ TESTS = ("test-wallpaper", "test-bar", "test-widget")
 WIDTH, HEIGHT, PANEL = 1280, 800, 30
 WAIT = 30  # seconds
 
+kwin = sys.argv[1:2] == ["--kwin"]
+if kwin:
+    sys.argv.pop(1)
 test = sys.argv[3] if len(sys.argv) > 3 else None
 DISPLAY = f":{87 + TESTS.index(test) if test else 87}"
 programs = Path(sys.argv[1]).resolve()
 wine = str(Path(sys.argv[2]).resolve() / "bin/wine") if len(sys.argv) > 2 else shutil.which("wine")
-work = Path(tempfile.mkdtemp(prefix="bridge-")) if test else Path()
+work = Path(tempfile.mkdtemp(prefix="bridge-")) if test or kwin else Path()
 # Nothing else from the environment: TMPDIR makes the Wine of Ubuntu 24.04 fail.
 environment = {
     "PATH": f"{Path(wine).parent}:{os.environ['PATH']}", "HOME": str(work), "DISPLAY": DISPLAY,
     "WINEPREFIX": str(work / "prefix"), "WINEDEBUG": os.environ.get("WINEDEBUG", "fixme-all"),
     "WINEDLLOVERRIDES": "mscoree,mshtml=", "LANG": "C.UTF-8"}
+inside = kwin and "BRIDGE_INSIDE" in os.environ  # KWin started this
+if inside:
+    environment |= {name: os.environ[name] for name in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY")
+                    if name in os.environ}
 failures = []
 
 
@@ -71,7 +84,9 @@ def work_area():
 
 
 def color(x, y):
-    """Color of a point of the screen, as RRGGBB."""
+    """Color of a point of the screen, as RRGGBB, or None in KWin."""
+    if kwin:
+        return None
     text = output("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-")
     match = re.search(r"#([0-9A-F]{6})", text)
     return match[1] if match else None
@@ -85,14 +100,15 @@ def typed(kind):
 def is_wallpaper():
     """The window is the desktop, and what the program draws can be seen."""
     return (any(typed("DESKTOP")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
-                for window in windows().values()) and color(WIDTH // 2, HEIGHT - 10) == "008080")
+                for window in windows().values()) and color(WIDTH // 2, HEIGHT - 10) in ("008080", None))
 
 
 def is_bar():
     """Docked below the panel that was there, with the place of both reserved."""
     return any(typed("DOCK")(window) and window["place"] == [0, PANEL, WIDTH, 40]
-               and strut(window) == [0, 0, PANEL + 40, 0, 0, 0, 0, 0, 0, WIDTH - 1, 0, 0]
-               for window in windows().values()) and work_area() == [0, PANEL + 40, WIDTH, HEIGHT - PANEL - 40]
+               and (kwin or strut(window) == [0, 0, PANEL + 40, 0, 0, 0, 0, 0, 0, WIDTH - 1, 0, 0])
+               for window in windows().values()) and work_area() == [0, PANEL + 40, WIDTH, HEIGHT - PANEL - 40] \
+        and color(WIDTH // 2, PANEL + 10) in ("A02060", None)
 
 
 def is_widget():
@@ -150,6 +166,40 @@ def run(name, check, *arguments):
            f"the desktop is as before {name}")
 
 
+def prepare_wine():
+    print(output(wine, "--version").strip(), flush=True)
+    subprocess.run([wine, "wineboot", "-i"], env=environment, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=180, check=False)
+
+
+def in_kwin():
+    if not inside:
+        command = shlex.join([sys.executable, __file__, "--kwin", str(programs), str(Path(wine).parent.parent)])
+        result = subprocess.run(
+            ["kwin_wayland", "--virtual", "--width", str(WIDTH), "--height", str(HEIGHT), "--xwayland",
+             "--no-lockscreen", "--exit-with-session", command],
+            env=os.environ | {"BRIDGE_INSIDE": "1"}, stdout=subprocess.PIPE, text=True, check=False).stdout
+        print(result, flush=True)
+        return "Everything works" not in result
+    # In the place of a panel of Plasma, which reserves its space the same way.
+    sys.path.insert(0, str(HELPER.parent))
+    import wayland
+    panel = wayland.Wayland()
+    panel.reserve("panel", (0, 0, WIDTH, PANEL), wayland.TOP, (WIDTH, HEIGHT), wayland.LAYER_TOP)
+    panel.wait()
+    try:
+        prepare_wine()
+        # KWin has not told X11 about the panel yet: x11.py makes it do so.
+        run("test-wallpaper", is_wallpaper)
+        run("test-bar", is_bar, "top")
+        run("test-widget", is_widget)
+    finally:
+        subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
+        shutil.rmtree(work, ignore_errors=True)
+    print(f"{len(failures)} failures" if failures else "Everything works", flush=True)
+    return bool(failures)
+
+
 def main():
     children = [subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
                                  stderr=subprocess.DEVNULL)]
@@ -161,13 +211,13 @@ def main():
         # A panel at the top, like that of Mosaic.
         children.append(subprocess.Popen(["xclock", "-geometry", f"{WIDTH}x{PANEL}+0+0", "-name", "panel"],
                                          env=environment))
-        until(lambda: output("xwininfo", "-name", "panel"), 10)
-        output("xprop", "-name", "panel", "-f", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", f"0,0,{PANEL},0")
-        report(until(lambda: work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL], 10), "the panel is ready")
 
-        print(output(wine, "--version").strip(), flush=True)
-        subprocess.run([wine, "wineboot", "-i"], env=environment, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, timeout=180, check=False)
+        def panel():
+            output("xprop", "-name", "panel", "-f", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", f"0,0,{PANEL},0")
+            return work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL]
+
+        report(until(panel, 10), "the panel is ready")
+        prepare_wine()
         if test == "test-wallpaper":
             run(test, is_wallpaper)
         elif test == "test-bar":
@@ -194,4 +244,4 @@ def all_tests():
 
 
 if __name__ == "__main__":
-    sys.exit(main() if test else all_tests())
+    sys.exit(in_kwin() if kwin else main() if test else all_tests())

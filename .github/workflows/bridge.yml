@@ -1,6 +1,6 @@
 name: bridge
 # Runs the desktop bridge for Windows programs with the Wine that Bottles
-# installs, in a virtual X server (tests/bridge.py). The test programs have to
+# installs, in a virtual X server and in KWin (tests/bridge.py). The test programs have to
 # fail without the bridge and work with it. When Bottles changes its default
 # runner, change RUNNER and its SHA-256 here: this is where a new version of
 # Wine that breaks the bridge shows up first.
@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
 env:
-  RUNNER: soda-11.0-5
-  RUNNER_SHA256: 63dfa05aee8be3a95bab4875a5dd69f432670ecb828491453bfc5e238e6f1595
+  RUNNER: soda-11.0-10
+  RUNNER_SHA256: 0000000000000000000000000000000000000000000000000000000000000000
 jobs:
   wine:
     name: Wine with the bridge
@@ -39,11 +39,27 @@ jobs:
         run: |
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/wine.tar.xz" \
             "https://github.com/bottlesdevs/wine/releases/download/$RUNNER/$RUNNER-x86_64.tar.xz"
+          sha256sum "$RUNNER_TEMP/wine.tar.xz"
           echo "$RUNNER_SHA256  $RUNNER_TEMP/wine.tar.xz" | sha256sum --check
           mkdir "$RUNNER_TEMP/wine"
           tar -xJf "$RUNNER_TEMP/wine.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1
       - name: Test programs without and with the bridge
         run: python3 tests/bridge.py "$RUNNER_TEMP/bridge" "$RUNNER_TEMP/wine"
+      # KWin decides what is a panel, what goes below and what space is reserved.
+      # Its version is that of Ubuntu, older than the one of MedleyOS.
+      - name: Test programs in a Wayland session of KWin
+        run: |
+          docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ubuntu:26.04 bash -c '
+            set -e
+            apt-get update -q > /dev/null
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dbus-x11 kwin-wayland \
+              libfreetype6 libgl1 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
+              python3 x11-utils xwayland > /dev/null
+            export XDG_RUNTIME_DIR=/run/test
+            mkdir -m 700 $XDG_RUNTIME_DIR
+            mkdir -p -m 1777 /tmp/.X11-unix
+            setcap -r "$(command -v kwin_wayland)" || true
+            dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine'
       - uses: actions/upload-artifact@v7
         with:
           name: medleyos-bridge

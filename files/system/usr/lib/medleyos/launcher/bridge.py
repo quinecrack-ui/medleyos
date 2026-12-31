@@ -2,7 +2,8 @@
 
 medleyos-bridge.exe (files/src/medleyos_bridge/) runs in Wine and makes the
 windows of the Windows desktop. x11.py runs next to it, in the sandbox of
-Bottles, and tells KWin what each window is. This module decides which programs
+Bottles, and tells KWin what each window is (wayland.py reserves the space of
+the bars). This module decides which programs
 need them. See docs/decisions.md, "Desktop bridge".
 """
 
@@ -18,7 +19,7 @@ SOURCE = Path("/usr/lib/medleyos/bridge")
 # Flatpak does not show /usr to a program, so it gets a copy. It is read-only
 # for all of them: one that is isolated must not change what another one runs.
 COPY = desktop.DATA / "medleyos/bridge"
-PROGRAM, HELPER = "medleyos-bridge.exe", "x11.py"
+PROGRAM, HELPER, LIBRARY = "medleyos-bridge.exe", "x11.py", "wayland.py"
 TESTS = {"wallpaper": "test-wallpaper.exe", "bar": "test-bar.exe", "widget": "test-widget.exe"}
 
 OFF = desktop.CONFIG / "medleyos/no-desktop-bridge"  # exists if the user turned it off
@@ -101,7 +102,7 @@ def wanted(program):
 def prepare():
     """Updates the copy that the sandbox sees, and returns its folder."""
     COPY.mkdir(parents=True, exist_ok=True)
-    for name in (PROGRAM, HELPER, *TESTS.values()):
+    for name in (PROGRAM, HELPER, LIBRARY, *TESTS.values()):
         source, target = SOURCE / name, COPY / name
         if not target.is_file() or source.read_bytes() != target.read_bytes():
             new = target.with_suffix(".new")

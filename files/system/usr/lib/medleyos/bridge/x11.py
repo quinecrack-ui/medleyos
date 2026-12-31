@@ -17,6 +17,10 @@ import os
 import re
 import select
 import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python3 -I leaves it out
+from wayland import Wayland  # noqa: E402
 
 LINE = re.compile(rb"(wallpaper|bar|widget|normal) (\d{1,10})(?: ([0-3]))?")
 LEFT, TOP, RIGHT, BOTTOM = range(4)  # ABE_* of Windows
@@ -150,7 +154,8 @@ class X11:
 def strut(place, edge, screen):
     """_NET_WM_STRUT_PARTIAL of a bar: left, right, top, bottom, and where each
     one starts and ends. The distances are from the edge of the whole desktop,
-    so the panel of Plasma that can be between them is included."""
+    so the panel of Plasma that can be between them is included. Only for X11
+    sessions: in Wayland, wayland.py does it."""
     x, y, width, height = place
     values = [0] * 12
     if edge in (TOP, BOTTOM):
@@ -165,8 +170,9 @@ def strut(place, edge, screen):
 
 
 class Bridge:
-    def __init__(self, x11):
+    def __init__(self, x11, wayland=None):
         self.x11 = x11
+        self.wayland = wayland
         self.windows = {}  # {X11 window: (kind, edge or None)}
         self.struts = {}
 
@@ -188,8 +194,13 @@ class Bridge:
                 self.x11.state(window, name, False)
             for name in ("_NET_WM_STRUT_PARTIAL", "_NET_WM_STRUT"):
                 self.x11.lib.XDeleteProperty(self.x11.display, window, self.x11.atom(name))
-            self.windows.pop(window)
-            self.struts.pop(window, None)
+            self.forget(window)
+
+    def forget(self, window):
+        self.windows.pop(window)
+        self.struts.pop(window, None)
+        if self.wayland:
+            self.wayland.release(window)
 
     def apply(self, window):
         kind, edge = self.windows[window]
@@ -207,6 +218,9 @@ class Bridge:
         place, screen = self.x11.place(window), self.x11.size(self.x11.root)
         if not place or not screen:
             return
+        if self.wayland:
+            self.wayland.reserve(window, place, edge, screen)
+            return
         values = strut(place, edge, screen)
         if self.struts.get(window) != values:
             self.struts[window] = values
@@ -222,8 +236,7 @@ class Bridge:
                 continue
             kind, edge = self.windows[window]
             if event.type == DESTROY_NOTIFY:
-                self.windows.pop(window)
-                self.struts.pop(window, None)
+                self.forget(window)
             elif event.type == CONFIGURE_NOTIFY and kind == "bar" and edge is not None:
                 self.reserve(window, edge)
             elif event.type == PROPERTY_NOTIFY and event.any.atom in (
@@ -235,15 +248,40 @@ class Bridge:
         # select() does not see them. XPending has already sent everything.
 
 
+def publish_work_area(x11, wayland):
+    """KWin tells X11 programs the space that its panels leave (_NET_WORKAREA)
+    only when it changes. If XWayland started after the panels, Wine would not
+    know about them, so this reserves one pixel for a moment."""
+    screen = x11.size(x11.root)
+    for _attempt in range(20):
+        if x11.get(x11.root, "_NET_WORKAREA") is not None:
+            return
+        wayland.reserve(None, (0, 0, screen[0], 1), TOP, screen)
+        wayland.wait()  # the size of the surface arrives,
+        wayland.wait()  # and KWin has it on the screen
+        wayland.release(None)
+        wayland.wait()
+        time.sleep(0.1)
+
+
 def main(path):
     x11 = X11()
-    bridge = Bridge(x11)
+    try:
+        wayland = Wayland()
+        publish_work_area(x11, wayland)
+    except OSError:
+        wayland = None
+    bridge = Bridge(x11, wayland)
     pipe = os.open(path, os.O_RDONLY)  # waits for medleyos-bridge.exe
-    connection = x11.lib.XConnectionNumber(x11.display)
+    connections = [pipe, x11.lib.XConnectionNumber(x11.display)]
+    if wayland:
+        connections.append(wayland.socket.fileno())
     rest = b""
     while True:
         bridge.events()
-        ready, _, _ = select.select([pipe, connection], [], [])
+        ready, _, _ = select.select(connections, [], [])
+        if wayland and wayland.socket.fileno() in ready:
+            wayland.read()
         if pipe in ready:
             data = os.read(pipe, 4096)
             if not data:
