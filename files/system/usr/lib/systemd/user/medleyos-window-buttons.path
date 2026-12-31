@@ -1,0 +1,22 @@
+[Unit]
+Description=Notice the first start of Firefox and of the browsers made from it
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+
+# The browser creates its profile the first time that it opens. systemd watches
+# the files without a process of its own. The browsers that are not here get the
+# buttons at the next login.
+[Path]
+Unit=medleyos-window-buttons.service
+PathChanged=%h/.var/app/org.mozilla.firefox/.mozilla/firefox/profiles.ini
+PathChanged=%h/.var/app/org.mozilla.firefox/config/mozilla/firefox/profiles.ini
+PathChanged=%h/.var/app/app.zen_browser.zen/.zen/profiles.ini
+PathChanged=%h/.var/app/app.zen_browser.zen/config/zen/profiles.ini
+PathChanged=%h/.var/app/io.gitlab.librewolf-community/.librewolf/profiles.ini
+PathChanged=%h/.var/app/one.ablaze.floorp/.floorp/profiles.ini
+PathChanged=%h/.var/app/net.waterfox.waterfox/.waterfox/profiles.ini
+PathChanged=%h/.mozilla/firefox/profiles.ini
+PathChanged=%h/.config/mozilla/firefox/profiles.ini
+
+[Install]
+WantedBy=graphical-session.target

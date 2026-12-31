@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# System Settings with the pages of KDE in cards, as those of MedleyOS. The
+# image installs this file as /usr/bin/systemsettings and keeps the program of
+# KDE in /usr/libexec/medleyos/systemsettings: run that one to see the pages as
+# KDE draws them. files/scripts/set-settings-cards.sh does the change.
+#
+# The folder has copies of a few QML files of KDE, changed by
+# settings-cards.patch. Only System Settings loads them.
+export QML_IMPORT_PATH=/usr/lib/medleyos/settings-qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
+# The newer forms of KDE can already be drawn in cards.
+export KDE_KIRIGAMI_FORMS_STYLE=cards
+exec -a systemsettings /usr/libexec/medleyos/systemsettings "$@"

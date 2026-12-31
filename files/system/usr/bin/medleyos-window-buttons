@@ -1,0 +1,293 @@
+#!/usr/bin/python3
+"""Gives the window buttons of Mosaic to the apps that draw their own.
+
+Usage: medleyos-window-buttons status [--machine]
+       medleyos-window-buttons on|off
+       medleyos-window-buttons sync
+
+KWin draws the buttons of KDE, Windows and older apps. Firefox and the browsers
+made from it, and the GTK apps (those of GNOME, Bottles) draw them inside their
+window. This command gives those apps a style sheet with the same buttons, only
+for the current user:
+
+  GTK      ~/.config/gtk-3.0 and gtk-4.0, with one line in gtk.css. Flatpak
+           apps get permission to read those two folders and nothing else in
+           ~/.config (~/.local/share/flatpak/overrides/global).
+  Firefox  The "chrome" folder of each profile, with one line in
+           userChrome.css and another in user.js.
+
+  on, off  The user's choice. It is "on" until the user changes it.
+  sync     Leaves the files as they should be: with the buttons if the choice is
+           "on" and the window buttons of KWin are those of Mosaic, and without
+           any of the changes above if not. medleyos-appearance runs it when the
+           desktop changes, and medleyos-window-buttons.service at login.
+
+Apps read their style sheets when they open: one that was open has to be closed
+and opened again. The rest of the user's own gtk.css, userChrome.css and user.js
+is never changed.
+
+`status --machine` prints:
+  buttons=on|off   the user's choice
+  active=yes|no    "on", and the desktop has the window buttons of Mosaic
+Keep these names stable: the page of System Settings depends on them.
+"""
+
+import configparser
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+SHARE = Path("/usr/share/medleyos/window-buttons")
+DECORATION = "org.medleyos.decoration"
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "medleyos/window-buttons.json"
+OVERRIDE = (Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+            / "flatpak/overrides/global")
+
+# The name of the files that this command writes, and what tells its lines apart.
+NAME = "medleyos-window-buttons"
+IMPORT = f'@import url("{NAME}.css"); /* MedleyOS, see {NAME} --help */'
+PREFERENCE = "toolkit.legacyUserProfileCustomizations.stylesheets"
+PREFERENCE_LINE = f'user_pref("{PREFERENCE}", true); // {NAME}'
+
+GTK = ("gtk-3.0", "gtk-4.0")
+# Folders with a profiles.ini, in the home folder or in that of a Flatpak app,
+# and in ~/.config or in the "config" folder of a Flatpak app.
+IN_HOME = (".mozilla/firefox", ".zen", ".librewolf", ".floorp", ".waterfox", ".thunderbird")
+IN_CONFIG = ("mozilla/firefox", "zen", "librewolf", "floorp", "waterfox", "thunderbird")
+
+
+def fail(message):
+    print(message)
+    sys.exit(1)
+
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8", errors="surrogateescape")
+    except FileNotFoundError:
+        return ""
+
+
+def write(path, content):
+    """Writes the file in one step, or deletes it if nothing is left in it."""
+    path = path.resolve()  # a gtk.css or userChrome.css can be a link
+    if content == read(path):
+        return
+    if not content.strip():
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", errors="surrogateescape") as file:
+            file.write(content)
+        os.chmod(name, path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(name, path)
+    except BaseException:
+        os.unlink(name)
+        raise
+
+
+def without_line(content):
+    return "".join(line for line in content.splitlines(keepends=True) if NAME not in line)
+
+
+def with_import(content):
+    """CSS only allows @import before any other rule, but after @charset."""
+    content = without_line(content)
+    charset = re.match(r'@charset "[^"]*";\s*', content)
+    start = charset.end() if charset else 0
+    return f"{content[:start]}{IMPORT}\n{content[start:]}"
+
+
+def with_preference(content):
+    content = without_line(content)
+    if re.search(rf'(?m)^\s*user_pref\("{re.escape(PREFERENCE)}"', content):
+        return content  # the user already decides this
+    if content and not content.endswith("\n"):
+        content += "\n"
+    return content + PREFERENCE_LINE + "\n"
+
+
+def profiles():
+    """Folders of the profiles of Firefox and of the programs made from it."""
+    places = [HOME / name for name in IN_HOME] + [CONFIG / name for name in IN_CONFIG]
+    for app in sorted((HOME / ".var/app").glob("*")):
+        places += [app / name for name in IN_HOME] + [app / "config" / name for name in IN_CONFIG]
+    found = {}
+    for place in places:
+        parser = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            parser.read_string(read(place / "profiles.ini"))
+        except (configparser.Error, OSError):
+            continue
+        for section in parser.sections():
+            path = parser[section].get("Path", "")
+            if section.startswith("Profile") and path:
+                folder = place / path  # an absolute path replaces the first part
+                if folder.is_dir():
+                    found[folder.resolve()] = None
+    return list(found)
+
+
+def set_profile(folder, active):
+    chrome = folder / "chrome"
+    if active:
+        write(chrome / f"{NAME}.css", read(SHARE / "firefox.css"))
+        write(chrome / "userChrome.css", with_import(read(chrome / "userChrome.css")))
+        write(folder / "user.js", with_preference(read(folder / "user.js")))
+        return
+    write(folder / "user.js", without_line(read(folder / "user.js")))
+    write(chrome / "userChrome.css", without_line(read(chrome / "userChrome.css")))
+    (chrome / f"{NAME}.css").unlink(missing_ok=True)
+    try:
+        chrome.rmdir()  # only if it is empty
+    except OSError:
+        pass
+
+
+def set_gtk(folder, active):
+    images = folder / NAME
+    if active:
+        for image in SHARE.glob("*.svg"):
+            write(images / image.name, read(image))
+        write(folder / f"{NAME}.css", read(SHARE / f"{folder.name}.css"))
+        write(folder / "gtk.css", with_import(read(folder / "gtk.css")))
+        return
+    write(folder / "gtk.css", without_line(read(folder / "gtk.css")))
+    (folder / f"{NAME}.css").unlink(missing_ok=True)
+    shutil.rmtree(images, ignore_errors=True)
+
+
+def change_filesystems(content, change):
+    """The file of permissions with change(list) applied to its filesystems. The
+    other lines stay as they are, which configparser would not do."""
+    lines = content.splitlines()
+    group, context, position = "", None, None
+    for number, line in enumerate(lines):
+        if line.startswith("["):
+            group = line.strip()
+            if group == "[Context]":
+                context = number
+        elif group == "[Context]" and line.partition("=")[0].strip() == "filesystems":
+            position = number
+    old = [item for item in lines[position].partition("=")[2].split(";") if item.strip()] \
+        if position is not None else []
+    new = change(old)
+    if new == old:
+        return content
+    line = [f"filesystems={';'.join(new)};"] if new else []
+    if position is not None:
+        lines[position:position + 1] = line
+    elif context is not None:
+        lines[context + 1:context + 1] = line
+    else:
+        lines += ["[Context]", *line]
+    if not new and [item for item in lines if item.strip()] == ["[Context]"]:
+        return ""
+    return "\n".join(lines) + "\n"
+
+
+def set_flatpak(state, active):
+    """Lets the Flatpak apps read the two folders of GTK. It remembers what it
+    added, so as not to take away a permission that the user gave."""
+    content = read(OVERRIDE)
+    if active:
+        added = []
+
+        def change(items):
+            known = {re.sub(r":(ro|rw|create)$", "", item).lstrip("!") for item in items}
+            added.extend(f"xdg-config/{name}:ro" for name in GTK if f"xdg-config/{name}" not in known)
+            return items + added
+
+        new = change_filesystems(content, change)
+        # Written down first: a permission that is not in the list would stay.
+        state["flatpak"] = sorted({*state.get("flatpak", []), *added})
+        save_state(state)
+        write(OVERRIDE, new)
+    elif state.get("flatpak"):
+        ours = state["flatpak"]
+        write(OVERRIDE, change_filesystems(
+            content, lambda items: [item for item in items if item not in ours]))
+        del state["flatpak"]
+        save_state(state)
+
+
+def load_state():
+    try:
+        state = json.loads(read(STATE) or "{}")
+    except ValueError:
+        state = {}
+    return state if isinstance(state, dict) else {}
+
+
+def save_state(state):
+    write(STATE, json.dumps(state, indent=2) + "\n")
+
+
+def mosaic_decoration():
+    """If the window buttons of KWin are those of Mosaic."""
+    try:
+        result = subprocess.run(["kreadconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
+                                 "--key", "library"], capture_output=True, text=True,
+                                timeout=30, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.stdout.strip() == DECORATION
+
+
+def sync(state):
+    active = state.get("buttons") != "off" and mosaic_decoration()
+    failed = False
+    tasks = [(set_gtk, CONFIG / name) for name in GTK]
+    tasks += [(set_profile, folder) for folder in profiles()]
+    tasks.append((set_flatpak, state))
+    for change, target in tasks:
+        try:
+            change(target, active)
+        except OSError as error:  # for example, a file that belongs to another program
+            print(error, file=sys.stderr)
+            failed = True
+    if failed:
+        fail("The window buttons of some apps could not be changed.")
+
+
+def main():
+    arguments = sys.argv[1:]
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__)
+        return
+    if arguments and os.geteuid() == 0:
+        fail("Run this command as your own user, without sudo.")
+    state = load_state()
+    choice = "off" if state.get("buttons") == "off" else "on"
+    if arguments in (["status"], ["status", "--machine"]):
+        active = "yes" if choice == "on" and mosaic_decoration() else "no"
+        if len(arguments) == 2:
+            print(f"buttons={choice}\nactive={active}")
+        else:
+            print(f"Window buttons of Mosaic in other apps: {choice}")
+            print(f"In use now: {active}")
+    elif arguments in (["on"], ["off"]):
+        state["buttons"] = arguments[0]
+        save_state(state)
+        sync(state)
+    elif arguments == ["sync"]:
+        sync(state)
+    else:
+        print("Usage: medleyos-window-buttons status [--machine]")
+        print("       medleyos-window-buttons on|off")
+        print("       medleyos-window-buttons sync")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

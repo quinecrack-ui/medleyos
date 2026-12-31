@@ -309,6 +309,9 @@ msgstr "No se pudo cambiar la versión."
 msgid "The version could not be downloaded. Check the internet connection; it may also be no longer published. The system has not changed."
 msgstr "No se pudo descargar la versión. Comprueba la conexión a internet; también puede que ya no esté publicada. El sistema no ha cambiado."
 
+msgid "There is no dock of the Mosaic desktop."
+msgstr "No hay ningún dock del escritorio Mosaico."
+
 msgid "There is no panel with the application menu."
 msgstr "No hay ningún panel con el menú de aplicaciones."
 

@@ -15,8 +15,20 @@ msgstr "%1 se detuvo sin dar una explicación."
 msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom."
 msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo."
 
+msgid "Adaptive"
+msgstr "Adaptable"
+
+msgid "Also in Firefox, in the browsers made from it and in the apps of GNOME, which draw their own. Close and open an app to see the change. Some apps, such as Steam, do not allow it."
+msgstr "También en Firefox, en los navegadores derivados de él y en las aplicaciones de GNOME, que dibujan los suyos. Cierra y abre la aplicación para ver el cambio. Algunas aplicaciones, como Steam, no lo permiten."
+
+msgid "Always visible"
+msgstr "Siempre visible"
+
 msgid "Application menu"
 msgstr "Menú de aplicaciones"
+
+msgid "Background"
+msgstr "Fondo"
 
 msgid "Colors"
 msgstr "Colores"
@@ -30,14 +42,35 @@ msgstr "No se pudo ejecutar %1."
 msgid "Could not talk to the Plasma desktop."
 msgstr "No se pudo hablar con el escritorio Plasma."
 
+msgid "Custom"
+msgstr "Personalizado"
+
 msgid "Dark"
 msgstr "Oscuro"
+
+msgid "Dock"
+msgstr "Dock"
+
+msgid "Dodge windows"
+msgstr "Esquivar ventanas"
 
 msgid "Go Back to the Previous Desktop"
 msgstr "Volver al escritorio anterior"
 
+msgid "Hide automatically"
+msgstr "Ocultar automáticamente"
+
+msgid "Large"
+msgstr "Grande"
+
+msgid "Leave a gap between the dock and the edge"
+msgstr "Dejar un hueco entre el dock y el borde"
+
 msgid "Light"
 msgstr "Claro"
+
+msgid "Medium"
+msgstr "Mediano"
 
 msgid "Menu with an area for Linux, Windows and Android"
 msgstr "Menú con una zona para Linux, otra para Windows y otra para Android"
@@ -45,17 +78,26 @@ msgstr "Menú con una zona para Linux, otra para Windows y otra para Android"
 msgid "Mosaic desktop"
 msgstr "Escritorio Mosaico"
 
-msgid "Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here."
-msgstr "Mosaico sustituye los paneles, los iconos y los botones de las ventanas. Si elegiste un fondo, no cambia. Los paneles que tienes ahora se guardan, y puedes volver a ellos desde aquí."
+msgid "Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here. If you had Mosaic before, its bar and its dock come back as you left them."
+msgstr "Mosaico sustituye los paneles, los iconos y los botones de las ventanas. Si elegiste un fondo, no cambia. Los paneles que tienes ahora se guardan, y puedes volver a ellos desde aquí. Si ya usaste Mosaico, su barra y su dock vuelven como los dejaste."
 
 msgid "No bar has an application menu that can be changed here."
 msgstr "Ninguna barra tiene un menú de aplicaciones que se pueda cambiar aquí."
 
 msgid "Opaque"
-msgstr "Opaca"
+msgstr "Opaco"
+
+msgid "Plasma blurs what is behind a translucent dock, which uses the graphics card a little with a wallpaper that moves. Adaptive is translucent until a window touches the dock."
+msgstr "Plasma desenfoca lo que hay detrás de un dock translúcido, y eso usa un poco la tarjeta gráfica con un fondo en movimiento. Adaptable es translúcido hasta que una ventana toca el dock."
 
 msgid "Run this command as your own user, without sudo."
 msgstr "Ejecuta esta orden con tu usuario, sin sudo."
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Small"
+msgstr "Pequeño"
 
 msgid "The colors changed, but the icons did not."
 msgstr "Se han cambiado los colores, pero no los iconos."
@@ -76,7 +118,13 @@ msgid "The files of the desktop are missing."
 msgstr "Faltan los archivos del escritorio."
 
 msgid "The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers."
-msgstr "El fondo se ve a través de ella sin desenfoque, que usaría la tarjeta gráfica todo el tiempo. Con Transparente, el texto puede leerse mal sobre algunos fondos."
+msgstr "El fondo de escritorio se ve a través de ella sin desenfoque, que usaría la tarjeta gráfica todo el tiempo. Con Transparente, el texto puede leerse mal sobre algunos fondos."
+
+msgid "The window buttons of some apps could not be changed."
+msgstr "No se pudieron cambiar los botones de ventana de algunas aplicaciones."
+
+msgid "There is no dock of the Mosaic desktop."
+msgstr "No hay ningún dock del escritorio Mosaico."
 
 msgid "There is no panel with the application menu."
 msgstr "No hay ningún panel con el menú de aplicaciones."
@@ -87,14 +135,14 @@ msgstr "No hay ningún escritorio anterior al que volver."
 msgid "There is no top bar of the Mosaic desktop."
 msgstr "No hay ninguna barra superior del escritorio Mosaico."
 
-msgid "To move or change the bars, right-click one of them."
-msgstr "Para mover o cambiar las barras, haz clic derecho en una de ellas."
+msgid "To move the dock or change its apps, right-click it."
+msgstr "Para mover el dock o cambiar sus aplicaciones, haz clic derecho en él."
 
 msgid "Top bar"
 msgstr "Barra superior"
 
 msgid "Translucent"
-msgstr "Translúcida"
+msgstr "Translúcido"
 
 msgid "Transparent"
 msgstr "Transparente"
@@ -104,6 +152,15 @@ msgstr "Desactivado, el menú es el de Plasma. Las barras se cierran un momento 
 
 msgid "Use Mosaic"
 msgstr "Usar Mosaico"
+
+msgid "Visibility"
+msgstr "Visibilidad"
+
+msgid "When it is hidden, it shows with the pointer at the edge of the screen."
+msgstr "Cuando está oculto, aparece al llevar el puntero al borde de la pantalla."
+
+msgid "Window buttons of Mosaic in all apps"
+msgstr "Botones de ventana de Mosaico en todas las aplicaciones"
 
 msgid "You are using Mosaic"
 msgstr "Estás usando Mosaico"

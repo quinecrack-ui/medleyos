@@ -140,6 +140,17 @@ The maintainer asked for a bar that lets the wallpaper be seen, with the lowest 
 - The choice is saved in the settings of that widget, so it is lost with it if the user removes the widget: the bar goes back to opaque.
 - With the transparent bar, the text follows the colors of the theme and not the wallpaper, so it can be hard to read on some wallpapers. The page says so.
 
+### Each desktop remembers its panels, and the dock in Look and Bars (2026-12-31)
+
+Going from Mosaic to the previous desktop and back put the bar and the dock of new users again, so the background, hiding and pinned apps that the user had chosen were lost.
+
+- `desktop previous` now saves Plasma's files before changing them (`~/.local/state/medleyos/desktop-mosaic`), as `desktop mosaic` already did with the other desktop.
+- `desktop mosaic` takes only the panels from that copy. The wallpaper and what is on the desktop are those of now, as when Mosaic is used for the first time.
+- The service of Plasma's desktop allows three starts in a minute, a limit for crashes. Each change of desktop or menu is also a start, so the fourth left the screen black. The command clears that count (`systemctl reset-failed`) before each start.
+- Plasma gives a number to each panel, desktop and widget. If a new one took a number of the saved panels, for example with a new screen, the copy is not used and the user gets the Mosaic of new users.
+- The page has the options of the dock and of the bar that people change the most: background, hiding, size and the gap to the edge. The rest is in Plasma's own editor. They are properties of Plasma's scripting, so both places show the same value.
+- The background of the dock is the one of Plasma, with its blur. The bar avoids it because one of its widgets draws the background, but the dock can have the menu of Plasma, which cannot. It is opaque unless the user changes it, and the page tells the cost.
+
 ### Application menu with three areas (2026-12-30)
 
 `files/src/plasmoid_medleyos_menu/` is a widget written in QML on top of the models of Plasma's own menus (`org.kde.plasma.private.kicker`): apps, favorites, search and session buttons are the same as in Kickoff, and only the window is new.
@@ -159,6 +170,19 @@ The `mosaic` stage compiles two parts of KDE from the source of the version in t
 - If a patch stops applying, the image is built without that part and GitHub Actions shows a warning: the dock has no marks, or KWin uses Breeze. The same happens when starting an older version of MedleyOS.
 - Both programs of KDE are free software (GPL), and the changes are in the repository.
 
+### Window buttons in the apps that draw their own (2026-12-31)
+
+KWin only draws the buttons of the apps that let it: those of KDE, most Windows programs and older ones. Firefox, the browsers made from it and the GTK apps draw theirs inside the window. `medleyos-window-buttons` gives them the ones of Mosaic, while Mosaic is on.
+
+- Each of those apps already reads a style sheet of the user: `gtk.css` for GTK 3 and GTK 4, and `userChrome.css` for Firefox. The command adds one line to those files, which loads another file with the buttons, and takes it out when the user goes back to the previous desktop or turns off the switch in Look and Bars. The rest of the files is the user's.
+- A GTK theme of our own was discarded: libadwaita apps ignore it, and the others would lose the colors that Plasma gives them.
+- Flatpak apps do not see `~/.config`. A global permission of the user lets them read `gtk-3.0` and `gtk-4.0`, which only have the look of GTK apps, and nothing else. The command remembers the permissions that it added and only takes away those.
+- Firefox only reads `userChrome.css` with a preference on, which goes in `user.js`. If the user already sets that preference there, it is not changed.
+- The changes are made once at login, when the desktop changes, and when a browser creates its first profile (`medleyos-window-buttons.path`). No process waits. An app shows them the next time that it opens.
+- Forcing the title bar of KWin on every window was discarded: the apps would have two rows of buttons, theirs and those of KWin.
+- Apps that draw their buttons with their own code and have no style sheet for the user cannot be changed: Steam, the Epic Games Launcher, Chromium with its default theme, Discord, Spotify and VSCodium, among others.
+- The drawings and the style sheets come from `tools/generate_window_buttons.py`. The shapes are the same as in `window-buttons.patch`.
+
 ### Settings in four groups, with a summary (2026-12-30)
 
 The maintainer asked that what is characteristic of MedleyOS can be turned on from System Settings, and not only from the assistant. The pages are now in MedleyOS, Apps, Games and Security, and Summary has a switch for each optional feature.
@@ -173,6 +197,16 @@ The pages had texts, buttons and switches from one edge of the window to the oth
 - The pieces are QML files in `files/system/usr/lib64/qt6/qml/org/medleyos/cards/` (`org.medleyos.cards`). They are installed as they are, without compiling, and all the pages use them, so a change of spacing is made in one place.
 - `FormCard`, of kirigami-addons, looks similar. It was discarded because it adds a dependency that would have to be followed, and because its rows do not leave room for several controls.
 - They have no text of their own: each page translates its texts.
+
+### The pages of KDE with the same look (2026-12-31)
+
+Once the pages of MedleyOS had cards, those of KDE looked like another program, and the maintainer asked for the same look in all. There are more than fifty, spread over many repositories, and changing them one by one would have to be repeated with each version of Plasma. Almost all of them are drawn with a few files of KDE's libraries, so only those are changed: `FormLayout` (the older forms), the "cards" style of `Form` (the newer ones) and `AbstractKCM`, `ScrollViewKCM` and `GridViewKCM` (pages that are a list or a grid).
+
+- `settings-cards.patch` changes a copy of them, in `/usr/lib/medleyos/settings-qml/`. The files of Fedora stay as they are, and only System Settings looks for them in that folder, so other apps do not change. `FormLayout` also checks the name of the app, for programs that System Settings opens.
+- `/usr/bin/systemsettings` is a script that sets the folder and starts the program of KDE, which moves to `/usr/libexec/medleyos/systemsettings`. Changing the menu entry was not enough: KDE's programs start `systemsettings` by its name.
+- The build opens a page of each kind with the changed files. If the patch does not apply to a new version of KDE's libraries, or a page gives an error, the image is built without it and the pages keep the look of KDE.
+- Setting only `KDE_KIRIGAMI_FORMS_STYLE=cards`, which KDE prepared, was not enough: it changes the pages with the newer forms and leaves the rest without cards. KDE will use it when all its pages have the newer forms. When that happens, the patch of `FormLayout` can go.
+- What it does not reach: the pages made with Qt Widgets instead of QML (Font Management, Date & Time, Wi-Fi & Networking, File Associations, Spell Check, Device Auto-Mount and part of Window Management), which do not use those files. Dialogs keep the look of KDE.
 
 ### Own icons (2026-12-30)
 

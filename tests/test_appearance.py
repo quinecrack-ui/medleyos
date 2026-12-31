@@ -18,6 +18,22 @@ ICONS = ROOT / "files/system/usr/share/icons"
 LAYOUT = ROOT / "files/system" / str(appearance.LAYOUT).lstrip("/")
 
 
+def panel(number, *applets, extra=""):
+    text = f"[Containments][{number}]\nformfactor=2\nplugin=org.kde.panel\n\n"
+    for applet, plugin in applets:
+        text += f"[Containments][{number}][Applets][{applet}]\nplugin={plugin}\n\n"
+    return text + extra
+
+
+def desktop(number, image):
+    return (f"[Containments][{number}]\nformfactor=0\nplugin=org.kde.plasma.folder\n\n"
+            f"[Containments][{number}][Wallpaper][org.kde.image][General]\nImage={image}\n\n")
+
+
+MOSAIC_PANELS = panel(2, (3, appearance.MOSAIC_WIDGET), (4, "org.kde.plasma.systemtray"), extra=(
+    "[Containments][2][Applets][3][Configuration][General]\nbackground=translucent\n\n"))
+
+
 class DesktopTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -33,6 +49,7 @@ class DesktopTest(unittest.TestCase):
         self.closing = "written when Plasma closes"
         self.commands = []
         for name, value in (("CONFIG", self.config), ("SAVED", self.saved), ("LAYOUT", LAYOUT),
+                            ("SAVED_MOSAIC", self.saved.with_name("desktop-mosaic")),
                             ("run", self.run_command), ("plasma_script", self.plasma)):
             patch = mock.patch.object(appearance, name, value)
             patch.start()
@@ -73,6 +90,8 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "mosaic panels")
         self.assertEqual(self.buttons(), ["XIA", "", "org.medleyos.decoration", "MedleyOS"])
         self.assertIn(["systemctl", "--user", "restart", appearance.SHELL_SERVICE], self.commands)
+        # Without it, the third change in a minute leaves the screen black.
+        self.assertIn(["systemctl", "--user", "reset-failed", appearance.SHELL_SERVICE], self.commands)
         self.commands.clear()
         appearance.set_previous()
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
@@ -99,6 +118,68 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
         self.assertFalse(self.saved.exists())
 
+    def views(self, text=None):
+        path = self.config / appearance.PLASMA_FILES[1]
+        if text is not None:
+            path.write_text(text, encoding="utf-8")
+        return path.read_text(encoding="utf-8")
+
+    def go_back_from_mosaic(self, closing):
+        """From a Mosaic with settings of the user to the desktop before it."""
+        appearance.set_mosaic()
+        self.views("[PlasmaViews][Panel 2]\npanelVisibility=1\n\n[Updates]\nperformed=a\n")
+        self.closing = desktop(1, "first") + MOSAIC_PANELS
+        appearance.set_previous()
+        self.desktop = "other"
+        self.closing = closing
+        self.views("[PlasmaViews][Panel 30]\npanelVisibility=2\n\n[Updates]\nperformed=a,b\n")
+        self.commands.clear()
+
+    def test_mosaic_remembers_its_bar_and_its_dock(self):
+        other = desktop(1, "second") + panel(30, (31, "org.kde.plasma.kickoff"))
+        self.go_back_from_mosaic(other)
+        appearance.set_mosaic()
+        result = self.panels.read_text(encoding="utf-8")
+        self.assertEqual(result.split("\n\n"), (desktop(1, "second") + MOSAIC_PANELS).strip().split("\n\n")
+                         [:-1] + [MOSAIC_PANELS.strip().split("\n\n")[-1] + "\n"])
+        self.assertEqual(self.views(), "[Updates]\nperformed=a,b\n\n[PlasmaViews][Panel 2]\npanelVisibility=1\n")
+        self.assertEqual(self.buttons(), ["XIA", "", "org.medleyos.decoration", "MedleyOS"])
+        # And the other desktop keeps its last state.
+        self.assertEqual((self.saved / self.panels.name).read_text(encoding="utf-8"), other)
+
+    def test_a_number_in_use_gives_the_first_mosaic(self):
+        self.go_back_from_mosaic(desktop(1, "x") + desktop(3, "second screen") + panel(30))
+        appearance.set_mosaic()
+        self.assertEqual(self.panels.read_text(encoding="utf-8"), "mosaic panels")
+
+    def test_state_of_the_bar_and_the_dock(self):
+        answer = ('{"bar":["dodgewindows"],"dock":["adaptive","autohide",true],"height":62,"sizes":[48,62,80]}')
+        with mock.patch.object(appearance, "plasma_script", return_value=answer):
+            self.assertEqual(appearance.current_panels(), {
+                "barhiding": "dodge", "dock": "yes", "dockbackground": "adaptive", "dockhiding": "auto",
+                "docksize": "medium", "dockfloating": "on"})
+        for answer in (None, "", '{"bar":null,"dock":null,"height":0,"sizes":[1,2,3]}'):
+            with mock.patch.object(appearance, "plasma_script", return_value=answer):
+                self.assertEqual(appearance.current_panels()["dock"], "no")
+
+    def test_options_of_the_dock(self):
+        scripts = []
+        for arguments, expected in ((["dock", "hiding", "dodge"], "dockPanel.hiding = 'dodgewindows'"),
+                                    (["bar", "hiding", "always"], "barPanel.hiding = 'none'"),
+                                    (["dock", "size", "large"], "dockPanel.height = thickness(4.4)"),
+                                    (["dock", "background", "translucent"], "dockPanel.opacity = 'translucent'"),
+                                    (["dock", "floating", "off"], "dockPanel.floating = false")):
+            with (mock.patch.object(appearance, "plasma_script", lambda script: scripts.append(script) or "done"),
+                  mock.patch.object(appearance.os, "geteuid", return_value=1000),
+                  mock.patch.object(sys, "argv", ["medleyos-appearance", *arguments])):
+                appearance.main()
+            self.assertIn(expected, scripts[-1])
+        for arguments in (["dock", "size", "huge"], ["bar", "size", "small"], ["dock", "hiding"]):
+            with (mock.patch.object(appearance.os, "geteuid", return_value=1000), mock.patch("builtins.print"),
+                  mock.patch.object(sys, "argv", ["medleyos-appearance", *arguments]),
+                  self.assertRaises(SystemExit)):
+                appearance.main()
+
     def test_menu_changes_in_its_place(self):
         self.closing = ("[Applets][3]\nimmutability=1\nplugin=org.kde.plasma.kickoff\n\n"
                         "[Applets][3][Configuration]\npopupWidth=640\nother=1\n\n"
@@ -108,7 +189,7 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"),
                          self.closing.replace("kde.plasma.kickoff\n", "medleyos.menu\n")
                          .replace("popupWidth=640\n", ""))
-        self.assertEqual([command[2] for command in self.commands], ["stop", "start"])
+        self.assertEqual([command[2] for command in self.commands], ["stop", "reset-failed", "start"])
 
     def test_the_menu_brings_the_buttons_to_the_first_mosaic(self):
         self.closing = "[Applets][3]\nplugin=org.kde.plasma.kickoff\n"

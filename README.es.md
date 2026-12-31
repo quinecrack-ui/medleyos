@@ -74,6 +74,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, el lanzador, antivirus, aislamiento de los programas de Windows y copias, programas de Windows que dibujan en el escritorio, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
 | `tests/` | Pruebas de la lógica de esas órdenes y de las traducciones |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
+| `tools/generate_window_buttons.py` | Genera los botones de ventana para las aplicaciones que dibujan los suyos |
 | `tools/generate_boot_logo.py` | Genera el logo de la pantalla de arranque |
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
@@ -87,9 +88,11 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 
 El tema global (Look and Feel) está en `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` fija colores, iconos, cursor y decoración de ventanas, y `contents/layouts/org.kde.plasma.desktop-layout.js` crea la barra y el dock y pone el fondo la primera vez que un usuario inicia sesión. Al compilar, `apply-theme-defaults.py` escribe los mismos valores en `/etc/xdg`, donde KDE lee los valores predeterminados del sistema. Los usuarios nuevos los heredan; lo que cada usuario cambie se guarda en su `~/.config` y tiene prioridad.
 
-Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. En una cuenta que ya tenía MedleyOS, abre Preferencias del sistema > Apariencia y barra y pulsa «Usar Mosaico». Conserva tu fondo y guarda tus paneles, y la misma página los recupera. Los iconos y los botones de las ventanas sí llegan con la actualización, salvo que hubieras elegido otros.
+Las actualizaciones no cambian el escritorio de las cuentas que ya existen, porque Plasma guarda el panel y el fondo en la carpeta de cada usuario en el primer inicio de sesión. En una cuenta que ya tenía MedleyOS, abre Preferencias del sistema > Apariencia y barra y pulsa «Usar Mosaico». Conserva tu fondo y guarda tus paneles, y la misma página los recupera. Cada uno de los dos escritorios recuerda los ajustes de sus paneles. Los iconos y los botones de las ventanas sí llegan con la actualización, salvo que hubieras elegido otros.
 
 El menú de aplicaciones tiene una zona para las de Linux, otra para las de Windows y otra para las de Android. En cada una van primero tus favoritos: haz clic derecho en una aplicación para añadirla o quitarla. Para buscar, empieza a escribir. En el dock, una pieza azul marca las aplicaciones de Windows y una ámbar las de Android. Si prefieres el menú de Plasma, o si ya tenías MedleyOS antes de este menú, cámbialo con el interruptor de Preferencias del sistema > Apariencia y barra, o con `medleyos-appearance menu plasma` y `medleyos-appearance menu medleyos`. Los botones de las ventanas son la decoración llamada MedleyOS en Preferencias del sistema > Colores y temas > Decoración de ventanas, donde puedes elegir otras.
+
+Con Mosaico, Firefox, los navegadores derivados de él y las aplicaciones GTK (las de GNOME, Bottles) también tienen esos botones, aunque dibujan los suyos. Cierra y abre la aplicación para verlos. Algunas, como Steam, Epic Games Launcher, Chromium o VSCodium, no dejan que otros cambien sus botones. Se desactiva con un interruptor en Preferencias del sistema > Apariencia y barra, o con `medleyos-window-buttons off`. `medleyos-window-buttons --help` dice qué archivos cambia.
 
 Para aplicar el tema completo a una cuenta que viene de otro sistema Fedora Atomic, ejecuta esto con ese usuario, sin `sudo`. Sustituye los paneles y el fondo, y no los guarda:
 
@@ -392,7 +395,7 @@ Lo que añade MedleyOS está al principio de Preferencias del sistema, en cuatro
 | --- | --- |
 | **MedleyOS** | |
 | Resumen | Muestra la versión, cambia entre colores oscuros y claros, y activa y desactiva las funciones de las demás páginas |
-| Apariencia y barra | Colores, el escritorio Mosaico, su barra superior (opaca, translúcida o transparente) y su menú de aplicaciones |
+| Apariencia y barra | Colores, el escritorio Mosaico, sus botones de ventana en todas las aplicaciones, su barra superior y su dock (fondo, visibilidad, tamaño) y su menú de aplicaciones |
 | Iconos de aplicaciones | Da a tus aplicaciones iconos con el estilo de MedleyOS (ver [Iconos de las aplicaciones](#iconos-de-las-aplicaciones)) |
 | Wallpaper Engine | Activa o desactiva los fondos elegidos en Wallpaper Engine |
 | Actualizaciones de MedleyOS | Busca actualizaciones del sistema, las instala y vuelve a versiones anteriores |

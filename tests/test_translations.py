@@ -10,7 +10,7 @@ from helpers import BIN, ROOT
 
 SRC = ROOT / "files/src"
 # Texts that are the same in both languages.
-SAME = {"Antivirus", "Easy Anti-Cheat", "SSH", "Bottles", "WinBoat", "Wallpaper Engine", "1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows", "Linux"}
+SAME = {"Antivirus", "Easy Anti-Cheat", "SSH", "Bottles", "WinBoat", "Wallpaper Engine", "1. Docker", "2. WinBoat", "Panel", "Android", "Dock", "Flatpak", "Windows", "Linux"}
 # Files that several programs compile. Their texts are in each catalog.
 COMMON = SRC / "common"
 LAUNCHER = ROOT / "files/system/usr/lib/medleyos/launcher"
@@ -20,7 +20,7 @@ MESSAGES = {
     "medleyos_welcome": ["medleyos-android", "medleyos-antivirus", "medleyos-appearance", "medleyos-protection",
                          "medleyos-winboat", "medleyos-windows"],
     "kcm_medleyos_android": ["medleyos-android"],
-    "kcm_medleyos_appearance": ["medleyos-appearance"],
+    "kcm_medleyos_appearance": ["medleyos-appearance", "medleyos-window-buttons"],
     "kcm_medleyos_games": ["medleyos-windows"],
     "kcm_medleyos_icons": ["medleyos-icons"],
     "kcm_medleyos_protection": ["medleyos-antivirus", "medleyos-protection"],
