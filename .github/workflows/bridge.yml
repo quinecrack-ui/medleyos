@@ -1,0 +1,52 @@
+name: bridge
+# Runs the desktop bridge for Windows programs with the Wine that Bottles
+# installs, in a virtual X server (tests/bridge.py). The test programs have to
+# fail without the bridge and work with it. When Bottles changes its default
+# runner, change RUNNER and its SHA-256 here: this is where a new version of
+# Wine that breaks the bridge shows up first.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/bridge.yml
+      - files/src/medleyos_bridge/**
+      - files/system/usr/lib/medleyos/bridge/**
+      - tests/bridge.py
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RUNNER: soda-11.0-5
+  RUNNER_SHA256: unknown
+jobs:
+  wine:
+    name: Wine with the bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinGW, Xvfb and openbox
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-mingw-w64-x86-64 imagemagick \
+            libfreetype6 libgl1 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
+            openbox x11-apps x11-utils xvfb
+      - name: Compile the bridge and the test programs
+        run: files/src/medleyos_bridge/build.sh "$RUNNER_TEMP/bridge"
+      - name: Wine of Bottles
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/wine.tar.xz" \
+            "https://github.com/bottlesdevs/wine/releases/download/$RUNNER/$RUNNER-x86_64.tar.xz"
+          sha256sum "$RUNNER_TEMP/wine.tar.xz"
+          echo "$RUNNER_SHA256  $RUNNER_TEMP/wine.tar.xz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/wine"
+          tar -xJf "$RUNNER_TEMP/wine.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1
+      - name: Test programs without and with the bridge
+        run: python3 tests/bridge.py "$RUNNER_TEMP/bridge" "$RUNNER_TEMP/wine"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: medleyos-bridge
+          path: ${{ runner.temp }}/bridge
+          retention-days: 14

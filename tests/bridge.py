@@ -1,0 +1,198 @@
+#!/usr/bin/python3
+"""Runs the desktop bridge with Wine in a virtual X server.
+
+Usage: bridge.py FOLDER [WINE [PROGRAM]]
+
+FOLDER has the programs that files/src/medleyos_bridge/build.sh makes, and WINE
+is the folder of a Wine with bin/wine ("soda", of Bottles, in bridge.yml). By
+default, that of the system. PROGRAM is one of the test programs; by default all
+of them run at the same time, each with its own screen and Wine prefix. It needs Xvfb, openbox, xprop, xwininfo, xclock
+and import (ImageMagick).
+
+Each program runs first without the bridge, where it has to fail, and then with
+it. openbox takes the place of KWin: it follows the same rules (EWMH) for docked
+bars and for the windows that stay below the others.
+"""
+
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HELPER = ROOT / "files/system/usr/lib/medleyos/bridge/x11.py"
+TESTS = ("test-wallpaper", "test-bar", "test-widget")
+WIDTH, HEIGHT, PANEL = 1280, 800, 30
+WAIT = 30  # seconds
+
+test = sys.argv[3] if len(sys.argv) > 3 else None
+DISPLAY = f":{87 + TESTS.index(test) if test else 87}"
+programs = Path(sys.argv[1]).resolve()
+wine = str(Path(sys.argv[2]).resolve() / "bin/wine") if len(sys.argv) > 2 else shutil.which("wine")
+work = Path(tempfile.mkdtemp(prefix="bridge-")) if test else Path()
+# Nothing else from the environment: TMPDIR makes the Wine of Ubuntu 24.04 fail.
+environment = {
+    "PATH": f"{Path(wine).parent}:{os.environ['PATH']}", "HOME": str(work), "DISPLAY": DISPLAY,
+    "WINEPREFIX": str(work / "prefix"), "WINEDEBUG": os.environ.get("WINEDEBUG", "fixme-all"),
+    "WINEDLLOVERRIDES": "mscoree,mshtml=", "LANG": "C.UTF-8"}
+failures = []
+
+
+def output(*command):
+    return subprocess.run(command, env=environment, capture_output=True, text=True, check=False).stdout
+
+
+def windows():
+    """{X11 window: properties} of the windows on the screen."""
+    found = {}
+    for number in re.findall(r"^\s+(0x[0-9a-f]+) ", output("xwininfo", "-root", "-tree"), re.MULTILINE):
+        state = output("xwininfo", "-id", number)
+        if "Map State: IsViewable" in state:
+            place = [int(re.search(rf"{name}:\s+(-?\d+)", state)[1]) for name in (
+                "Absolute upper-left X", "Absolute upper-left Y", "Width", "Height")]
+            found[number] = {"place": place, "managed": "Override Redirect State: no" in state,
+                             "text": output("xprop", "-id", number)}
+    return found
+
+
+def strut(window):
+    match = re.search(r"_NET_WM_STRUT_PARTIAL\(CARDINAL\) = (.*)", window["text"])
+    return [int(number) for number in match[1].split(",")] if match else None
+
+
+def work_area():
+    match = re.search(r"= (\d+), (\d+), (\d+), (\d+)", output("xprop", "-root", "_NET_WORKAREA"))
+    return [int(number) for number in match.groups()] if match else None
+
+
+def color(x, y):
+    """Color of a point of the screen, as RRGGBB."""
+    text = output("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-")
+    match = re.search(r"#([0-9A-F]{6})", text)
+    return match[1] if match else None
+
+
+def typed(kind, name):
+    return lambda window: (f"_NET_WM_WINDOW_TYPE_{kind}" in window["text"] and window["managed"]
+                           and f'"{name}"' in window["text"])
+
+
+def is_wallpaper():
+    """The window is the desktop, and what the program draws can be seen."""
+    return (any(typed("DESKTOP", "medleyos-bridge.exe")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
+                for window in windows().values()) and color(WIDTH // 2, HEIGHT - 10) == "008080")
+
+
+def is_bar():
+    """Docked below the panel that was there, with the place of both reserved."""
+    return any(typed("DOCK", "test-bar.exe")(window) and window["place"] == [0, PANEL, WIDTH, 40]
+               and strut(window) == [0, 0, PANEL + 40, 0, 0, 0, 0, 0, 0, WIDTH - 1, 0, 0]
+               for window in windows().values()) and work_area() == [0, PANEL + 40, WIDTH, HEIGHT - PANEL - 40]
+
+
+def is_widget():
+    return any("_NET_WM_STATE_BELOW" in window["text"] and "_NET_WM_STATE_SKIP_TASKBAR" in window["text"]
+               and window["managed"] and '"test-widget.exe"' in window["text"]
+               and window["place"] == [200, 200, 300, 150] for window in windows().values())
+
+
+def until(check, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if check():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def report(good, text):
+    print("ok  " if good else "FAIL", text, flush=True)
+    if not good:
+        failures.append(text)
+        for number, window in windows().items():
+            print(number, window["place"], "managed" if window["managed"] else "unmanaged")
+            print("   ", window["text"].replace("\n", "\n    ")[:1500])
+        print("work area:", work_area(), flush=True)
+
+
+def run(name, check, *arguments):
+    program = f"Z:{programs}/{name}.exe".replace("/", "\\")
+    pipe = work / "pipe"
+
+    print(f"--- {name} without the bridge", flush=True)
+    alone = subprocess.Popen([wine, program, *arguments, "8"], env=environment)
+    report(not until(check, 8), f"{name} fails without the bridge")
+    alone.wait(WAIT)
+
+    print(f"--- {name} with the bridge", flush=True)
+    pipe.unlink(missing_ok=True)
+    os.mkfifo(pipe)
+    helper = subprocess.Popen([sys.executable, "-I", str(HELPER), str(pipe)], env=environment)
+    bridged = subprocess.Popen([wine, str(programs / "medleyos-bridge.exe"), str(pipe), program,
+                                *arguments, "15"], env=environment)
+    report(until(check, 14), f"{name} works with the bridge")
+    try:
+        code = bridged.wait(WAIT)
+    except subprocess.TimeoutExpired:
+        code = "still open"
+    report(code == 0, f"{name} ends (exit code {code})")
+    # The bridge ends with the last program, and x11.py with the bridge.
+    try:
+        helper.wait(WAIT)
+    except subprocess.TimeoutExpired:
+        helper.kill()
+        report(False, f"the bridge ends after {name}")
+    report(until(lambda: not check() and work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL], 5),
+           f"the desktop is as before {name}")
+
+
+def main():
+    children = [subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
+                                 stderr=subprocess.DEVNULL)]
+    try:
+        until(lambda: work_area() or "screen" in output("xwininfo", "-root", "-stats") or
+              "Width" in output("xwininfo", "-root"), 10)
+        children.append(subprocess.Popen(["openbox"], env=environment, stderr=subprocess.DEVNULL))
+        until(work_area, 10)
+        # A panel at the top, like that of Mosaic.
+        children.append(subprocess.Popen(["xclock", "-geometry", f"{WIDTH}x{PANEL}+0+0", "-name", "panel"],
+                                         env=environment))
+        until(lambda: output("xwininfo", "-name", "panel"), 10)
+        output("xprop", "-name", "panel", "-f", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", f"0,0,{PANEL},0")
+        report(until(lambda: work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL], 10), "the panel is ready")
+
+        print(output(wine, "--version").strip(), flush=True)
+        subprocess.run([wine, "wineboot", "-i"], env=environment, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=180, check=False)
+        if test == "test-wallpaper":
+            run(test, is_wallpaper)
+        elif test == "test-bar":
+            run(test, is_bar, "top")
+        else:
+            run(test, is_widget)
+    finally:
+        subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
+        for child in reversed(children):
+            child.send_signal(signal.SIGTERM)
+        shutil.rmtree(work, ignore_errors=True)
+    return bool(failures)
+
+
+def all_tests():
+    running = [subprocess.Popen([sys.executable, __file__, str(programs), str(Path(wine).parent.parent), name],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for name in TESTS]
+    failed = 0
+    for name, process in zip(TESTS, running):
+        print(f"=== {name}\n{process.communicate()[0]}", flush=True)
+        failed += process.returncode != 0
+    print(f"{failed} of {len(TESTS)} failed" if failed else "Everything works", flush=True)
+    return bool(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main() if test else all_tests())
