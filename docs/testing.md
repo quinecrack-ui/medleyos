@@ -330,7 +330,10 @@ With a new user, and double clicking each file in Dolphin:
 ### App icons
 
 - [ ] App Icons opens from the application menu and from System Settings, and lists the apps of Linux, Windows and Android.
-- [ ] "Generate 3 Icons" shows three; the chosen one appears in the page, the menu, the panel and the title of the window without logging out.
+- [ ] "Generate Icons" shows three; the chosen one appears in the page, the menu, the panel and the title of the window without logging out.
+- [ ] With 6, 9 or 12 in the list next to "Generate Icons", that many different icons appear, and the first three are the usual ones.
+- [ ] "Design My Own" shows an icon that changes with the color, the size of the logo, the shadow and the relief. "Use This Icon" puts that same one in the menu and the dock.
+- [ ] With chosen icons on, the small icons of buttons and menus are seen well with dark and light colors, also in a selected row.
 - [ ] "Search the Internet" finds the logo of Firefox, Steam and VLC. Without a connection, it says so.
 - [ ] "Generate for All" changes all the apps. The switch goes back to the original icons and shows the chosen ones again.
 - [ ] After starting Android again, its apps keep the chosen icons.

@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.kde.kquickcontrols as KQuickControls
 import org.medleyos.cards
 import org.medleyos.settings
 
@@ -18,6 +19,8 @@ KCM.GridViewKCM {
     property var apps: []
     property var chosen: null
     property var options: []
+    // The icon that the user designs, instead of the generated ones.
+    property bool designing: false
 
     readonly property bool busy: change.running || list.running
     readonly property bool anyChosen: apps.some(app => app.changed)
@@ -41,6 +44,20 @@ KCM.GridViewKCM {
             return i18n("Amber");
         case "sky":
             return i18n("Blue");
+        case "color2":
+            return i18n("With its color, another tone");
+        case "teal":
+            return i18n("Teal");
+        case "green":
+            return i18n("Green");
+        case "purple":
+            return i18n("Purple");
+        case "pink":
+            return i18n("Pink");
+        case "red":
+            return i18n("Red");
+        case "navy":
+            return i18n("Navy blue");
         default:
             // The source and the license of an icon from the internet.
             return text;
@@ -86,6 +103,53 @@ KCM.GridViewKCM {
             const fields = line.split("|");
             return { number: fields[0], file: fields[1], text: fields[2] };
         })
+    }
+
+    // "custom", for the preview. A change while it draws waits for its end.
+    Command {
+        id: design
+        program: "medleyos-icons"
+
+        property bool again: false
+        // Without a color, the command proposes one for the logo.
+        property string color
+        readonly property bool ready: !running && !again && !delay.running && preview.file !== ""
+
+        function start() {
+            preview.file = "";
+            color = "";
+            sizeSlider.value = 100;
+            shadowSwitch.checked = true;
+            reliefSwitch.checked = true;
+            draw();
+        }
+
+        function draw() {
+            if (running) {
+                again = true;
+                return;
+            }
+            again = false;
+            const yes = on => on ? "yes" : "no";
+            run(["custom", root.chosen.id, ...(color ? [color] : []), "size=" + Math.round(sizeSlider.value),
+                 "shadow=" + yes(shadowSwitch.checked), "relief=" + yes(reliefSwitch.checked), "--machine"]);
+        }
+
+        onSucceeded: {
+            color = color || values.color;
+            // The file has the same name each time: this reads it again.
+            preview.file = "";
+            preview.file = all("option")[0].split("|")[1];
+        }
+        onFinished: if (again && root.designing) {
+            draw();
+        }
+    }
+
+    Timer {
+        id: delay
+        interval: 150
+        onTriggered: design.draw()
     }
 
     implicitWidth: Kirigami.Units.gridUnit * 48
@@ -174,6 +238,7 @@ KCM.GridViewKCM {
         onClicked: {
             root.chosen = modelData;
             root.options = [];
+            root.designing = false;
             words.text = modelData.name;
             appDialog.open();
         }
@@ -193,6 +258,16 @@ KCM.GridViewKCM {
         preferredWidth: Kirigami.Units.gridUnit * 28
         standardButtons: Kirigami.Dialog.NoButton
         customFooterActions: [
+            Kirigami.Action {
+                text: i18n("Use This Icon")
+                icon.name: "dialog-ok-apply"
+                visible: root.designing
+                enabled: design.ready
+                onTriggered: {
+                    appDialog.close();
+                    change.run(["use", root.chosen.id, "1"]);
+                }
+            },
             Kirigami.Action {
                 text: i18n("Use Its Own Icon")
                 icon.name: "edit-undo"
@@ -225,12 +300,40 @@ KCM.GridViewKCM {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
 
-                    QQC2.Button {
-                        Layout.fillWidth: true
-                        text: i18n("Generate 3 Icons")
-                        icon.name: "tools-wizard"
-                        enabled: !find.running
-                        onClicked: find.run(["generate", root.chosen.id, "--machine"])
+                    RowLayout {
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Generate Icons")
+                            icon.name: "tools-wizard"
+                            enabled: !find.running && !design.running
+                            onClicked: {
+                                root.designing = false;
+                                find.run(["generate", root.chosen.id, count.currentText, "--machine"]);
+                            }
+                        }
+
+                        QQC2.ComboBox {
+                            id: count
+                            implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+                            model: ["3", "6", "9", "12"]
+                            Accessible.name: i18n("How many icons to generate")
+                            QQC2.ToolTip.text: Accessible.name
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        }
+
+                        QQC2.Button {
+                            Layout.fillWidth: true
+                            text: i18n("Design My Own")
+                            icon.name: "color-management"
+                            checked: root.designing
+                            enabled: !find.running && !design.running
+                            onClicked: {
+                                root.options = [];
+                                root.designing = true;
+                                design.start();
+                            }
+                        }
                     }
 
                     RowLayout {
@@ -246,9 +349,10 @@ KCM.GridViewKCM {
                             id: searchButton
                             text: i18n("Search the Internet")
                             icon.name: "search"
-                            enabled: !find.running && words.text.trim() !== ""
+                            enabled: !find.running && !design.running && words.text.trim() !== ""
                             // The space keeps a word that starts with "-" from being an option.
                             onClicked: if (enabled) {
+                                root.designing = false;
                                 find.run(["search", root.chosen.id, " " + words.text.trim(), "--machine"]);
                             }
                         }
@@ -258,6 +362,7 @@ KCM.GridViewKCM {
 
             QQC2.Label {
                 Layout.fillWidth: true
+                visible: !root.designing
                 wrapMode: Text.WordWrap
                 font: Kirigami.Theme.smallFont
                 opacity: 0.75
@@ -268,7 +373,116 @@ KCM.GridViewKCM {
                 Layout.fillWidth: true
                 type: Kirigami.MessageType.Information
                 visible: text !== "" && !find.running
-                text: find.errorText
+                text: root.designing ? design.errorText : find.errorText
+            }
+
+            RowLayout {
+                visible: root.designing
+                spacing: Kirigami.Units.gridUnit
+
+                Picture {
+                    id: preview
+                    Layout.alignment: Qt.AlignTop
+                    Layout.preferredWidth: size
+                    Layout.preferredHeight: size
+                    size: Kirigami.Units.iconSizes.enormous
+                    // Without a moment with no picture at each change.
+                    asynchronous: false
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.largeSpacing
+
+                    QQC2.Label {
+                        text: i18n("Background color")
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Repeater {
+                            model: [
+                                { color: "#ffffff", name: i18n("White") },
+                                { color: "#2f3a45", name: i18n("Dark") },
+                                { color: "#22a596", name: i18n("Teal") },
+                                { color: "#f0b24a", name: i18n("Amber") },
+                                { color: "#6ea8dc", name: i18n("Blue") },
+                                { color: "#4a9e54", name: i18n("Green") },
+                                { color: "#8a5fcf", name: i18n("Purple") },
+                                { color: "#e07aa5", name: i18n("Pink") },
+                                { color: "#c8403c", name: i18n("Red") }
+                            ]
+
+                            QQC2.AbstractButton {
+                                id: swatch
+                                required property var modelData
+
+                                width: Kirigami.Units.gridUnit * 1.6
+                                height: width
+                                checked: design.color === modelData.color
+                                Accessible.name: modelData.name
+                                QQC2.ToolTip.text: modelData.name
+                                QQC2.ToolTip.visible: hovered
+                                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                                background: Rectangle {
+                                    radius: width / 2
+                                    color: swatch.modelData.color
+                                    border.width: swatch.checked || swatch.visualFocus ? 3 : 1
+                                    border.color: swatch.checked || swatch.visualFocus ? Kirigami.Theme.highlightColor
+                                        : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                                }
+                                onClicked: {
+                                    design.color = modelData.color;
+                                    design.draw();
+                                }
+                            }
+                        }
+
+                        KQuickControls.ColorButton {
+                            showAlphaChannel: false
+                            dialogTitle: i18n("Background color")
+                            color: design.color || "white"
+                            Accessible.name: i18n("Another color…")
+                            QQC2.ToolTip.text: Accessible.name
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            onAccepted: chosen => {
+                                design.color = chosen.toString();
+                                design.draw();
+                                color = Qt.binding(() => design.color || "white");
+                            }
+                        }
+                    }
+
+                    QQC2.Label {
+                        text: i18n("Size of the logo")
+                    }
+
+                    QQC2.Slider {
+                        id: sizeSlider
+                        Layout.fillWidth: true
+                        from: 60
+                        to: 120
+                        stepSize: 5
+                        value: 100
+                        Accessible.name: i18n("Size of the logo")
+                        onMoved: delay.restart()
+                    }
+
+                    QQC2.Switch {
+                        id: shadowSwitch
+                        text: i18n("Shadow under the logo")
+                        onToggled: design.draw()
+                    }
+
+                    QQC2.Switch {
+                        id: reliefSwitch
+                        text: i18n("Background with light and relief")
+                        onToggled: design.draw()
+                    }
+                }
             }
 
             QQC2.BusyIndicator {

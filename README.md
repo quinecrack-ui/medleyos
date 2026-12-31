@@ -411,9 +411,10 @@ What MedleyOS adds is at the top of System Settings, in four groups. Start with 
 
 ### App icons
 
-App Icons, in System Settings or in the application menu, shows the apps of your menu: Linux, Windows and Android. Choose one and pick its new icon in one of two ways:
+App Icons, in System Settings or in the application menu, shows the apps of your menu: Linux, Windows and Android. Choose one and pick its new icon in one of three ways:
 
-- Generate: draws three icons on your computer from the logo that the app already has. The logo is not redrawn or recolored; the background, the light and the shadow change.
+- Generate: draws three icons (or 6, 9 or 12, if you prefer) on your computer from the logo that the app already has. The logo is not redrawn or recolored; the background, the light and the shadow change.
+- Design My Own: draws the icon with the background color that you choose, and you see it while you change the size of the logo, its shadow and the relief of the background.
 - Search the Internet: looks for the logo in Iconify, Flathub and Papirus, and shows what it finds, with its source and license, on the same background. You can change the words. It connects only when you press the button, and sends only those words.
 
 "Generate for All" gives an icon at once to every app that has none chosen, and you can change them one by one later. "Use Its Own Icon" goes back to the original, and the switch does it for all without losing what you chose. The apps themselves are not modified. The logos belong to their owners. Discover always shows the original icons.
