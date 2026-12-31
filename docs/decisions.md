@@ -386,6 +386,8 @@ Checked on 2026-12-24 in [WinBoat's README](https://github.com/TibixDev/winboat)
 - WinBoat itself is not in the image, because it would add about 150 MB for everyone. `medleyos-winboat install` downloads the official AppImage of a fixed version and checks its SHA-256, which is written in the command. A new version is adopted by changing both values.
 - Nothing from Windows is in the image. WinBoat downloads Windows from Microsoft, and the license is the user's responsibility.
 
+Docker and Android share the network rules (2026-12-31). If Docker starts before Waydroid, it blocks all the forwarded traffic that is not its own, and Android has no internet. In the other order it works, because Docker leaves the policy alone when forwarding is already on. `docker.service.d/50-medleyos-android.conf` adds two rules for the interface of Waydroid when Docker starts, at the end of the list, so the rules that Docker uses to protect the containers still come first. Changing the policy to accept everything was the alternative, and would open more than needed.
+
 Alternative to reconsider: Podman. Since version 0.9.0, WinBoat also works with it. It is already in the base image, runs without root and does not need the `docker` group, so it would be safer. Docker was chosen because it is what the maintainer asked for, it is the first option in WinBoat's README, and with Podman WinBoat does not support USB devices. If tests on real hardware show that Podman works well, moving to it means removing two packages and most of `medleyos-winboat`.
 
 ### Update notice (2026-12-24)
@@ -614,6 +616,22 @@ Nothing is deleted or moved without asking, because ClamAV can be wrong. Before 
 Wine does not say if a program worked. The launcher reads the file first and explains the cases that can never work: programs for ARM processors or for Windows 3, Android apps for other processors, packages for other architectures and damaged files. Otherwise, it takes as a failure that the program ends in less than 20 seconds, that Wine printed one of its known errors, and that nothing was installed. Then the notification offers WinBoat, if its Windows is installed. A program that opens a window with its own error is not detected.
 
 WinBoat has no command to open a file. The launcher starts its container and opens the program with FreeRDP, with the same options as WinBoat 0.9.0. If a newer WinBoat changes them, `windows.py` has to follow.
+
+The file reaches Windows through a FreeRDP drive with only its folder, which exists while the program is open (2026-12-31). Before, the launcher used the home folder that WinBoat can share, but that is off by default, so Windows could not find the file. Now it does not matter what the user chose, and files outside the home folder work too.
+
+How it behaves with a real Windows 11 (2026-12-31), and what the launcher does about it:
+
+- Windows accepts one connection at a time, and with a second one the programs of both disappear. The launcher closes the first connection before opening the second. The programs stay open in Windows and come back in the new connection. The drive of the first file does not, so the launcher copies the file to the temporary folder of Windows and opens the copy. A program with `.dll` files next to it needs its folder, and runs from the drive.
+- Sometimes Windows accepts the connection but shows no window and does not run the program. The script that runs in Windows first writes a file in a second drive, which is an empty folder of `/run/user`. If that file does not appear, the launcher connects again.
+- PowerShell leaves a black window over the programs, even with `-WindowStyle Hidden`. `conhost.exe --headless` runs it without one.
+- Windows does not install `.msi` files from a remote desktop, and that is how WinBoat shows programs. The launcher sets the policy `EnableAdminTSRemote` in that Windows before running the installer.
+- After installing Windows, its first session stays open inside the container. Windows asks there if another user can enter, nobody sees the question, and the connection closes after 30 seconds. Restarting that Windows once solves it for good. The notification has a button that restarts it and opens the file.
+
+When something is missing, the notification says which step it is (Docker, the restart, WinBoat or its Windows) and its button opens the place where it is done. The first version had one text for all of them and always opened System Settings, where nothing was left to do if only Windows was missing.
+
+### Libraries that a package does not declare (2026-12-31)
+
+A `.deb` or `.rpm` lists the packages that it needs, but some forget those that every desktop has. Discord's does not list `libpulse0`: its voice module does not load, and it says that the installation is corrupt. The containers do not have a desktop, so `BASE` in `containers.py` adds the usual ones (sound, notifications, passwords and two of X11). Each container keeps the identifier of the `BASE` it was made with. When `BASE` changes, the launcher updates the container the next time that one of its programs is opened.
 
 ### A maximized Android app hides the others (2026-12-29)
 

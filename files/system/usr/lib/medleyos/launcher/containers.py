@@ -7,6 +7,7 @@ distrobox-export, which copies the icons of other programs with a similar name
 and deletes, when it undoes the export, entries that it did not make.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -35,12 +36,16 @@ BIN = Path.home() / ".local/bin"
 # first package installs it, so that there is only one round.
 BASE = {
     "deb": "ca-certificates curl dbus-bin fontconfig gnupg libegl-mesa0 libegl1 libgl1 "
-           "libgles2 libglx-mesa0 libnss-myhostname libvulkan1 locales lsb-release mesa-vulkan-drivers "
-           "python3 sudo tzdata wget xdg-utils",
-    "rpm": "default-fonts-core-sans glibc-locale-source libglvnd-egl libglvnd-gles libglvnd-glx "
-           "mesa-dri-drivers mesa-libEGL mesa-libGL mesa-vulkan-drivers nss-mdns vulkan-loader "
+           "libgles2 libglx-mesa0 libnotify4 libnss-myhostname libpulse0 libsecret-1-0 libvulkan1 "
+           "libxss1 libxtst6 locales lsb-release mesa-vulkan-drivers python3 sudo tzdata wget "
            "xdg-utils",
+    "rpm": "default-fonts-core-sans glibc-locale-source libglvnd-egl libglvnd-gles libglvnd-glx "
+           "libnotify libsecret libXScrnSaver libXtst mesa-dri-drivers mesa-libEGL mesa-libGL "
+           "mesa-vulkan-drivers nss-mdns pulseaudio-libs vulkan-loader xdg-utils",
 }
+# Each container keeps the one of the list it has, in /var/lib/medleyos-ready.
+# When the list changes, the next package or program installs what is new.
+BASE_ID = {kind: hashlib.sha256(names.encode()).hexdigest()[:12] for kind, names in BASE.items()}
 SHOWN = r"grep -E '^/usr/(local/)?(share/applications/[^/]+\.desktop|(bin|games)/[^/]+)$'"
 INSTALL = {
     "deb": """set -e
@@ -60,7 +65,7 @@ END
 rm -f /var/lib/man-db/auto-update
 ready=/var/lib/medleyos-ready
 base=
-[ -e $ready ] || base='""" + BASE["deb"] + """'
+[ "$(cat $ready 2>/dev/null)" = """ + BASE_ID["deb"] + """ ] || base='""" + BASE["deb"] + """'
 update() { apt-get update && touch /var/lib/apt/medleyos-updated; }
 [ -n "$(find /var/lib/apt/medleyos-updated -mmin -720 2>/dev/null)" ] || update
 extra=
@@ -72,9 +77,9 @@ add() {
         -o APT::Sandbox::User=root -o Dpkg::Options::=--force-confold /tmp/medleyos.deb "$@"
 }
 add $base $extra || { update; add $base; }
-if [ ! -e $ready ]; then
+if [ -n "$base" ]; then
     case $2 in *.UTF-8) locale-gen "$2" || : ;; esac
-    touch $ready
+    echo """ + BASE_ID["deb"] + """ > $ready
 fi
 dpkg -L "$name" | """ + SHOWN + """ | sed 's/^/medleyos-file=/'
 echo "medleyos-package=$name"
@@ -87,17 +92,31 @@ arch=$(rpm -qp --nosignature --qf '%{ARCH}' /tmp/medleyos.rpm)
 case $arch in noarch|"$(uname -m)"|i?86) ;; *) exit 11 ;; esac
 ready=/var/lib/medleyos-ready
 base=
-[ -e $ready ] || base='""" + BASE["rpm"] + """'
+[ "$(cat $ready 2>/dev/null)" = """ + BASE_ID["rpm"] + """ ] || base='""" + BASE["rpm"] + """'
 extra=$(rpm -qp --nosignature --recommends /tmp/medleyos.rpm | grep -E '^[A-Za-z0-9._+-]+$' || :)
 dnf install -y --allowerasing --skip-unavailable --setopt=install_weak_deps=False \\
     --setopt=tsflags=nodocs /tmp/medleyos.rpm $base $extra
-if [ ! -e $ready ]; then
+if [ -n "$base" ]; then
     case $2 in *.UTF-8) localedef -i "${2%.*}" -f UTF-8 "$2" || : ;; esac
-    touch $ready
+    echo """ + BASE_ID["rpm"] + """ > $ready
 fi
 rpm -ql "$name" | """ + SHOWN + """ | sed 's/^/medleyos-file=/'
 echo "medleyos-package=$name"
 """,
+}
+# Installs a newer BASE in a container that already has programs.
+UPDATE = {
+    "deb": f"""[ "$(cat /var/lib/medleyos-ready 2>/dev/null)" != {BASE_ID["deb"]} ] || exit 0
+set -e
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends -o APT::Status-Fd=1 {BASE["deb"]}
+echo {BASE_ID["deb"]} > /var/lib/medleyos-ready""",
+    "rpm": f"""[ "$(cat /var/lib/medleyos-ready 2>/dev/null)" != {BASE_ID["rpm"]} ] || exit 0
+set -e
+dnf install -y --skip-unavailable --setopt=install_weak_deps=False --setopt=tsflags=nodocs \\
+    {BASE["rpm"]}
+echo {BASE_ID["rpm"]} > /var/lib/medleyos-ready""",
 }
 REMOVE = {
     "deb": 'export DEBIAN_FRONTEND=noninteractive; '
@@ -189,6 +208,28 @@ def ensure_container(kind):
                 raise Failure(_("Could not prepare the container. Check the internet connection "
                                 "and open the file again."))
     return name
+
+
+def update_base(name, kind):
+    """Adds what a newer MedleyOS puts in BASE to a container made by an older one.
+
+    If it fails, the program opens as before, and the next one tries again.
+    """
+    done = desktop.STATE / f"{name}.base"  # so as not to enter the container each time
+    try:
+        if done.read_text(encoding="ascii") == BASE_ID[kind]:
+            return
+    except OSError:
+        pass
+    with desktop.lock(f"{name}-packages"), desktop.Progress(
+            _("Preparing apps for Ubuntu") if kind == "deb"
+            else _("Preparing apps for Fedora")) as progress:
+        progress.update(_("Only the first time. It can take several minutes."))
+        code, _output = run_as_root(
+            name, UPDATE[kind],
+            on_line=progress_of(kind, lambda percent: progress.update(percent=percent)))
+    if code == 0:
+        done.write_text(BASE_ID[kind], encoding="ascii")
 
 
 def inside(name, *command):
@@ -429,6 +470,7 @@ def remove_commands(app):
 def run_app(app, number=0, files=()):
     if number >= len(app["programs"]) or not exists(app["container"]):
         raise Failure(_("%s is no longer installed.") % app["name"])
+    update_base(app["container"], app["kind"])
     program = app["programs"][number]
     opened = []
     for file in files:
