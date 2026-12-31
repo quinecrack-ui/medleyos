@@ -7,19 +7,12 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q gcc-mingw-w64-x86-64 >/dev/null
-          files/src/medleyos_bridge/build.sh "$RUNNER_TEMP/bridge"
-          curl -fsSL -o "$RUNNER_TEMP/w.tar.xz" https://github.com/bottlesdevs/wine/releases/download/soda-11.0-10/soda-11.0-10-x86_64.tar.xz
-          mkdir "$RUNNER_TEMP/wine"; tar -xJf "$RUNNER_TEMP/w.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1; rm "$RUNNER_TEMP/w.tar.xz"
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
-          docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ghcr.io/quinecrack-ui/medleyos:latest bash -c '
-            kwin_wayland --version; plasmashell --version
-            dnf install -y xorg-x11-server-Xvfb xdotool ImageMagick xprop xwininfo glibc.i686 libunwind 2>&1 | tail -3
-            mkdir -p /usr/share/kwin/scripts; cp -r /medleyos/files/system/usr/share/kwin/scripts/medleyos-bridge /usr/share/kwin/scripts/
-            export XDG_RUNTIME_DIR=/run/test HOME=/tmp/home; mkdir -m 700 $XDG_RUNTIME_DIR; mkdir -p $HOME; mkdir -p -m 1777 /tmp/.X11-unix
-            setcap -r "$(command -v kwin_wayland)" || true
-            dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine'
+      - run: bash probe/run.sh 2>&1 | grep -v dbus-daemon
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe
+          path: /tmp/shots
