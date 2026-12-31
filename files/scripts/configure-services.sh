@@ -37,6 +37,10 @@ systemctl --global enable medleyos-update-notify.timer
 # program it does nothing, and no process waits for it.
 systemctl --global enable medleyos-wallpaper-engine.path medleyos-wallpaper-engine-sync.service
 
+# Gives the window buttons of Mosaic to the apps that draw their own, once at
+# login and when a browser creates its profile.
+systemctl --global enable medleyos-window-buttons.path medleyos-window-buttons.service
+
 # Once at login, adds or removes the icon next to the clock that offers a newer
 # version already on the disk. It ends at once.
 systemctl --global enable medleyos-version-icon.service

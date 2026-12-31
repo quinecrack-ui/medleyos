@@ -2,7 +2,8 @@
 //
 // Look and Bars page in System Settings > MedleyOS: dark or light colors, the
 // Mosaic desktop for those who had MedleyOS before it, its top bar and its
-// application menu. It only runs medleyos-appearance.
+// application menu. It only runs medleyos-appearance and, for the buttons of the
+// apps that draw their own, medleyos-window-buttons.
 
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -19,7 +20,7 @@ KCM.SimpleKCM {
     readonly property string desktop: status.values.desktop ?? ""
     readonly property string menu: status.values.menu ?? ""
     readonly property string bar: status.values.bar ?? "none"
-    readonly property bool busy: change.running || status.running
+    readonly property bool busy: change.running || status.running || buttons.running
 
     Command {
         id: status
@@ -40,6 +41,19 @@ KCM.SimpleKCM {
         onFinished: status.run(["status", "--machine"])
     }
 
+    Command {
+        id: buttonsStatus
+        program: "medleyos-window-buttons"
+        Component.onCompleted: run(["status", "--machine"])
+        onFinished: buttonsSwitch.checked = Qt.binding(() => buttonsStatus.values.buttons === "on")
+    }
+
+    Command {
+        id: buttons
+        program: "medleyos-window-buttons"
+        onFinished: buttonsStatus.run(["status", "--machine"])
+    }
+
     QQC2.ButtonGroup {
         id: themes
     }
@@ -49,7 +63,7 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
             visible: text !== ""
-            text: change.errorText || status.errorText
+            text: change.errorText || buttons.errorText || status.errorText
         }
 
         Section {
@@ -135,6 +149,16 @@ KCM.SimpleKCM {
                     ]
                     onActivated: change.run(["bar", currentValue])
                 }
+            }
+
+            SwitchOption {
+                id: buttonsSwitch
+                visible: root.desktop === "mosaic"
+                text: i18n("Window buttons of Mosaic in all apps")
+                detail: i18n("Also in Firefox, in the browsers made from it and in the apps of GNOME, which draw their own. Close and open an app to see the change. Some apps, such as Steam, do not allow it.")
+                checked: buttonsStatus.values.buttons === "on"
+                enabled: !root.busy && buttonsStatus.values.buttons !== undefined
+                onToggled: buttons.run([checked ? "on" : "off"])
             }
         }
 

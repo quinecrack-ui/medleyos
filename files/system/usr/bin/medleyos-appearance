@@ -17,6 +17,8 @@ Usage: medleyos-appearance status [--machine]
           user chose it, in Plasma or in Wallpaper Engine.
   desktop previous  Goes back to the saved panels, with Breeze icons and the
           window buttons of Breeze at the right.
+          In both cases, medleyos-window-buttons does the same with the apps
+          that draw their own buttons.
   menu    Changes the application menu of the panels, and leaves the rest as it
           is: "medleyos" has an area for Linux, Windows and Android, and
           "plasma" is Plasma's own menu. In a Mosaic desktop from before
@@ -221,6 +223,8 @@ def set_buttons(left, right, library, theme):
         run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2",
              "--key", key, value])
     run(["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure"])
+    # The apps that draw their own buttons follow those of KWin.
+    run(["medleyos-window-buttons", "sync"])
 
 
 def save_desktop():

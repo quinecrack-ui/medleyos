@@ -1,0 +1,13 @@
+[Unit]
+Description=Window buttons of Mosaic in the apps that draw their own
+Documentation=https://github.com/quinecrack-ui/medleyos
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# Once at login, and when a browser creates a profile. It ends at once.
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/medleyos-window-buttons sync
+
+[Install]
+WantedBy=graphical-session.target

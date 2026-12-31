@@ -15,6 +15,9 @@ msgstr "%1 se detuvo sin dar una explicación."
 msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom."
 msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo."
 
+msgid "Also in Firefox, in the browsers made from it and in the apps of GNOME, which draw their own. Close and open an app to see the change. Some apps, such as Steam, do not allow it."
+msgstr "También en Firefox, en los navegadores derivados de él y en las aplicaciones de GNOME, que dibujan los suyos. Cierra y abre la aplicación para ver el cambio. Algunas aplicaciones, como Steam, no lo permiten."
+
 msgid "Application menu"
 msgstr "Menú de aplicaciones"
 
@@ -78,6 +81,9 @@ msgstr "Faltan los archivos del escritorio."
 msgid "The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers."
 msgstr "El fondo se ve a través de ella sin desenfoque, que usaría la tarjeta gráfica todo el tiempo. Con Transparente, el texto puede leerse mal sobre algunos fondos."
 
+msgid "The window buttons of some apps could not be changed."
+msgstr "No se pudieron cambiar los botones de ventana de algunas aplicaciones."
+
 msgid "There is no panel with the application menu."
 msgstr "No hay ningún panel con el menú de aplicaciones."
 
@@ -104,6 +110,9 @@ msgstr "Desactivado, el menú es el de Plasma. Las barras se cierran un momento 
 
 msgid "Use Mosaic"
 msgstr "Usar Mosaico"
+
+msgid "Window buttons of Mosaic in all apps"
+msgstr "Botones de ventana de Mosaico en todas las aplicaciones"
 
 msgid "You are using Mosaic"
 msgstr "Estás usando Mosaico"
