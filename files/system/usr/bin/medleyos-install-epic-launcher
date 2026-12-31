@@ -6,17 +6,80 @@
 # license does not allow redistribution: each user downloads it from Epic.
 # Official page: https://launcher.epicgames.com/ (offers the AppImage for
 # Fedora 43 or later).
+#
+# With --icon it only gives its own icon to a launcher installed before, when
+# the menu entry had a general one (medleyos-epic-icon.service, once).
 set -euo pipefail
 
 URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.AppImage"
 APP_DIR="${HOME}/Applications"
 APPIMAGE="${APP_DIR}/EpicGamesLauncher.AppImage"
-DESKTOP_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/applications/epic-games-launcher.desktop"
+DATA="${XDG_DATA_HOME:-${HOME}/.local/share}"
+DESKTOP_FILE="${DATA}/applications/epic-games-launcher.desktop"
+ICONS="${DATA}/medleyos/icons"
+GENERAL_ICON=applications-games
 
 notify() {
     echo "$1"
     command -v notify-send >/dev/null && notify-send -a "MedleyOS" "Epic Games Launcher" "$1" || true
 }
+
+# Takes a file out of the AppImage, without running it, and prints where it
+# is. $1 is the folder for the files and $2 the name inside the AppImage.
+extract() {
+    local root="${1}/squashfs-root" file=$2 target
+    for _ in 1 2 3 4; do
+        (cd "$1" && timeout 120 "$APPIMAGE" --appimage-extract "$file" >/dev/null 2>&1) || true
+        if [ ! -L "${root}/${file}" ]; then
+            [ ! -f "${root}/${file}" ] || echo "${root}/${file}"
+            return
+        fi
+        target=$(readlink "${root}/${file}")
+        case $target in
+            # Epic's .DirIcon has the path of the computer where it was built.
+            /*.AppDir/*) file=${target##*.AppDir/} ;;
+            *) file=$(realpath -ms --relative-to="$root" "$(dirname "${root}/${file}")/${target}") ;;
+        esac
+        # Never outside of the AppImage.
+        case /$file/ in */../*) return ;; esac
+    done
+}
+
+# Puts in the menu entry the icon inside the AppImage and the class of its
+# windows, so that the dock knows that they belong to this entry. If they are
+# not there, the entry keeps the general icon and works the same.
+use_own_icon() {
+    local folder file icon="" class
+    folder=$(mktemp -d)
+    file=$(extract "$folder" .DirIcon)
+    if [ -n "$file" ]; then
+        case $(file --brief --mime-type "$file") in
+            image/png) icon="${ICONS}/epic-games-launcher.png" ;;
+            image/svg+xml) icon="${ICONS}/epic-games-launcher.svg" ;;
+        esac
+    fi
+    if [ -n "$icon" ]; then
+        mkdir -p "$ICONS"
+        cp "$file" "$icon"
+        # X-MedleyOS-Icon: the original, when App Icons has put another one.
+        ICON=$icon awk '/^(X-MedleyOS-)?Icon=/ && $0 ~ "=" general "$" { sub(/=.*/, "="); $0 = $0 ENVIRON["ICON"] } 1' \
+            general="$GENERAL_ICON" "$DESKTOP_FILE" >"${folder}/entry"
+        cat "${folder}/entry" >"$DESKTOP_FILE"
+    fi
+    file=$(extract "$folder" epic-games-launcher.desktop)
+    class=$([ -z "$file" ] || sed -n 's/^StartupWMClass=\([[:alnum:]._ -]\{1,\}\)$/\1/p' "$file" | head -n 1)
+    if [ -n "$class" ] && ! grep -q '^StartupWMClass=' "$DESKTOP_FILE"; then
+        echo "StartupWMClass=${class}" >>"$DESKTOP_FILE"
+    fi
+    rm -rf "$folder"
+}
+
+if [ "${1:-}" = --icon ]; then
+    if [ -x "$APPIMAGE" ] && grep -Eqs "^(X-MedleyOS-)?Icon=${GENERAL_ICON}\$" "$DESKTOP_FILE"; then
+        use_own_icon
+    fi
+    exit 0
+fi
 
 mkdir -p "$APP_DIR" "$(dirname "$DESKTOP_FILE")"
 notify "Downloading the Epic Games Launcher from Epic..."
@@ -37,9 +100,10 @@ Type=Application
 Name=Epic Games Launcher
 Comment=Epic Games store and launcher
 Exec="${APPIMAGE}" %U
-Icon=applications-games
+Icon=${GENERAL_ICON}
 Categories=Game;
 Terminal=false
 DESKTOP
+use_own_icon
 
 notify "Installed to ${APPIMAGE}. It is now in the application menu."
