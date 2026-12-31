@@ -38,6 +38,12 @@ modules:
     src: /out/
     dest: /
 
+  # The desktop bridge for Windows programs, from its own stage.
+  - type: copy
+    from: windows-bridge
+    src: /out/
+    dest: /
+
   # RPM packages. Only what cannot be a Flatpak goes here, because it needs
   # system integration (kernel, services, containers).
   - type: dnf

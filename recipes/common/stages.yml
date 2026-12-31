@@ -40,3 +40,12 @@ stages:
       - type: script
         scripts:
           - build-mosaic.sh
+
+  # Compiles the desktop bridge for Windows programs with MinGW. Same base
+  # image and same tag as above.
+  - name: windows-bridge
+    from: ghcr.io/ublue-os/kinoite-main:45
+    modules:
+      - type: script
+        scripts:
+          - build-windows-bridge.sh
