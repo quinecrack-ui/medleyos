@@ -206,7 +206,7 @@ Once the pages of MedleyOS had cards, those of KDE looked like another program, 
 - `/usr/bin/systemsettings` is a script that sets the folder and starts the program of KDE, which moves to `/usr/libexec/medleyos/systemsettings`. Changing the menu entry was not enough: KDE's programs start `systemsettings` by its name.
 - The build opens a page of each kind with the changed files. If the patch does not apply to a new version of KDE's libraries, or a page gives an error, the image is built without it and the pages keep the look of KDE.
 - Setting only `KDE_KIRIGAMI_FORMS_STYLE=cards`, which KDE prepared, was not enough: it changes the pages with the newer forms and leaves the rest without cards. KDE will use it when all its pages have the newer forms. When that happens, the patch of `FormLayout` can go.
-- What it does not reach: the pages made with Qt Widgets instead of QML (Font Management, Date & Time, Wi-Fi & Networking, File Associations, Spell Check, KDE Wallet, Device Auto-Mount and part of Window Management), which do not use those files. Dialogs keep the look of KDE.
+- What it does not reach: the pages made with Qt Widgets instead of QML (Font Management, Date & Time, Wi-Fi & Networking, File Associations, Spell Check, Device Auto-Mount and part of Window Management), which do not use those files. Dialogs keep the look of KDE.
 
 ### Own icons (2026-12-30)
 
