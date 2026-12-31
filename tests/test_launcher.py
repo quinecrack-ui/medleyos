@@ -5,6 +5,7 @@ Some tests use the real tools that make installers, and are skipped if they
 are not installed: makensis, wixl, dpkg-deb and rpmbuild. checks.yml has all.
 """
 
+import base64
 import io
 import json
 import os
@@ -13,6 +14,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -656,13 +658,54 @@ External_Programs:
         self.patch(windows, "is_online", lambda: True)
         self.patch(windows, "host_port", lambda port: 47300)
         self.patch(windows, "docker", lambda *a: '["USERNAME=me", "PASSWORD=a=b"]')
-        self.patch(desktop, "run", lambda command, stdin: runs.append((command, stdin)) or (0, ""))
-        windows.open_with_winboat(self.file("a, b.exe", pe()))
+        self.patch(desktop, "run", lambda command, on_line, stdin: runs.append((command, stdin)) or (0, ""))
+        self.patch(windows, "close_connections", lambda port: None)
+        windows.open_with_winboat(self.file("a, b's.exe", pe()))
         command, arguments = runs[0]
         self.assertNotIn("a=b", " ".join(command))
         self.assertIn("/p:a=b\n", arguments)
         self.assertIn(f'/drive:MedleyOS,"{self.home.resolve()}"\n', arguments)
-        self.assertIn(r'/app:"program:\\tsclient\MedleyOS\a, b.exe",name:a b', arguments)
+        script = base64.b64decode(arguments.rpartition("-EncodedCommand ")[2]).decode("utf-16-le")
+        self.assertIn(r"'\\tsclient\MedleyOS\a, b''s.exe'", script)
+
+    def test_winboat_connects_again_until_the_program_starts(self):
+        closed, runs = threading.Event(), []
+
+        def run(_command, _on_line, stdin):
+            runs.append(stdin)
+            if len(runs) == 1:  # a connection that shows nothing
+                closed.wait(5)
+                return 1, "Signal Terminated"
+            folder = stdin.partition("/drive:Started,")[2].splitlines()[0]
+            Path(folder, "started").touch()
+            return 0, "second"
+
+        self.patch(windows, "CONNECTION_WAITS", (0.1, 5))
+        self.patch(windows, "close_connections", lambda port: runs and closed.set())
+        self.patch(desktop, "run", run)
+        self.assertEqual(windows.connect(["/u:me"], 47300), (0, "second"))
+        self.assertEqual(len(runs), 2)
+
+    def test_containers_get_new_libraries_once(self):
+        runs = []
+        self.patch(desktop, "run", lambda command, *a, **k: runs.append(command) or (0, ""))
+        containers.update_base("medleyos-ubuntu", "deb")
+        self.assertTrue(runs)
+        done = len(runs)
+        containers.update_base("medleyos-ubuntu", "deb")
+        self.assertEqual(len(runs), done)
+        self.assertIn("libpulse0", containers.UPDATE["deb"])
+        self.assertIn("pulseaudio-libs", containers.UPDATE["rpm"])
+
+    def test_winboat_in_the_session_of_its_installation(self):
+        self.patch(windows, "winboat_problem", lambda: None)
+        self.patch(windows, "is_online", lambda: True)
+        self.patch(windows, "docker", lambda *a: "")
+        self.patch(windows, "close_connections", lambda port: None)
+        self.patch(desktop, "run", lambda *a, **k: (12, "LOGON_MSG_BUMP_OPTIONS\nERRINFO_LOGOFF_BY_USER"))
+        with self.assertRaises(desktop.Failure) as failure:
+            windows.open_with_winboat(self.file("a.exe", pe()))
+        self.assertIn("restart-winboat", failure.exception.button[1])
 
     def test_clean_only_without_apps(self):
         self.install()

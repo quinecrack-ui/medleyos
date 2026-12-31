@@ -619,7 +619,19 @@ WinBoat has no command to open a file. The launcher starts its container and ope
 
 The file reaches Windows through a FreeRDP drive with only its folder, which exists while the program is open (2026-12-31). Before, the launcher used the home folder that WinBoat can share, but that is off by default, so Windows could not find the file. Now it does not matter what the user chose, and files outside the home folder work too.
 
+How it behaves with a real Windows 11 (2026-12-31), and what the launcher does about it:
+
+- Windows accepts one connection at a time, and with a second one the programs of both disappear. The launcher closes the first connection before opening the second. The programs stay open in Windows and come back in the new connection. The drive of the first file does not, so the launcher copies the file to the temporary folder of Windows and opens the copy. A program with `.dll` files next to it needs its folder, and runs from the drive.
+- Sometimes Windows accepts the connection but shows no window and does not run the program. The script that runs in Windows first writes a file in a second drive, which is an empty folder of `/run/user`. If that file does not appear, the launcher connects again.
+- PowerShell leaves a black window over the programs, even with `-WindowStyle Hidden`. `conhost.exe --headless` runs it without one.
+- Windows does not install `.msi` files from a remote desktop, and that is how WinBoat shows programs. The launcher sets the policy `EnableAdminTSRemote` in that Windows before running the installer.
+- After installing Windows, its first session stays open inside the container. Windows asks there if another user can enter, nobody sees the question, and the connection closes after 30 seconds. Restarting that Windows once solves it for good. The notification has a button that restarts it and opens the file.
+
 When something is missing, the notification says which step it is (Docker, the restart, WinBoat or its Windows) and its button opens the place where it is done. The first version had one text for all of them and always opened System Settings, where nothing was left to do if only Windows was missing.
+
+### Libraries that a package does not declare (2026-12-31)
+
+A `.deb` or `.rpm` lists the packages that it needs, but some forget those that every desktop has. Discord's does not list `libpulse0`: its voice module does not load, and it says that the installation is corrupt. The containers do not have a desktop, so `BASE` in `containers.py` adds the usual ones (sound, notifications, passwords and two of X11). Each container keeps the identifier of the `BASE` it was made with. When `BASE` changes, the launcher updates the container the next time that one of its programs is opened.
 
 ### A maximized Android app hides the others (2026-12-29)
 

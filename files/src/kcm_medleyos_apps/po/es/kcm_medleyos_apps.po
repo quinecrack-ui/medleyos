@@ -430,3 +430,11 @@ msgstr "Docker está activado, pero no funciona. Reinicia el ordenador. El error
 #. Printed by a medleyos-* command; keep in step with it.
 msgid "The Windows of WinBoat did not start, or is still being installed. Open WinBoat to see it."
 msgstr "El Windows de WinBoat no ha arrancado o todavía se está instalando. Abre WinBoat para verlo."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Windows is still in the session of its installation. Restart that Windows once, and this does not happen again."
+msgstr "Windows sigue en la sesión de su instalación. Reinicia ese Windows una vez y no volverá a pasar."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Restart It and Open the File"
+msgstr "Reiniciarlo y abrir el archivo"

@@ -356,6 +356,7 @@ With a new user, and double clicking each file in Dolphin:
 
 - [ ] A program that uses the graphics card opens and draws well from an `.exe`, a `.deb` and an `.rpm`, with Nvidia and with AMD or Intel.
 - [ ] Sound works in those programs.
+- [ ] Discord from the `.deb` of its page opens without saying that its installation is corrupt. With a container made by an earlier version, a notification says that it is being prepared the first time.
 - [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then in the other order: restart, open WinBoat first and Android afterwards.
 - [ ] Games: the list matches the installed Steam games. "Restart into Windows" starts Windows once.
 - [ ] After closing everything, `ps aux | grep -E 'wine|medleyos-open'` shows nothing, and the memory in use returns to what it was.
@@ -363,7 +364,8 @@ With a new user, and double clicking each file in Dolphin:
 ### With WinBoat and a Windows license
 
 - [ ] Open With > WinBoat, with an `.exe` and an `.msi`, opens the program in a window of the desktop, with home folder sharing off in WinBoat, and also when WinBoat was closed or its Windows was stopped.
-- [ ] Whether Windows shows its notice that another user is signed in ("another session") when a program is opened from the launcher, with the WinBoat window closed and with it open.
+- [ ] Right after installing Windows, the first program may show a notification saying that Windows is still in the session of its installation. Its button restarts Windows and opens the file. It does not appear again.
+- [ ] With a program of WinBoat open, opening another one shows both. The windows of the first disappear for a few seconds and come back.
 - [ ] A program that fails in Wine: the notification has the "Open with WinBoat" button, and it works.
 
 ### With Fortnite
