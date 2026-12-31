@@ -77,28 +77,27 @@ def color(x, y):
     return match[1] if match else None
 
 
-def typed(kind, name):
-    return lambda window: (f"_NET_WM_WINDOW_TYPE_{kind}" in window["text"] and window["managed"]
-                           and f'"{name}"' in window["text"])
+def typed(kind):
+    # The class of the window is not looked at: the Wine of Valve changes it.
+    return lambda window: f"_NET_WM_WINDOW_TYPE_{kind}" in window["text"] and window["managed"]
 
 
 def is_wallpaper():
     """The window is the desktop, and what the program draws can be seen."""
-    return (any(typed("DESKTOP", "medleyos-bridge.exe")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
+    return (any(typed("DESKTOP")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
                 for window in windows().values()) and color(WIDTH // 2, HEIGHT - 10) == "008080")
 
 
 def is_bar():
     """Docked below the panel that was there, with the place of both reserved."""
-    return any(typed("DOCK", "test-bar.exe")(window) and window["place"] == [0, PANEL, WIDTH, 40]
+    return any(typed("DOCK")(window) and window["place"] == [0, PANEL, WIDTH, 40]
                and strut(window) == [0, 0, PANEL + 40, 0, 0, 0, 0, 0, 0, WIDTH - 1, 0, 0]
                for window in windows().values()) and work_area() == [0, PANEL + 40, WIDTH, HEIGHT - PANEL - 40]
 
 
 def is_widget():
     return any("_NET_WM_STATE_BELOW" in window["text"] and "_NET_WM_STATE_SKIP_TASKBAR" in window["text"]
-               and window["managed"] and '"test-widget.exe"' in window["text"]
-               and window["place"] == [200, 200, 300, 150] for window in windows().values())
+               and window["managed"] and window["place"] == [200, 200, 300, 150] for window in windows().values())
 
 
 def until(check, seconds):

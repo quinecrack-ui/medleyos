@@ -39,7 +39,6 @@ jobs:
         run: |
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/wine.tar.xz" \
             "https://github.com/bottlesdevs/wine/releases/download/$RUNNER/$RUNNER-x86_64.tar.xz"
-          md5sum "$RUNNER_TEMP/wine.tar.xz"
           echo "$RUNNER_SHA256  $RUNNER_TEMP/wine.tar.xz" | sha256sum --check
           mkdir "$RUNNER_TEMP/wine"
           tar -xJf "$RUNNER_TEMP/wine.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1
