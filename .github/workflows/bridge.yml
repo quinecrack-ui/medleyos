@@ -45,14 +45,15 @@ jobs:
       - name: Test programs without and with the bridge
         run: python3 tests/bridge.py "$RUNNER_TEMP/bridge" "$RUNNER_TEMP/wine"
       # KWin decides what is a panel, what goes below and what space is reserved.
-      # Its version is that of Ubuntu, older than the one of MedleyOS.
+      # Its version is that of Ubuntu, older than the one of MedleyOS. The Wine of
+      # Bottles needs the loader of 32-bit programs (libc6-i386) to start.
       - name: Test programs in a Wayland session of KWin
         run: |
           docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ubuntu:26.04 bash -c '
             set -e
             apt-get update -q > /dev/null
             DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dbus-x11 kwin-wayland \
-              libfreetype6 libgl1 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
+              libc6-i386 libfreetype6 libgl1 libunwind8 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
               python3 x11-utils xwayland > /dev/null
             export XDG_RUNTIME_DIR=/run/test
             mkdir -m 700 $XDG_RUNTIME_DIR

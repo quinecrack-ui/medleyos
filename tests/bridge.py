@@ -167,7 +167,11 @@ def run(name, check, *arguments):
 
 
 def prepare_wine():
-    print(output(wine, "--version").strip(), flush=True)
+    # Without this, "fails without the bridge" would be true of a Wine that does not start.
+    version = subprocess.run([wine, "--version"], env=environment, capture_output=True, text=True, check=False)
+    if version.returncode:
+        sys.exit(f"Wine does not start: {version.stderr.strip()}")
+    print(version.stdout.strip(), flush=True)
     subprocess.run([wine, "wineboot", "-i"], env=environment, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, timeout=180, check=False)
 
