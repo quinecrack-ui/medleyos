@@ -73,6 +73,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `tests/` | Tests of the logic of those commands and of the translations |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Build-time scripts that set the MedleyOS boot screen and check that it is in the initramfs |
 | `tools/generate_wallpaper.py` | Generates the wallpaper and the theme previews |
+| `tools/generate_window_buttons.py` | Generates the window buttons for the apps that draw their own |
 | `tools/generate_boot_logo.py` | Generates the logo of the boot screen |
 | `.github/workflows/build.yml` | GitHub Actions workflow that builds and signs both editions |
 | `.github/workflows/checks.yml` | Quick checks: shellcheck, the tests and the format of system files |
@@ -87,6 +88,8 @@ The global theme (Look and Feel) lives in `files/system/usr/share/plasma/look-an
 Updates do not change the desktop of accounts that already exist, because Plasma saves the panel and the wallpaper in each user's folder at first login. In an account that already had MedleyOS, open System Settings > Look and Bars and select "Use Mosaic". It keeps your wallpaper and saves your panels, and the same page brings them back. The icons and the window buttons do arrive with the update, unless you had chosen others.
 
 The application menu has an area for the apps of Linux, another for Windows and another for Android. Your favorites go first in each one: right click on an app to add it or take it out. Start typing to search. In the dock, a blue tile marks the apps of Windows and an amber one those of Android. If you prefer the menu of Plasma, or if you had MedleyOS before this menu, change it with the switch in System Settings > Look and Bars, or with `medleyos-appearance menu plasma` and `medleyos-appearance menu medleyos`. The window buttons are the decoration called MedleyOS in System Settings > Colors & Themes > Window Decorations, where you can choose others.
+
+With Mosaic, Firefox, the browsers made from it and the GTK apps (those of GNOME, Bottles) also have those buttons, although they draw their own. Close and open an app to see them. Some apps, such as Steam, the Epic Games Launcher, Discord or VSCodium, do not let others change their buttons. A switch in System Settings > Look and Bars turns this off, as does `medleyos-window-buttons off`. `medleyos-window-buttons --help` says which files it changes.
 
 To apply the whole theme to an account that comes from another Fedora Atomic system, run this as that user, without `sudo`. It replaces the panels and the wallpaper, and does not save them:
 
@@ -364,7 +367,7 @@ What MedleyOS adds is at the top of System Settings, in four groups. Start with 
 | --- | --- |
 | **MedleyOS** | |
 | Summary | Shows the version, changes between dark and light colors, and turns on and off the features of the other pages |
-| Look and Bars | Colors, the Mosaic desktop, its top bar (opaque, translucent or transparent) and its application menu |
+| Look and Bars | Colors, the Mosaic desktop, its top bar (opaque, translucent or transparent), its window buttons in all apps and its application menu |
 | App Icons | Gives your apps icons in the style of MedleyOS (see [App icons](#app-icons)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
 | MedleyOS Updates | Looks for system updates, installs them and goes back to earlier versions |

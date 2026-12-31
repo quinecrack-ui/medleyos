@@ -159,6 +159,19 @@ The `mosaic` stage compiles two parts of KDE from the source of the version in t
 - If a patch stops applying, the image is built without that part and GitHub Actions shows a warning: the dock has no marks, or KWin uses Breeze. The same happens when starting an older version of MedleyOS.
 - Both programs of KDE are free software (GPL), and the changes are in the repository.
 
+### Window buttons in the apps that draw their own (2026-12-31)
+
+KWin only draws the buttons of the apps that let it: those of KDE, most Windows programs and older ones. Firefox, the browsers made from it and the GTK apps draw theirs inside the window. `medleyos-window-buttons` gives them the ones of Mosaic, while Mosaic is on.
+
+- Each of those apps already reads a style sheet of the user: `gtk.css` for GTK 3 and GTK 4, and `userChrome.css` for Firefox. The command adds one line to those files, which loads another file with the buttons, and takes it out when the user goes back to the previous desktop or turns off the switch in Look and Bars. The rest of the files is the user's.
+- A GTK theme of our own was discarded: libadwaita apps ignore it, and the others would lose the colors that Plasma gives them.
+- Flatpak apps do not see `~/.config`. A global permission of the user lets them read `gtk-3.0` and `gtk-4.0`, which only have the look of GTK apps, and nothing else. The command remembers the permissions that it added and only takes away those.
+- Firefox only reads `userChrome.css` with a preference on, which goes in `user.js`. If the user already sets that preference there, it is not changed.
+- The changes are made once at login, when the desktop changes, and when a browser creates its first profile (`medleyos-window-buttons.path`). No process waits. An app shows them the next time that it opens.
+- Forcing the title bar of KWin on every window was discarded: the apps would have two rows of buttons, theirs and those of KWin.
+- Apps that draw their buttons with their own code and have no style sheet for the user cannot be changed: Steam, the Epic Games Launcher, Discord, Spotify and VSCodium, among others.
+- The drawings and the style sheets come from `tools/generate_window_buttons.py`. The shapes are the same as in `window-buttons.patch`.
+
 ### Settings in four groups, with a summary (2026-12-30)
 
 The maintainer asked that what is characteristic of MedleyOS can be turned on from System Settings, and not only from the assistant. The pages are now in MedleyOS, Apps, Games and Security, and Summary has a switch for each optional feature.
