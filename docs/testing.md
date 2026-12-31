@@ -300,7 +300,7 @@ With a new user, and double clicking each file in Dolphin:
 ### Right click on a file
 
 - [ ] "Open With" > "Other Application": a click selects an app and does not open it. "Open" opens it once: the next double click uses the previous default. "Set as Default and Open" changes the default, also for Firefox.
-- [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat set up, a notification says so.
+- [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat, or before installing its Windows, a notification says what is missing and its button opens the place to do it.
 - [ ] On an `.rpm`, "Install on the System" warns of the restart, of the updates and of kernel modules. Cancel changes nothing.
 - [ ] After accepting and restarting, the package is there, `medleyos-update check` and `medleyos-update install` work, and Installed Apps can remove it.
 
@@ -325,13 +325,16 @@ With a new user, and double clicking each file in Dolphin:
 ### App icons
 
 - [ ] App Icons opens from the application menu and from System Settings, and lists the apps of Linux, Windows and Android.
-- [ ] "Generate 3 Icons" shows three; the chosen one appears in the page, the menu, the panel and the title of the window without logging out.
+- [ ] "Generate Icons" shows three; the chosen one appears in the page, the menu, the panel and the title of the window without logging out.
+- [ ] With 6, 9 or 12 in the list next to "Generate Icons", that many different icons appear, and the first three are the usual ones.
+- [ ] "Design My Own" shows an icon that changes with the color, the size of the logo, the shadow and the relief. "Use This Icon" puts that same one in the menu and the dock.
+- [ ] With chosen icons on, the small icons of buttons and menus are seen well with dark and light colors, also in a selected row.
 - [ ] "Search the Internet" finds the logo of Firefox, Steam and VLC. Without a connection, it says so.
 - [ ] "Generate for All" changes all the apps. The switch goes back to the original icons and shows the chosen ones again.
 - [ ] After starting Android again, its apps keep the chosen icons.
 - [ ] Changing between dark and light colors keeps the chosen icons and changes the rest.
 - [ ] An app uninstalled afterwards leaves no entry in the menu.
-- [ ] Discover, opened from the menu, the dock and the notice of updates, shows its categories and the apps with their original icons, also those with a chosen icon and with light colors. The menu and the dock do not change.
+- [ ] In a Plasma session, Discover, opened from the menu, the dock and the notice of updates, shows its categories and the apps with their original icons, also those with a chosen icon and with light colors. The menu and the dock do not change.
 
 ### Virus protection
 
@@ -356,14 +359,16 @@ With a new user, and double clicking each file in Dolphin:
 
 - [ ] A program that uses the graphics card opens and draws well from an `.exe`, a `.deb` and an `.rpm`, with Nvidia and with AMD or Intel.
 - [ ] Sound works in those programs.
-- [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then with WinBoat open too.
+- [ ] Discord from the `.deb` of its page opens without saying that its installation is corrupt. With a container made by an earlier version, a notification says that it is being prepared the first time.
+- [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then in the other order: restart, open WinBoat first and Android afterwards.
 - [ ] Games: the list matches the installed Steam games. "Restart into Windows" starts Windows once.
 - [ ] After closing everything, `ps aux | grep -E 'wine|medleyos-open'` shows nothing, and the memory in use returns to what it was.
 
 ### With WinBoat and a Windows license
 
-- [ ] Open With > WinBoat, with an `.exe` in the home folder, opens the program in a window of the desktop, also when WinBoat was closed.
-- [ ] Whether Windows shows its notice that another user is signed in ("another session") when a program is opened from the launcher, with the WinBoat window closed and with it open.
+- [ ] Open With > WinBoat, with an `.exe` and an `.msi`, opens the program in a window of the desktop, with home folder sharing off in WinBoat, and also when WinBoat was closed or its Windows was stopped.
+- [ ] Right after installing Windows, the first program may show a notification saying that Windows is still in the session of its installation. Its button restarts Windows and opens the file. It does not appear again.
+- [ ] With a program of WinBoat open, opening another one shows both. The windows of the first disappear for a few seconds and come back.
 - [ ] A program that fails in Wine: the notification has the "Open with WinBoat" button, and it works.
 
 ### With Fortnite

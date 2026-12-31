@@ -18,8 +18,17 @@ msgstr "%1 se detuvo sin dar una explicación."
 msgid "Amber"
 msgstr "Ámbar"
 
+msgid "Another color…"
+msgstr "Otro color…"
+
 msgid "Apps without a chosen icon"
 msgstr "Aplicaciones sin icono elegido"
+
+msgid "Background color"
+msgstr "Color del fondo"
+
+msgid "Background with light and relief"
+msgstr "Fondo con luz y relieve"
 
 msgid "Blue"
 msgstr "Azul"
@@ -45,14 +54,14 @@ msgstr "No se pudo ejecutar %1."
 msgid "Dark"
 msgstr "Oscuro"
 
+msgid "Design My Own"
+msgstr "Diseñar el mío"
+
 msgid "Each app without a chosen icon gets the generated one that is seen best. You can change any of them later, or go back to its own icon."
 msgstr "Cada aplicación sin icono elegido recibe el generado que mejor se ve. Después puedes cambiar cualquiera o volver a su icono de siempre."
 
-msgid "Generate"
-msgstr "Generar"
-
-msgid "Generate 3 Icons"
-msgstr "Generar 3 iconos"
+msgid "Generate Icons"
+msgstr "Generar iconos"
 
 msgid "Generate for All"
 msgstr "Generar para todas"
@@ -62,6 +71,15 @@ msgstr "Generar para todas…"
 
 msgid "Generate or search for icons first."
 msgstr "Primero genera o busca iconos."
+
+msgid "Generate"
+msgstr "Generar"
+
+msgid "Green"
+msgstr "Verde"
+
+msgid "How many icons to generate"
+msgstr "Cuántos iconos generar"
 
 msgid "Icons are generated on this computer. A search sends the words that you see to Iconify, Flathub and GitHub. The logos belong to their owners."
 msgstr "Los iconos se generan en este ordenador. Al buscar se envían las palabras que ves a Iconify, Flathub y GitHub. Los logos son de sus propietarios."
@@ -78,11 +96,23 @@ msgstr "Su propio fondo"
 msgid "Light"
 msgstr "Claro"
 
+msgid "Navy blue"
+msgstr "Azul marino"
+
 msgid "No icons were found with that name."
 msgstr "No se han encontrado iconos con ese nombre."
 
+msgid "Pink"
+msgstr "Rosa"
+
 msgid "Plasma did not change the icons."
 msgstr "Plasma no ha cambiado los iconos."
+
+msgid "Purple"
+msgstr "Morado"
+
+msgid "Red"
+msgstr "Rojo"
 
 msgid "Run this command as your own user, without sudo."
 msgstr "Ejecuta esta orden con tu usuario, sin sudo."
@@ -90,11 +120,26 @@ msgstr "Ejecuta esta orden con tu usuario, sin sudo."
 msgid "Search the Internet"
 msgstr "Buscar en internet"
 
+msgid "Shadow under the logo"
+msgstr "Sombra bajo el logo"
+
 msgid "Show the chosen icons"
 msgstr "Mostrar los iconos elegidos"
 
+msgid "Size of the logo"
+msgstr "Tamaño del logo"
+
+msgid "Teal"
+msgstr "Turquesa"
+
 msgid "That app is not in the application menu."
 msgstr "Esa aplicación no está en el menú."
+
+msgid "That icon cannot be drawn: check the color and the options."
+msgstr "Ese icono no se puede dibujar: revisa el color y las opciones."
+
+msgid "The number of icons goes from 1 to 12."
+msgstr "El número de iconos va de 1 a 12."
 
 msgid "There are no apps in the menu"
 msgstr "No hay aplicaciones en el menú"
@@ -102,8 +147,17 @@ msgstr "No hay aplicaciones en el menú"
 msgid "Use Its Own Icon"
 msgstr "Usar su icono de siempre"
 
+msgid "Use This Icon"
+msgstr "Usar este icono"
+
+msgid "White"
+msgstr "Blanco"
+
 msgid "With its color"
 msgstr "Con su color"
+
+msgid "With its color, another tone"
+msgstr "Con su color, en otro tono"
 
 msgid "Words to search for"
 msgstr "Palabras que buscar"

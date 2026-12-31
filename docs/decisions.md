@@ -386,6 +386,8 @@ Checked on 2026-12-24 in [WinBoat's README](https://github.com/TibixDev/winboat)
 - WinBoat itself is not in the image, because it would add about 150 MB for everyone. `medleyos-winboat install` downloads the official AppImage of a fixed version and checks its SHA-256, which is written in the command. A new version is adopted by changing both values.
 - Nothing from Windows is in the image. WinBoat downloads Windows from Microsoft, and the license is the user's responsibility.
 
+Docker and Android share the network rules (2026-12-31). If Docker starts before Waydroid, it blocks all the forwarded traffic that is not its own, and Android has no internet. In the other order it works, because Docker leaves the policy alone when forwarding is already on. `docker.service.d/50-medleyos-android.conf` adds two rules for the interface of Waydroid when Docker starts, at the end of the list, so the rules that Docker uses to protect the containers still come first. Changing the policy to accept everything was the alternative, and would open more than needed.
+
 Alternative to reconsider: Podman. Since version 0.9.0, WinBoat also works with it. It is already in the base image, runs without root and does not need the `docker` group, so it would be safer. Docker was chosen because it is what the maintainer asked for, it is the first option in WinBoat's README, and with Podman WinBoat does not support USB devices. If tests on real hardware show that Podman works well, moving to it means removing two packages and most of `medleyos-winboat`.
 
 ### Update notice (2026-12-24)
@@ -615,6 +617,22 @@ Wine does not say if a program worked. The launcher reads the file first and exp
 
 WinBoat has no command to open a file. The launcher starts its container and opens the program with FreeRDP, with the same options as WinBoat 0.9.0. If a newer WinBoat changes them, `windows.py` has to follow.
 
+The file reaches Windows through a FreeRDP drive with only its folder, which exists while the program is open (2026-12-31). Before, the launcher used the home folder that WinBoat can share, but that is off by default, so Windows could not find the file. Now it does not matter what the user chose, and files outside the home folder work too.
+
+How it behaves with a real Windows 11 (2026-12-31), and what the launcher does about it:
+
+- Windows accepts one connection at a time, and with a second one the programs of both disappear. The launcher closes the first connection before opening the second. The programs stay open in Windows and come back in the new connection. The drive of the first file does not, so the launcher copies the file to the temporary folder of Windows and opens the copy. A program with `.dll` files next to it needs its folder, and runs from the drive.
+- Sometimes Windows accepts the connection but shows no window and does not run the program. The script that runs in Windows first writes a file in a second drive, which is an empty folder of `/run/user`. If that file does not appear, the launcher connects again.
+- PowerShell leaves a black window over the programs, even with `-WindowStyle Hidden`. `conhost.exe --headless` runs it without one.
+- Windows does not install `.msi` files from a remote desktop, and that is how WinBoat shows programs. The launcher sets the policy `EnableAdminTSRemote` in that Windows before running the installer.
+- After installing Windows, its first session stays open inside the container. Windows asks there if another user can enter, nobody sees the question, and the connection closes after 30 seconds. Restarting that Windows once solves it for good. The notification has a button that restarts it and opens the file.
+
+When something is missing, the notification says which step it is (Docker, the restart, WinBoat or its Windows) and its button opens the place where it is done. The first version had one text for all of them and always opened System Settings, where nothing was left to do if only Windows was missing.
+
+### Libraries that a package does not declare (2026-12-31)
+
+A `.deb` or `.rpm` lists the packages that it needs, but some forget those that every desktop has. Discord's does not list `libpulse0`: its voice module does not load, and it says that the installation is corrupt. The containers do not have a desktop, so `BASE` in `containers.py` adds the usual ones (sound, notifications, passwords and two of X11). Each container keeps the identifier of the `BASE` it was made with. When `BASE` changes, the launcher updates the container the next time that one of its programs is opened.
+
 ### A maximized Android app hides the others (2026-12-29)
 
 The maximize button that Android draws, and F11, change the app to full screen inside Android. Android then stops drawing the rest, and their windows disappear until that app is closed or made smaller. It happens in the framework of Waydroid, which has no setting for it, so the Android Apps page and the README explain it. Removing the button was the alternative, and it also removes a useful function.
@@ -642,6 +660,7 @@ The pages have no logic. Five of them have no C++ of their own either: they shar
 `medleyos-icons` gives the installed apps icons in the style of the Mosaic look. The maintainer asked for two ways, generating about three icons and searching for them, with the user choosing in both, and for icons that nobody can mistake for another app.
 
 - No AI. Image models deform logos, and they need a download of several gigabytes and a powerful graphics card, or an external service. Instead, the logo is only scaled and placed on the tile, with a shadow. The first of the three tiles is the one that differs most from the border of the logo (distance in CIELAB); a tile that is too similar is replaced by another one or gets a halo. An icon that already is a full square or circle fills the tile with its own background. An app without an icon gets its initials.
+- The user can also ask for more icons, up to 12, one for each tile, and design one: background color, size of the logo, shadow and relief (2026-12-31). The logo itself is still not changed, so the app is recognized in any of them: the size has limits, and a logo too similar to the chosen color gets the halo. Three icons is still the usual number, and the first three do not depend on how many are asked for.
 - The search uses Iconify (sets of logos in color), Flathub and Papirus: they are free and need no account. SteamGridDB, for games, needs a personal key, so it is not used; Steam games already have an icon to generate from. Iconify asks not to abuse its public server, so there is one search for each press of the button. The page says what is sent and shows the license that each catalog gives.
 - No logo of others is in the image. What is generated or found stays in the user's folder. Trademarks belong to their owners, whatever the license of the drawing.
 - The icons are in a theme of the user, `medleyos-apps`, that inherits from the one in use. Turning them off is going back to that theme. Some menu entries have the path of a file (Android, Windows) or a general icon that other places also use; those entries get a name of their own and keep the original in `X-MedleyOS-Icon`. For an entry of the system, that is a copy in the user's folder, made again when the original changes.
@@ -654,7 +673,7 @@ Discover uses the icon of the desktop theme when there is one with the name that
 
 - Only Discover goes back to the theme that ours inherits from (Breeze). The menu, the dock and the windows keep the chosen icons.
 - Alternative: icons in our style for the whole catalog. It would mean thousands of images made or downloaded on each computer, and an app that is not installed yet is easier to recognize by its own icon.
-- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with a `discoverrc` for that theme, and then starts Discover. Nothing is written in the user's folder, and with any other icon theme it does nothing.
+- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with that file for that theme, and then starts Discover. The file has two names, `plasma-discoverrc` and `discoverrc`: in a Plasma session, Discover asks for its first icon before it changes its name, and KDE keeps the theme of that moment. Nothing is written in the user's folder, and with any other icon theme it does nothing.
 - `set-discover-icons.sh` changes the menu entries of Discover at build time; the notice of updates and the links of apps use them too. The build fails if Fedora changes that entry. `plasma-discover` in a terminal still shows the mix.
 
 ## Desktop bridge

@@ -64,6 +64,31 @@ class DrawTest(unittest.TestCase):
             self.assertEqual(icon.getpixel(place), (0x20, 0x90, 0xd0, 255))
         self.assertEqual(icon.getpixel((0, 0))[3], 0)
 
+    def test_more_icons(self):
+        for shape in (None, TRIANGLE):
+            for color in ("black", "red", "#22a596"):
+                logo = picture(color, shape=shape)
+                names = [name for name, _function in draw.variants(logo, draw.MOST)]
+                self.assertEqual(len(set(names)), draw.MOST)
+                self.assertEqual(names[:3], [name for name, _function in draw.variants(logo)])
+
+    def test_the_color_that_the_user_chooses(self):
+        logo = picture("#d02040", shape=TRIANGLE)
+        chosen, function = draw.custom(logo, (10, 200, 90), relief=False, shadow=False)
+        self.assertEqual(chosen, (10, 200, 90))
+        self.assertEqual(function().getpixel((256, 40)), (10, 200, 90, 255))
+        self.assertEqual(function().getpixel((256, 300)), (0xd0, 0x20, 0x40, 255))
+        # Without a color, one that shows the logo well.
+        chosen, _function = draw.custom(logo)
+        self.assertGreater(draw.contrast(draw.border(logo), (chosen, chosen)), draw.ENOUGH)
+
+    def test_the_tile_does_not_cut_a_large_logo(self):
+        logo = picture("#d02040", shape=TRIANGLE)
+        for zoom in (1.0, 1.18):
+            icon = draw.custom(logo, (0, 0, 0), size=draw.SIZES[1], relief=False)[1](zoom)
+            red = icon.getchannel("R").point(lambda v: 255 if v > 150 else 0).getbbox()
+            self.assertLessEqual(red[2] - red[0], 54 * draw.UNIT + 2)
+
     def test_formats(self):
         ico = io.BytesIO()
         picture("red").save(ico, "ICO", sizes=[(16, 16), (64, 64)])
@@ -280,6 +305,39 @@ class AppsTest(unittest.TestCase):
         for number in ("9", "../1", ""):
             with self.assertRaises(SystemExit):
                 command.change("use", [key, number])
+
+    def test_how_many(self):
+        key, output = self.key("one"), io.StringIO()
+        with contextlib.redirect_stdout(output):
+            command.generate(key, True, "9")
+        self.assertEqual(output.getvalue().count("option="), 9)
+        for count in ("0", "13", "-1", "three"):
+            with self.assertRaises(SystemExit):
+                command.generate(key, True, count)
+
+    def test_design_and_use(self):
+        key, output = self.key("one"), io.StringIO()
+        with contextlib.redirect_stdout(output):
+            command.custom(key, ["#0AC85a", "size=80", "shadow=no", "relief=no"], True)
+        self.assertRegex(output.getvalue(), r"\Acolor=#0ac85a\noption=1\|/.*/1\.png\|custom\n\Z")
+        command.change("use", [key, "1"])
+        with Image.open(theme.chosen_file("one")) as icon:
+            self.assertEqual(icon.getpixel((128, 20)), (10, 200, 90, 255))
+        with contextlib.redirect_stdout(output):
+            command.custom(key, [], True)
+        for wrong in ("blue", "#12345", "size=200", "size=", "shadow=maybe", "other=yes", "=#0ac85a1"):
+            with self.assertRaises(SystemExit):
+                command.custom(key, [wrong], True)
+
+    def test_icons_of_one_color_follow_the_text(self):
+        index = theme.FOLDER / "index.theme"
+        command.change("all", [])
+        self.assertIn("\nFollowsColorScheme=false\n", index.read_text())
+        self.write(self.system / "icons/breeze-dark/index.theme",
+                   INDEX.format("hicolor\nFollowsColorScheme=true"))
+        self.assertTrue(theme.sync())  # also in themes from before
+        self.assertIn("\nFollowsColorScheme=true\n", index.read_text())
+        self.assertFalse(theme.sync())
 
     def test_another_theme_underneath(self):
         command.change("all", [])

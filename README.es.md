@@ -337,7 +337,7 @@ Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son prog
 | --- | --- |
 | `.exe` o `.msi` abierto con doble clic (Bottles) | Puede leer, cambiar, cifrar o borrar la carpeta del archivo y tus Documentos, Descargas, Escritorio, Imágenes, Música y Vídeos. También llega a los demás programas de Windows de la botella "MedleyOS" y a lo que guardan, como contraseñas |
 | Juego de Windows en Steam (Proton) | La carpeta de Steam, con sus juegos y su sesión, y los discos y memorias USB montados en `/mnt`, `/media` o `/run/media`. Puede leer Imágenes y Música, pero no cambiarlas |
-| Programa de Windows en WinBoat | Ese Windows y todo lo que contiene. Si al preparar WinBoat activaste compartir la carpeta personal, también toda tu carpeta personal |
+| Programa de Windows en WinBoat | Ese Windows y todo lo que contiene. La carpeta de un archivo abierto con "Abrir con > WinBoat", mientras su programa está abierto. Si al preparar WinBoat activaste compartir la carpeta personal, también toda tu carpeta personal |
 | App de Android (Waydroid) | Lo que guardes en Android y los permisos que des a la app. Waydroid no comparte tu carpeta personal con Android |
 | `.deb`, `.rpm` o AppImage | Toda tu carpeta personal. Son programas de Linux, y en Linux también hay malware |
 
@@ -350,7 +350,7 @@ Para reducir el riesgo:
 - Descarga los programas de la página de su autor, y las apps de Android de una tienda de confianza. Evita los cracks y los juegos o apps modificados.
 - Guarda una copia de tus archivos en un disco que no esté siempre conectado. Volver a una versión anterior de MedleyOS no recupera tus archivos.
 - Si abres programas que no conoces bien, activa las opciones del apartado siguiente, y analiza cada archivo antes de abrirlo.
-- Deja sin activar en WinBoat la opción de compartir la carpeta personal si no la necesitas. Sin ella, "Abrir con > WinBoat" no puede abrir archivos de tu ordenador.
+- Deja sin activar en WinBoat la opción de compartir la carpeta personal si no la necesitas. "Abrir con > WinBoat" funciona sin ella.
 - Actualiza MedleyOS y tus apps, porque las actualizaciones corrigen fallos de seguridad.
 
 Si crees que has abierto un virus, desconecta el ordenador de internet y cierra el programa. No basta con desinstalarlo. Si es un programa de Windows, desinstala todos los programas de la botella y borra la botella en Preferencias del sistema > Aplicaciones instaladas. Si es una app de Android, desinstálala. Si el programa podía llegar a toda tu carpeta personal, copia tus documentos y reinstala el sistema. En todos los casos, cambia desde otro dispositivo las contraseñas que haya podido leer y recupera los archivos dañados de tu copia.
@@ -409,9 +409,10 @@ Lo que añade MedleyOS está al principio de Preferencias del sistema, en cuatro
 
 ### Iconos de las aplicaciones
 
-Iconos de aplicaciones, en Preferencias del sistema o en el menú, muestra las aplicaciones de tu menú: de Linux, de Windows y de Android. Elige una y dale un icono nuevo de una de estas dos formas:
+Iconos de aplicaciones, en Preferencias del sistema o en el menú, muestra las aplicaciones de tu menú: de Linux, de Windows y de Android. Elige una y dale un icono nuevo de una de estas tres formas:
 
-- Generar: dibuja en tu ordenador tres iconos a partir del logo que ya tiene la aplicación. El logo no se redibuja ni cambia de color; cambian el fondo, la luz y la sombra.
+- Generar: dibuja en tu ordenador tres iconos (o 6, 9 o 12, si lo prefieres) a partir del logo que ya tiene la aplicación. El logo no se redibuja ni cambia de color; cambian el fondo, la luz y la sombra.
+- Diseñar el mío: dibuja el icono con el color de fondo que elijas, y lo ves mientras cambias el tamaño del logo, su sombra y el relieve del fondo.
 - Buscar en internet: busca el logo en Iconify, Flathub y Papirus y muestra lo que encuentra, con su origen y su licencia, sobre el mismo fondo. Puedes cambiar las palabras. Solo se conecta al pulsar el botón y solo envía esas palabras.
 
 «Generar para todas» da un icono de una vez a las aplicaciones que no tienen ninguno elegido, y después puedes cambiarlos uno a uno. «Usar su icono de siempre» vuelve al original, y el interruptor lo hace con todas sin perder lo que elegiste. Las aplicaciones no se modifican. Los logos son de sus propietarios. Discover muestra siempre los iconos originales.
