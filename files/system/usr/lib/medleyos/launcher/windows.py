@@ -628,8 +628,6 @@ def start(target, arguments="", folder=None, on_start=None, file=None, app=None)
     if re.match(r"C:[\\/]+windows[\\/]", str(target), re.IGNORECASE):
         program = None  # msiexec, for example: a part of Wine, not a program
     options, script, before = permissions(folder, file, app), KEEP_OPEN, []
-    if os.environ.get("WINEDEBUG"):  # to find out what fails: see docs/testing.md
-        options.append(f"--env=WINEDEBUG={os.environ['WINEDEBUG']}")
     # bottles-cli quotes each argument for the shell, and Wine joins them again
     # with the quotes that Windows needs.
     arguments = split(arguments)

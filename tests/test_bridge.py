@@ -37,8 +37,7 @@ class Case(unittest.TestCase):
                            "EXCHANGE": self.home / "Windows"})):
             for name, value in values.items():
                 self.patch(module, name, value)
-        for name in ("MEDLEYOS_BRIDGE", "WINEDEBUG"):
-            self.patch_environment(name, None)
+        self.patch_environment("MEDLEYOS_BRIDGE", None)
 
     def patch(self, *arguments):
         patch = mock.patch.object(*arguments)
@@ -139,10 +138,6 @@ class Command(Case):
         bridge.prepare()
         (bridge.SOURCE / bridge.PROGRAM).write_bytes(b"new")
         self.assertEqual((bridge.prepare() / bridge.PROGRAM).read_bytes(), b"new")
-
-    def test_debug_channels(self):
-        self.patch_environment("WINEDEBUG", "+win")
-        self.assertIn("--env=WINEDEBUG=+win", self.start(self.file("a/a.exe", b"MZ")))
 
     def test_script(self):
         subprocess.run(["sh", "-n", "-c", bridge.SCRIPT + windows.KEEP_OPEN], check=True)

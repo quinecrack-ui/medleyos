@@ -20,7 +20,7 @@ program is opened.
 
 MEDLEYOS_BRIDGE=1 medleyos-open ... uses the bridge with any program, and
 MEDLEYOS_BRIDGE=0 with none. What the programs print is in
-~/.local/state/medleyos/open.log, and WINEDEBUG goes to Wine.
+~/.local/state/medleyos/open.log. For the logs of Wine see docs/testing.md.
 
 `status --machine` prints this for System Settings. Keep the name stable:
   enabled=yes|no

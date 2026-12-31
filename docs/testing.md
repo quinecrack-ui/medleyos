@@ -422,11 +422,15 @@ Do it in this order, because each step needs the one before. The first file for 
 
 ## If something of the bridge fails
 
-Close the program and open it from a terminal with the channels of Wine that matter, so that everything is in a file:
+Wine writes more when `WINEDEBUG` has the channels that matter. Bottles does not pass on that variable from the terminal, so set it in the bottle, open the program from the terminal with everything in a file, and leave the bottle as it was:
 
 ```bash
-WINEDEBUG=+appbar,+win,+x11drv medleyos-bridge test bar > ~/bridge.txt 2>&1
+flatpak run --command=bottles-cli com.usebottles.bottles edit -b MedleyOS --env-var WINEDEBUG=+appbar,+win,+x11drv
+medleyos-bridge test bar > ~/bridge.txt 2>&1
+flatpak run --command=bottles-cli com.usebottles.bottles edit -b MedleyOS --env-var WINEDEBUG=fixme-all
 ```
+
+Close all the Windows programs before, because those that are open keep the old value. The last command matters: with these channels every Windows program is much slower.
 
 For an installed program, take its number from `medleyos-open list --machine` and use `medleyos-open run NAME 0` in the same way. What it prints is also in `~/.local/state/medleyos/open.log`.
 

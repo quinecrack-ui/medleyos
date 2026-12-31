@@ -52,4 +52,4 @@ MedleyOS is meant for anyone, on any computer. Claude writes most of the code; t
 
 ## Phase 4, keep in mind
 
-The desktop bridge is debugged on a test machine, with Claude Code in a terminal. Status in `docs/roadmap.md`, how to get the logs of Wine in `docs/testing.md`, "Phase 4". Test only with free programs from their official web sites. Do not change how Wallpaper Engine wallpapers work.
+The desktop bridge is debugged on a test machine, with Claude Code in a terminal. Status in `docs/roadmap.md`, how to get the logs of Wine in `docs/testing.md`, "If something of the bridge fails". Test only with free programs from their official web sites. Do not change how Wallpaper Engine wallpapers work.
