@@ -321,6 +321,39 @@ static BOOL has_visible_child(void)
     return FALSE;
 }
 
+static BOOL CALLBACK find_free_screen(HMONITOR monitor, HDC dc, RECT *screen, LPARAM result)
+{
+    RECT rect, both;
+
+    for (HWND child = GetWindow(wallpaper, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+        if (IsWindowVisible(child) && !IsIconic(child) && GetWindowRect(child, &rect)
+            && IntersectRect(&both, &rect, screen)) return TRUE;
+    *(RECT *)result = *screen;
+    return FALSE;
+}
+
+/* Lively Wallpaper starts its video player minimized and then gives it the
+ * size of a screen. In Windows that is enough to see it. In Wine a minimized
+ * window ignores its new size, so it is restored here, on the first screen
+ * that has no wallpaper. */
+static void restore_minimized(void)
+{
+    for (HWND child = GetWindow(wallpaper, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+    {
+        RECT screen;
+
+        if (!IsIconic(child)) continue;
+        SetRectEmpty(&screen);
+        EnumDisplayMonitors(NULL, NULL, find_free_screen, (LPARAM)&screen);
+        if (IsRectEmpty(&screen)) continue;
+        MapWindowPoints(NULL, wallpaper, (POINT *)&screen, 2);
+        ShowWindowAsync(child, SW_SHOWNOACTIVATE);
+        SetWindowPos(child, NULL, screen.left, screen.top, screen.right - screen.left, screen.bottom - screen.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        return; /* the next one, when this has its place */
+    }
+}
+
 /* A layered window without attributes is visible for the programs of Windows,
  * but Wine does not put it on the screen. That is the state of the wallpaper
  * window while it is empty, so that it does not cover the desktop of Plasma. */
@@ -440,6 +473,7 @@ static void tick(void)
         /* Wine can make the X11 window of a hidden one later, or make it again. */
         else if (entries[i].told != x11_window(entries[i].window)) mark(&entries[i]);
     }
+    if (wallpaper) restore_minimized();
     if (wallpaper && has_visible_child() != wallpaper_shown) show_wallpaper(!wallpaper_shown);
     look_for_widgets();
 }

@@ -209,6 +209,7 @@ def in_kwin():
         prepare_wine()
         # KWin has not told X11 about the panel yet: x11.py makes it do so.
         run("test-wallpaper", is_wallpaper)
+        run("test-wallpaper", is_wallpaper, "minimized")
         run("test-bar", is_bar, "top")
         run("test-widget", is_widget)
         run("test-widget", is_normal_widget, "normal")
@@ -239,6 +240,7 @@ def main():
         prepare_wine()
         if test == "test-wallpaper":
             run(test, is_wallpaper)
+            run(test, is_wallpaper, "minimized")
         elif test == "test-bar":
             run(test, is_bar, "top")
         else:

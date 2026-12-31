@@ -3,12 +3,15 @@
  * Does what animated wallpapers do in Windows: asks Progman for the window
  * behind the icons, puts its own window there and draws in it.
  *
- * Usage: test-wallpaper.exe [SECONDS]   60 by default. The exit code
- * is 3 if there is no WorkerW window. */
+ * With "minimized", the window starts so, like the video player of Lively.
+ *
+ * Usage: test-wallpaper.exe [minimized] [SECONDS]   60 by default. The exit
+ * code is 3 if there is no WorkerW window. */
 
 #define UNICODE
 #include <windows.h>
 #include <stdlib.h>
+#include <string.h>
 
 static HWND worker;
 
@@ -63,7 +66,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, char *arguments, int 
 {
     WNDCLASSW class = {0};
     HWND window, progman = FindWindowW(L"Progman", NULL);
-    int seconds = atoi(arguments);
+    const char *number = strpbrk(arguments, "0123456789");
+    int seconds = number ? atoi(number) : 0;
     DWORD_PTR result;
     MSG message;
     RECT rect;
@@ -79,6 +83,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, char *arguments, int 
     GetWindowRect(worker, &rect);
     window = CreateWindowExW(0, class.lpszClassName, L"Test wallpaper", WS_POPUP | WS_VISIBLE, 0, 0,
                              rect.right - rect.left, rect.bottom - rect.top, NULL, NULL, instance, NULL);
+    if (strstr(arguments, "minimized")) ShowWindow(window, SW_SHOWMINNOACTIVE);
     SetParent(window, worker);
     SetWindowPos(window, NULL, 0, 0, rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER | SWP_NOACTIVATE);
     SetTimer(window, 1, 100, NULL);
