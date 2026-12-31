@@ -81,7 +81,7 @@ After it: a general review of performance and memory use.
 
 ## Phase 4: desktop bridge for Windows apps
 
-Status: in progress (started on 2026-12-31). The bridge is implemented and passes its automatic tests with Wine and KWin. It has not been used on a real computer yet: that part is done with Claude Code in a terminal of MedleyOS. What to check is in [testing.md](testing.md), "Phase 4".
+Status: in progress (started on 2026-12-31). The bridge is implemented and passes its automatic tests with Wine and KWin. The first checks on a real computer, with Nvidia, are from the same day: the test bar, the test widget and Rainmeter 4.5 work. The test wallpaper was hidden by that of Plasma, and is fixed. What to check is in [testing.md](testing.md), "Phase 4".
 
 Goal: Windows programs that draw on the desktop work without turning Plasma into a Windows-like desktop. There are three groups:
 
@@ -91,14 +91,14 @@ Goal: Windows programs that draw on the desktop work without turning Plasma into
 
 What there is:
 
-- `medleyos-bridge.exe`, which runs in the bottle and makes the windows of Explorer that these programs look for, and a helper that tells KWin which window is a wallpaper, a bar or a widget.
+- `medleyos-bridge.exe`, which runs in the bottle and makes the windows of Explorer that these programs look for, a helper that tells KWin which window is a wallpaper, a bar or a widget, and a KWin script that keeps the wallpaper above that of Plasma.
 - The launcher uses it by itself with the programs that need it, isolated or not. It can be turned off in System Settings, in Windows Programs and in Summary.
 - `medleyos-bridge test`, with three small programs to see it work without installing anything.
-- Tests in GitHub Actions with the Wine of Bottles, which fail without the bridge and pass with it.
+- Tests in GitHub Actions with the Wine of Bottles and the desktop of Plasma, which fail without the bridge and pass with it.
 
 What is missing:
 
-- Checking it on a real computer, with the graphics card and two screens.
+- Checking the wallpaper again on a real computer, Lively Wallpaper, and everything with two screens.
 - Three things that have to be added to Wine. None is in its development version on 2026-12-31:
   - Images in the skins of Rainmeter 4.5: the size of the result of a Direct2D effect (`ID2D1DeviceContext::GetImageLocalBounds`).
   - Rainmeter 5, which closes by itself: `ReadDirectoryChangesExW`.

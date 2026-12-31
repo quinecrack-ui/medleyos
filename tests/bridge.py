@@ -14,9 +14,9 @@ Each program runs first without the bridge, where it has to fail, and then with
 it. openbox takes the place of KWin: it follows the same rules (EWMH) for docked
 bars and for the windows that stay below the others.
 
-With --kwin, they run one after another in a Wayland session of the real KWin,
-without a screen. What they draw cannot be read there, so only the windows and
-the space they reserve are checked.
+With --kwin, they run one after another in a Wayland session of the real KWin
+with the desktop of Plasma, inside a window of Xvfb. It also needs plasmashell
+and xdotool, and the KWin script medleyos-bridge has to be installed.
 """
 
 import os
@@ -50,14 +50,15 @@ environment = {
     "WINEPREFIX": str(work / "prefix"), "WINEDEBUG": os.environ.get("WINEDEBUG", "fixme-all"),
     "WINEDLLOVERRIDES": "mscoree,mshtml=", "LANG": "C.UTF-8"}
 inside = kwin and "BRIDGE_INSIDE" in os.environ  # KWin started this
+screen = dict(environment)  # what can be seen, in Xvfb
 if inside:
     environment |= {name: os.environ[name] for name in ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR", "XAUTHORITY")
                     if name in os.environ}
 failures = []
 
 
-def output(*command):
-    return subprocess.run(command, env=environment, capture_output=True, text=True, check=False).stdout
+def output(*command, env=None):
+    return subprocess.run(command, env=env or environment, capture_output=True, text=True, check=False).stdout
 
 
 def windows():
@@ -84,10 +85,8 @@ def work_area():
 
 
 def color(x, y):
-    """Color of a point of the screen, as RRGGBB, or None in KWin."""
-    if kwin:
-        return None
-    text = output("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-")
+    """Color of a point of the screen, as RRGGBB."""
+    text = output("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-", env=screen)
     match = re.search(r"#([0-9A-F]{6})", text)
     return match[1] if match else None
 
@@ -98,9 +97,15 @@ def typed(kind):
 
 
 def is_wallpaper():
-    """The window is the desktop, and what the program draws can be seen."""
-    return (any(typed("DESKTOP")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
-                for window in windows().values()) and color(WIDTH // 2, HEIGHT - 10) in ("008080", None))
+    """The window is the desktop, and what the program draws can be seen. Also
+    after a click, with which KWin raises the desktop of Plasma."""
+    if not any(typed("DESKTOP")(window) and window["place"] == [0, 0, WIDTH, HEIGHT]
+               for window in windows().values()):
+        return False
+    if kwin:
+        output("xdotool", "mousemove", str(WIDTH // 2), str(HEIGHT - 100), "click", "1", env=screen)
+        time.sleep(0.5)
+    return color(WIDTH // 2, HEIGHT - 10) == "008080"
 
 
 def is_bar():
@@ -108,7 +113,7 @@ def is_bar():
     return any(typed("DOCK")(window) and window["place"] == [0, PANEL, WIDTH, 40]
                and (kwin or strut(window) == [0, 0, PANEL + 40, 0, 0, 0, 0, 0, 0, WIDTH - 1, 0, 0])
                for window in windows().values()) and work_area() == [0, PANEL + 40, WIDTH, HEIGHT - PANEL - 40] \
-        and color(WIDTH // 2, PANEL + 10) in ("A02060", None)
+        and color(WIDTH // 2, PANEL + 10) == "A02060"
 
 
 def widget(window):
@@ -190,15 +195,50 @@ def prepare_wine():
                    stderr=subprocess.DEVNULL, timeout=180, check=False)
 
 
+def start_plasma():
+    """The desktop of Plasma, with a plain color and without panels."""
+    config = work / "plasma"
+    config.mkdir()
+    session = os.environ | {"XDG_CONFIG_HOME": str(config), "QT_QPA_PLATFORM": "wayland",
+                            "QT_QUICK_BACKEND": "software", "LANG": "C.UTF-8"}
+    # The services that Plasma starts through D-Bus need the display too.
+    output("dbus-update-activation-environment", "--all", env=session)
+    plasma = subprocess.Popen(["plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=session)
+    script = """panels().forEach(panel => panel.remove());
+        desktops().forEach(desktop => {
+            desktop.wallpaperPlugin = "org.kde.color";
+            desktop.currentConfigGroup = ["Wallpaper", "org.kde.color", "General"];
+            desktop.writeConfig("Color", "#406020");
+        });"""
+
+    def ready():
+        output("dbus-send", "--session", "--print-reply", "--dest=org.kde.plasmashell", "/PlasmaShell",
+               "org.kde.PlasmaShell.evaluateScript", f"string:{script}", env=session)
+        time.sleep(1)
+        return color(WIDTH // 2, HEIGHT - 10) == "406020"
+
+    report(until(ready, 60), f"the desktop of Plasma is ready ({color(WIDTH // 2, HEIGHT - 10)})")
+    return plasma
+
+
 def in_kwin():
     if not inside:
+        server = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
+                                  stderr=subprocess.DEVNULL)
+        until(lambda: "Width" in output("xwininfo", "-root"), 10)
         command = shlex.join([sys.executable, __file__, "--kwin", str(programs), str(Path(wine).parent.parent)])
-        result = subprocess.run(
-            ["kwin_wayland", "--virtual", "--width", str(WIDTH), "--height", str(HEIGHT), "--xwayland",
-             "--no-lockscreen", "--exit-with-session", command],
-            env=os.environ | {"BRIDGE_INSIDE": "1"}, stdout=subprocess.PIPE, text=True, check=False).stdout
+        try:
+            result = subprocess.run(
+                ["kwin_wayland", "--x11-display", DISPLAY, "--width", str(WIDTH), "--height", str(HEIGHT),
+                 "--xwayland", "--no-lockscreen", "--exit-with-session", command],
+                env=os.environ | {"BRIDGE_INSIDE": "1", "DISPLAY": DISPLAY, "KWIN_COMPOSE": "Q"},
+                stdout=subprocess.PIPE, text=True, check=False).stdout
+        finally:
+            server.terminate()
+            shutil.rmtree(work, ignore_errors=True)
         print(result, flush=True)
         return "Everything works" not in result
+    plasma = start_plasma()
     # In the place of a panel of Plasma, which reserves its space the same way.
     sys.path.insert(0, str(HELPER.parent))
     import wayland
@@ -215,6 +255,7 @@ def in_kwin():
         run("test-widget", is_normal_widget, "normal")
     finally:
         subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
+        plasma.terminate()
         shutil.rmtree(work, ignore_errors=True)
     print(f"{len(failures)} failures" if failures else "Everything works", flush=True)
     return bool(failures)
