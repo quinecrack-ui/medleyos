@@ -93,7 +93,7 @@ def marked_texts(*paths):
 class TranslationsTest(unittest.TestCase):
     def test_spanish(self):
         for folder in sorted(p for p in SRC.iterdir() if p.is_dir()):
-            if folder == COMMON:
+            if folder in (COMMON, SRC / "medleyos_bridge"):  # the bridge shows no text
                 continue
             [path] = folder.glob("po/es/*.po")
             translated = catalog(path)
