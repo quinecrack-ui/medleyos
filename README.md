@@ -63,7 +63,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 | `files/src/medleyos_welcome/` | Source of the first-boot assistant (C++ and QML), compiled in the same stage |
 | `files/src/plasmoid_medleyos_*/` | Widgets of the panels: the application menu, the name of the app in use and the notice of a newer version |
 | `files/scripts/build-mosaic.sh`, `files/scripts/mosaic/` | Build in their own stage the dock with color marks and the window buttons, which are KDE's with a patch |
-| `files/src/medleyos_bridge/`, `files/scripts/build-windows-bridge.sh`, `files/system/usr/lib/medleyos/bridge/` | The bridge for Windows programs that draw on the desktop: the part that runs in Wine (C), compiled in its own stage, and the part that tells KWin about its windows (Python) |
+| `files/src/medleyos_bridge/`, `files/scripts/build-windows-bridge.sh`, `files/system/usr/lib/medleyos/bridge/` | The bridge for Windows programs that draw on the desktop: the part that runs in Wine (C), compiled in its own stage, and the part that tells KWin about its windows (Python). `files/system/usr/share/kwin/scripts/medleyos-bridge/` keeps the wallpapers in their place |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Build the Wallpaper Engine plugin for Plasma in its own stage with the changes of MedleyOS, and check that it can load |
 | `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Let the "Image" wallpaper type of Plasma show Wallpaper Engine wallpapers |
 | `files/scripts/configure-services.sh` | Build-time script that leaves Docker off, turns on the update notice and checks that the programs the commands need are there |

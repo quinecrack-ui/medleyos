@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Description": "Keeps the wallpaper of a Windows program above that of Plasma",
+        "Description[es]": "Mantiene el fondo de un programa de Windows por encima del de Plasma",
+        "EnabledByDefault": true,
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "medleyos-bridge",
+        "License": "Apache-2.0",
+        "Name": "Wallpapers of Windows programs",
+        "Name[es]": "Fondos de programas de Windows"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
