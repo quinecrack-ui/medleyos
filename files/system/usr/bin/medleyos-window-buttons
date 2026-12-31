@@ -6,9 +6,9 @@ Usage: medleyos-window-buttons status [--machine]
        medleyos-window-buttons sync
 
 KWin draws the buttons of KDE, Windows and older apps. Firefox and the browsers
-made from it, and the GTK apps (those of GNOME, Bottles, and Chromium when it
-uses the GTK look), draw them inside their window. This command gives those apps
-a style sheet with the same buttons, only for the current user:
+made from it, and the GTK apps (those of GNOME, Bottles) draw them inside their
+window. This command gives those apps a style sheet with the same buttons, only
+for the current user:
 
   GTK      ~/.config/gtk-3.0 and gtk-4.0, with one line in gtk.css. Flatpak
            apps get permission to read those two folders and nothing else in

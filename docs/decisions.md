@@ -169,7 +169,7 @@ KWin only draws the buttons of the apps that let it: those of KDE, most Windows 
 - Firefox only reads `userChrome.css` with a preference on, which goes in `user.js`. If the user already sets that preference there, it is not changed.
 - The changes are made once at login, when the desktop changes, and when a browser creates its first profile (`medleyos-window-buttons.path`). No process waits. An app shows them the next time that it opens.
 - Forcing the title bar of KWin on every window was discarded: the apps would have two rows of buttons, theirs and those of KWin.
-- Apps that draw their buttons with their own code and have no style sheet for the user cannot be changed: Steam, the Epic Games Launcher, Discord, Spotify and VSCodium, among others.
+- Apps that draw their buttons with their own code and have no style sheet for the user cannot be changed: Steam, the Epic Games Launcher, Chromium with its default theme, Discord, Spotify and VSCodium, among others.
 - The drawings and the style sheets come from `tools/generate_window_buttons.py`. The shapes are the same as in `window-buttons.patch`.
 
 ### Settings in four groups, with a summary (2026-12-30)
