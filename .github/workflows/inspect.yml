@@ -20,6 +20,7 @@ jobs:
             kwin_wayland --version; plasmashell --version
             dnf install -y dbus-daemon dbus-tools dbus-x11 xorg-x11-server-Xvfb xdotool ImageMagick xprop xwininfo glibc.i686 libunwind 2>&1 | tail -3
             mkdir -p /usr/share/kwin/scripts; cp -r /medleyos/files/system/usr/share/kwin/scripts/medleyos-bridge /usr/share/kwin/scripts/
-            export XDG_RUNTIME_DIR=/run/test HOME=/tmp/home; mkdir -m 700 $XDG_RUNTIME_DIR; mkdir -p $HOME; mkdir -p -m 1777 /tmp/.X11-unix
-            setcap -r "$(command -v kwin_wayland)" || true
-            dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine'
+            cp /usr/sbin/kwin_wayland /tmp/k; cp /tmp/k /usr/sbin/kwin_wayland
+            useradd -m tester; mkdir -m 700 /run/test; chown tester /run/test; mkdir -p -m 1777 /tmp/.X11-unix
+            echo "export XDG_RUNTIME_DIR=/run/test; Xvfb :9 >/dev/null 2>&1 & sleep 2; DISPLAY=:9 KWIN_COMPOSE=Q timeout 10 dbus-run-session kwin_wayland --x11-display :9 --xwayland --no-lockscreen; echo kwin ended \$?; pkill Xvfb; dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine" > /tmp/t.sh
+            runuser -u tester -- bash /tmp/t.sh'
