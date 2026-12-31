@@ -300,7 +300,7 @@ With a new user, and double clicking each file in Dolphin:
 ### Right click on a file
 
 - [ ] "Open With" > "Other Application": a click selects an app and does not open it. "Open" opens it once: the next double click uses the previous default. "Set as Default and Open" changes the default, also for Firefox.
-- [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat set up, a notification says so.
+- [ ] On an `.exe`, "Open With" has Bottles and WinBoat. Bottles asks for the bottle. Without WinBoat, or before installing its Windows, a notification says what is missing and its button opens the place to do it.
 - [ ] On an `.rpm`, "Install on the System" warns of the restart, of the updates and of kernel modules. Cancel changes nothing.
 - [ ] After accepting and restarting, the package is there, `medleyos-update check` and `medleyos-update install` work, and Installed Apps can remove it.
 
@@ -356,13 +356,13 @@ With a new user, and double clicking each file in Dolphin:
 
 - [ ] A program that uses the graphics card opens and draws well from an `.exe`, a `.deb` and an `.rpm`, with Nvidia and with AMD or Intel.
 - [ ] Sound works in those programs.
-- [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then with WinBoat open too.
+- [ ] Android keeps its internet connection with Docker on. Both change the network rules: open a web page in Android, turn Docker on in System Settings, restart, and open it again. Then in the other order: restart, open WinBoat first and Android afterwards.
 - [ ] Games: the list matches the installed Steam games. "Restart into Windows" starts Windows once.
 - [ ] After closing everything, `ps aux | grep -E 'wine|medleyos-open'` shows nothing, and the memory in use returns to what it was.
 
 ### With WinBoat and a Windows license
 
-- [ ] Open With > WinBoat, with an `.exe` in the home folder, opens the program in a window of the desktop, also when WinBoat was closed.
+- [ ] Open With > WinBoat, with an `.exe` and an `.msi`, opens the program in a window of the desktop, with home folder sharing off in WinBoat, and also when WinBoat was closed or its Windows was stopped.
 - [ ] Whether Windows shows its notice that another user is signed in ("another session") when a program is opened from the launcher, with the WinBoat window closed and with it open.
 - [ ] A program that fails in Wine: the notification has the "Open with WinBoat" button, and it works.
 
