@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.GridViewKCM {
@@ -90,16 +91,7 @@ KCM.GridViewKCM {
     implicitWidth: Kirigami.Units.gridUnit * 48
     implicitHeight: Kirigami.Units.gridUnit * 36
 
-    headerPaddingEnabled: true
-    header: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
-
-        QQC2.Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: i18n("Choose an app to give it an icon in the style of MedleyOS. Its logo stays the same; what changes is the background, the light and the shadow.")
-        }
-
+    header: SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
@@ -107,37 +99,31 @@ KCM.GridViewKCM {
             text: list.errorText || change.errorText
         }
 
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
+        Section {
+            text: i18n("Choose an app to give it an icon in the style of MedleyOS. Its logo stays the same; what changes is the background, the light and the shadow.")
 
-            QQC2.Switch {
+            SwitchOption {
                 text: i18n("Show the chosen icons")
                 enabled: !root.busy && root.anyChosen
                 checked: list.values.on === "yes"
                 onToggled: change.run([checked ? "on" : "off"])
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
+            Option {
+                text: i18n("Apps without a chosen icon")
+                detail: change.running && change.values.total !== undefined ? i18n("%1 of %2", change.values.done ?? 0, change.values.total ?? 0) : ""
 
-            QQC2.BusyIndicator {
-                visible: change.running
-                implicitHeight: allButton.implicitHeight
-                implicitWidth: implicitHeight
-            }
+                QQC2.BusyIndicator {
+                    visible: change.running
+                    running: visible
+                }
 
-            QQC2.Label {
-                visible: change.running && change.values.total !== undefined
-                text: i18n("%1 of %2", change.values.done ?? 0, change.values.total ?? 0)
-            }
-
-            QQC2.Button {
-                id: allButton
-                text: i18n("Generate for All…")
-                icon.name: "tools-wizard"
-                enabled: !root.busy && root.apps.length > 0 && !root.allChosen
-                onClicked: allDialog.open()
+                QQC2.Button {
+                    text: i18n("Generate for All…")
+                    icon.name: "tools-wizard"
+                    enabled: !root.busy && root.apps.length > 0 && !root.allChosen
+                    onClicked: allDialog.open()
+                }
             }
         }
     }

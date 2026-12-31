@@ -142,6 +142,31 @@ class DesktopTest(unittest.TestCase):
         metadata = ROOT / "files/src/plasmoid_medleyos_menu/package/metadata.json"
         self.assertIn(f'"{name}"', metadata.read_text(encoding="utf-8"))
 
+    def test_mosaic_keeps_the_wallpaper_that_the_user_chose(self):
+        scripts = []
+        with mock.patch.object(appearance, "plasma_script",
+                               lambda script: scripts.append(script) or self.plasma(script)):
+            appearance.set_mosaic()
+        script = next(script for script in scripts if "new Panel" in script)
+        self.assertLess(script.index("function keepsWallpaper"), script.index("&& keepsWallpaper("))
+
+    def test_previous_desktop_keeps_the_last_wallpaper_engine_choice(self):
+        self.write("[Wallpaper]\nImage=engine\nMedleyosLive={\"a\":\"1\\\\n\"}\n")
+        appearance.set_mosaic()
+        self.closing = "[Wallpaper]\nMedleyosLive={\"a\":\"2\\\\n\"}\nImage=engine\n"
+        appearance.set_previous()
+        self.assertEqual(self.panels.read_text(encoding="utf-8"),
+                         "[Wallpaper]\nImage=engine\nMedleyosLive={\"a\":\"2\\\\n\"}\n")
+
+    def test_bar(self):
+        for answer, expected in (("translucent", "translucent"), ("none", "none"), (None, "none")):
+            with mock.patch.object(appearance, "plasma_script", return_value=answer):
+                self.assertEqual(appearance.current_bar(), expected)
+        for answer in (None, ""):
+            with (mock.patch.object(appearance, "plasma_script", return_value=answer),
+                  mock.patch("builtins.print"), self.assertRaises(SystemExit)):
+                appearance.set_bar("transparent")
+
     def test_nothing_to_go_back_to(self):
         with self.assertRaises(SystemExit), mock.patch("builtins.print"):
             appearance.set_previous()

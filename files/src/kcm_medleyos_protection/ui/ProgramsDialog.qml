@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.medleyos.cards
 
 Kirigami.Dialog {
     id: dialog
@@ -46,48 +47,23 @@ Kirigami.Dialog {
             text: dialog.errorText
         }
 
-        Repeater {
-            model: dialog.programs
+        Section {
+            Repeater {
+                model: dialog.programs
 
-            RowLayout {
-                id: row
+                SwitchOption {
+                    required property var modelData
+                    readonly property list<string> others: dialog.together(modelData)
 
-                required property var modelData
-                readonly property list<string> others: dialog.together(modelData)
-
-                spacing: Kirigami.Units.largeSpacing
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QQC2.Label {
-                        id: nameLabel
-                        Layout.fillWidth: true
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        text: row.modelData.name
+                    text: modelData.name
+                    detail: {
+                        const state = modelData.isolated ? i18n("Isolated") : i18n("Works normally");
+                        const place = modelData.bottle ? i18n("%1, in the bottle \"%2\"", state, modelData.bottle) : state;
+                        return others.length === 0 ? place : i18n("%1. Changes together with %2", place, others.join(", "));
                     }
-
-                    QQC2.Label {
-                        Layout.fillWidth: true
-                        opacity: 0.75
-                        font: Kirigami.Theme.smallFont
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WordWrap
-                        text: {
-                            const state = row.modelData.isolated ? i18n("Isolated") : i18n("Works normally");
-                            const place = row.modelData.bottle ? i18n("%1, in the bottle \"%2\"", state, row.modelData.bottle) : state;
-                            return row.others.length === 0 ? place : i18n("%1. Changes together with %2", place, row.others.join(", "));
-                        }
-                    }
-                }
-
-                QQC2.Switch {
-                    checked: row.modelData.isolated
+                    checked: modelData.isolated
                     enabled: !dialog.busy
-                    Accessible.name: nameLabel.text
-                    onToggled: dialog.isolateProgram(row.modelData.id, checked)
+                    onToggled: dialog.isolateProgram(modelData.id, checked)
                 }
             }
         }

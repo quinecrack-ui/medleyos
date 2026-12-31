@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
@@ -25,46 +26,6 @@ KCM.SimpleKCM {
             return i18n("It does not work yet, but its developer has said it will (%1).", anticheat);
         default:
             return i18n("Its anti-cheat does not work on Linux (%1).", anticheat);
-        }
-    }
-
-    component Paragraph: QQC2.Label {
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
-
-    component Check: RowLayout {
-        id: check
-
-        // "ok", "warning" or "error"
-        property string level: "ok"
-        property string text
-        property string detail
-
-        Layout.fillWidth: true
-        spacing: Kirigami.Units.largeSpacing
-
-        Kirigami.Icon {
-            Layout.alignment: Qt.AlignTop
-            implicitWidth: Kirigami.Units.iconSizes.smallMedium
-            implicitHeight: implicitWidth
-            source: check.level === "ok" ? "emblem-success" : check.level === "warning" ? "emblem-warning" : "emblem-error"
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
-
-            Paragraph {
-                text: check.text
-            }
-
-            Paragraph {
-                visible: check.detail !== ""
-                text: check.detail
-                opacity: 0.75
-            }
         }
     }
 
@@ -95,116 +56,83 @@ KCM.SimpleKCM {
         onSucceeded: kcm.restart()
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
-
-        Paragraph {
-            text: i18n("Some online games have an anti-cheat that only works on Windows, such as Vanguard (Valorant), Ricochet (Call of Duty), FACEIT or EA Javelin (Battlefield). MedleyOS does not try to bypass them.")
-        }
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: games.errorText !== ""
-            text: games.errorText
+            visible: text !== ""
+            text: games.errorText || windowsNext.errorText
         }
 
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: games.values.installed !== undefined && !games.running && root.failing.length === 0
-            type: games.values.installed === "0" ? Kirigami.MessageType.Information : Kirigami.MessageType.Positive
-            text: games.values.installed === "0" ? i18n("There are no Steam games installed yet.")
-                                                 : i18n("None of your installed Steam games is known to fail because of its anti-cheat.")
-        }
+        Section {
+            title: i18n("Anti-cheat of your games")
+            text: i18n("Some online games have an anti-cheat that only works on Windows, such as Vanguard (Valorant), Ricochet (Call of Duty), FACEIT or EA Javelin (Battlefield). MedleyOS does not try to bypass them.")
+            note: games.values.list !== undefined ? i18n("List of %1.", new Date(games.values.list + "T12:00:00").toLocaleDateString(Qt.locale(), Locale.LongFormat)) : ""
 
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            visible: root.failing.length > 0
-            type: Kirigami.MessageType.Warning
-            text: i18np("One of your games will not work, or not online:", "%1 of your games will not work, or not online:", root.failing.length)
-        }
+            Option {
+                level: games.running || games.values.installed === undefined ? "" : root.failing.length > 0 ? "warning" : games.values.installed === "0" ? "" : "ok"
+                text: games.running ? i18n("Looking at your games…")
+                    : root.failing.length > 0 ? i18np("One of your games will not work, or not online", "%1 of your games will not work, or not online", root.failing.length)
+                    : games.values.installed === "0" ? i18n("There are no Steam games installed yet.")
+                    : games.values.installed !== undefined ? i18n("None of your installed Steam games is known to fail because of its anti-cheat.")
+                    : i18n("Your games could not be checked")
 
-        Repeater {
-            model: root.failing
+                QQC2.Button {
+                    text: i18n("Look Again")
+                    icon.name: "view-refresh"
+                    enabled: !games.running
+                    onClicked: games.run(["--machine"])
+                }
+            }
 
-            Check {
-                required property var modelData
-                level: "error"
-                text: modelData.name
-                detail: root.reason(modelData)
+            Repeater {
+                model: root.failing
+
+                Option {
+                    required property var modelData
+                    level: "error"
+                    text: modelData.name
+                    detail: root.reason(modelData)
+                }
+            }
+
+            Repeater {
+                model: root.unofficial
+
+                Option {
+                    required property var modelData
+                    level: "warning"
+                    text: modelData.name
+                    detail: i18n("It works, but its developer does not support Linux officially.")
+                }
+            }
+
+            Option {
+                text: i18n("All games with an anti-cheat")
+
+                QQC2.Button {
+                    text: i18n("See the Full List")
+                    icon.name: "internet-services"
+                    onClicked: Qt.openUrlExternally("https://areweanticheatyet.com")
+                }
             }
         }
 
-        Repeater {
-            model: root.unofficial
+        Section {
+            title: i18n("Restart into Windows")
+            text: windows.values.windows === "yes" ? i18n("Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS.") : ""
 
-            Check {
-                required property var modelData
-                level: "warning"
-                text: modelData.name
-                detail: i18n("It works, but its developer does not support Linux officially.")
-            }
-        }
+            Option {
+                text: windows.values.windows === "yes" ? i18n("Only the next start") : i18n("This computer has no Windows to restart into.")
+                detail: windows.values.windows === "yes" ? i18n("When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes.") : ""
 
-        RowLayout {
-            spacing: Kirigami.Units.smallSpacing
-
-            QQC2.Button {
-                text: i18n("Look Again")
-                icon.name: "view-refresh"
-                enabled: !games.running
-                onClicked: games.run(["--machine"])
-            }
-
-            QQC2.Button {
-                text: i18n("See the Full List")
-                icon.name: "internet-services"
-                onClicked: Qt.openUrlExternally("https://areweanticheatyet.com")
-            }
-        }
-
-        Paragraph {
-            visible: games.values.list !== undefined
-            opacity: 0.75
-            text: i18n("List of %1.", new Date(games.values.list + "T12:00:00").toLocaleDateString(Qt.locale(), Locale.LongFormat))
-        }
-
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            level: 3
-            text: i18n("Restart into Windows")
-        }
-
-        Paragraph {
-            visible: windows.values.windows === "no"
-            text: i18n("This computer has no Windows to restart into.")
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: windows.values.windows === "yes"
-            spacing: Kirigami.Units.largeSpacing
-
-            Kirigami.InlineMessage {
-                Layout.fillWidth: true
-                type: Kirigami.MessageType.Error
-                visible: windowsNext.errorText !== ""
-                text: windowsNext.errorText
-            }
-
-            QQC2.Button {
-                text: i18n("Restart into Windows…")
-                icon.name: "system-reboot"
-                enabled: !windowsNext.running
-                onClicked: windowsDialog.open()
-            }
-
-            Paragraph {
-                text: i18n("Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS.")
-            }
-
-            Paragraph {
-                text: i18n("It works only once. When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes.")
+                QQC2.Button {
+                    visible: windows.values.windows === "yes"
+                    text: i18n("Restart into Windows…")
+                    icon.name: "system-reboot"
+                    enabled: !windowsNext.running
+                    onClicked: windowsDialog.open()
+                }
             }
         }
     }
