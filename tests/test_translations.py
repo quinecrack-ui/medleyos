@@ -10,7 +10,7 @@ from helpers import BIN, ROOT
 
 SRC = ROOT / "files/src"
 # Texts that are the same in both languages.
-SAME = {"Antivirus", "Easy Anti-Cheat", "SSH:", "WinBoat", "Wallpaper Engine", "1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows", "Linux"}
+SAME = {"Antivirus", "Easy Anti-Cheat", "SSH", "Bottles", "WinBoat", "Wallpaper Engine", "1. Docker", "2. WinBoat", "Panel", "Android", "Flatpak", "Windows", "Linux"}
 # Files that several programs compile. Their texts are in each catalog.
 COMMON = SRC / "common"
 LAUNCHER = ROOT / "files/system/usr/lib/medleyos/launcher"

@@ -66,6 +66,9 @@ msgstr "Abre con doble clic un archivo de Windows, de Android o de Linux, y lo q
 msgid "Package added to the system"
 msgstr "Paquete añadido al sistema"
 
+msgid "Space that you can free"
+msgstr "Espacio que puedes liberar"
+
 msgid "The bottle of Windows programs and the files that they saved in it are deleted. It is created again the next time that you open a Windows program."
 msgstr "Se borran la botella de los programas de Windows y los archivos que hayan guardado en ella. Se crea de nuevo la próxima vez que abras un programa de Windows."
 

@@ -12,6 +12,12 @@ msgstr ""
 msgid "%1 stopped without an explanation."
 msgstr "%1 se detuvo sin dar una explicación."
 
+msgid "All games with an anti-cheat"
+msgstr "Todos los juegos con antitrampas"
+
+msgid "Anti-cheat of your games"
+msgstr "Antitrampas de tus juegos"
+
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -20,9 +26,6 @@ msgstr "No se pudo ejecutar %1."
 
 msgid "It does not work yet, but its developer has said it will (%1)."
 msgstr "Todavía no funciona, pero su desarrollador ha dicho que funcionará (%1)."
-
-msgid "It works only once. When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes."
-msgstr "Solo vale para esa vez. Cuando termines de jugar, reinicia desde Windows como siempre y se abrirá el sistema que arranca normalmente en este ordenador. No cambia nada en tus discos."
 
 msgid "It works, but its developer does not support Linux officially."
 msgstr "Funciona, pero su desarrollador no da soporte oficial a Linux."
@@ -39,13 +42,19 @@ msgstr "Lista del %1."
 msgid "Look Again"
 msgstr "Buscar otra vez"
 
+msgid "Looking at your games…"
+msgstr "Comprobando tus juegos…"
+
 msgid "None of your installed Steam games is known to fail because of its anti-cheat."
 msgstr "No consta que ninguno de tus juegos de Steam instalados falle por su antitrampas."
 
-msgid "One of your games will not work, or not online:"
-msgid_plural "%1 of your games will not work, or not online:"
-msgstr[0] "Uno de tus juegos no funcionará, o no en línea:"
-msgstr[1] "%1 de tus juegos no funcionarán, o no en línea:"
+msgid "One of your games will not work, or not online"
+msgid_plural "%1 of your games will not work, or not online"
+msgstr[0] "Uno de tus juegos no funcionará, o no en línea"
+msgstr[1] "%1 de tus juegos no funcionarán, o no en línea"
+
+msgid "Only the next start"
+msgstr "Solo el próximo arranque"
 
 msgid "Restart into Windows"
 msgstr "Reiniciar en Windows"
@@ -70,6 +79,12 @@ msgstr "Este ordenador no tiene ningún Windows en el que reiniciar."
 
 msgid "Use this to play the games that only work on Windows, such as Valorant. The computer restarts straight into the Windows that you already have, so you do not have to choose it in the boot menu or in the BIOS."
 msgstr "Sirve para jugar a los juegos que solo funcionan en Windows, como Valorant. El ordenador se reinicia y entra directamente en el Windows que ya tienes, sin que tengas que elegirlo en el menú de arranque ni en la BIOS."
+
+msgid "When you finish playing, restart from Windows as usual, and the system that normally starts on this computer opens. Nothing on your disks changes."
+msgstr "Cuando termines de jugar, reinicia desde Windows como siempre y se abrirá el sistema que arranca normalmente en este ordenador. No cambia nada en tus discos."
+
+msgid "Your games could not be checked"
+msgstr "No se pudieron comprobar tus juegos"
 
 msgid "its anti-cheat"
 msgstr "su antitrampas"

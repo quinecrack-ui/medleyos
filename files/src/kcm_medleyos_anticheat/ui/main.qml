@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 
 KCM.SimpleKCM {
     id: root
@@ -33,9 +34,7 @@ KCM.SimpleKCM {
         }
     }
 
-    header: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
@@ -62,50 +61,34 @@ KCM.SimpleKCM {
             visible: root.loaded && !root.canTurnOn && !root.supportOn
             text: root.blockerText(kcm.blocker)
         }
-    }
 
-    Kirigami.FormLayout {
-        RowLayout {
-            Kirigami.FormData.label: i18n("Support for games with Easy Anti-Cheat:")
-            spacing: Kirigami.Units.largeSpacing
+        Section {
+            title: i18n("Easy Anti-Cheat")
+            text: i18n("Needed by games that use Easy Anti-Cheat on Linux, such as Fortnite.")
+            note: i18n("It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games.")
 
-            QQC2.Switch {
+            SwitchOption {
                 id: supportSwitch
-                // No "On" or "Off" text: the color says it.
+                text: i18n("Support for games with Easy Anti-Cheat")
+                detail: kcm.busy ? i18n("This can take a minute…")
+                    : kcm.nextState === "partial" ? i18n("Some of these settings are set and others are not. Turn the switch on to set all of them.") : i18n("It needs a restart")
                 checked: root.supportOn
                 // Disabled while the command runs, and when it cannot be
                 // turned on (it can always be turned off).
                 enabled: root.loaded && !kcm.busy && (root.supportOn || root.canTurnOn)
-                Accessible.name: i18n("Support for games with Easy Anti-Cheat")
                 onToggled: kcm.setSupport(checked)
             }
 
-            QQC2.BusyIndicator {
-                visible: kcm.busy
-                running: visible
-                implicitHeight: supportSwitch.implicitHeight
-                implicitWidth: implicitHeight
+            Option {
+                text: i18n("Other requirements")
+                detail: i18n("Secure Boot, TPM and what else these games look at")
+
+                QQC2.Button {
+                    text: i18n("Check This Computer…")
+                    icon.name: "security-high"
+                    onClicked: kcm.checkRequirements()
+                }
             }
-        }
-
-        QQC2.Label {
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-            wrapMode: Text.WordWrap
-            text: i18n("Needed by games that use Easy Anti-Cheat on Linux, such as Fortnite. It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games.")
-        }
-
-        QQC2.Label {
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-            visible: kcm.nextState === "partial"
-            wrapMode: Text.WordWrap
-            text: i18n("Some of these settings are set and others are not. Turn the switch on to set all of them.")
-        }
-
-        QQC2.Button {
-            Kirigami.FormData.label: i18n("Other requirements:")
-            text: i18n("Check This Computer…")
-            icon.name: "security-high"
-            onClicked: kcm.checkRequirements()
         }
     }
 

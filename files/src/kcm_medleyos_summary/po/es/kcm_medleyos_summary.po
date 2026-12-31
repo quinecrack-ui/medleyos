@@ -12,8 +12,8 @@ msgstr ""
 msgid "%1 stopped without an explanation."
 msgstr "%1 se detuvo sin dar una explicación."
 
-msgid "All of them are optional. Select a name to see its page, with the rest of its options."
-msgstr "Todas son opcionales. Pulsa un nombre para ver su página, con el resto de sus opciones."
+msgid "All these features are optional. Select one to see its page, with the rest of its options."
+msgstr "Todas estas funciones son opcionales. Pulsa una para ver su página, con el resto de sus opciones."
 
 msgid "An update is already being installed."
 msgstr "Ya se está instalando una actualización."
@@ -42,6 +42,9 @@ msgstr "Android se ha descargado, pero su servicio no ha arrancado. Reinicia el 
 msgid "Antivirus"
 msgstr "Antivirus"
 
+msgid "Apps and games"
+msgstr "Aplicaciones y juegos"
+
 msgid "Apps for ARM Phones"
 msgstr "Aplicaciones para móviles ARM"
 
@@ -56,6 +59,9 @@ msgstr "ClamAV no funciona."
 
 msgid "Close Bottles and the Windows programs that are open first."
 msgstr "Cierra antes Bottles y los programas de Windows que estén abiertos."
+
+msgid "Colors"
+msgstr "Colores"
 
 msgid "Copies need the Btrfs file system in the home folder, and this computer uses another one."
 msgstr "Las copias necesitan el sistema de archivos Btrfs en la carpeta personal, y este ordenador usa otro."
@@ -126,11 +132,11 @@ msgstr "No se pudieron activar las copias automáticas."
 msgid "Dark"
 msgstr "Oscuro"
 
+msgid "Desktop"
+msgstr "Escritorio"
+
 msgid "Easy Anti-Cheat"
 msgstr "Easy Anti-Cheat"
-
-msgid "Features of MedleyOS"
-msgstr "Funciones de MedleyOS"
 
 msgid "For games such as Fortnite. It needs a restart"
 msgstr "Para juegos como Fortnite. Necesita reiniciar"
@@ -209,6 +215,9 @@ msgstr "Ejecuta esta orden con tu usuario, sin sudo."
 
 msgid "Scans with a right click, or at a fixed time"
 msgstr "Analiza con el clic derecho o a una hora fija"
+
+msgid "Security"
+msgstr "Seguridad"
 
 msgid "Set Up…"
 msgstr "Configurar…"
@@ -302,6 +311,9 @@ msgstr "No hay ningún panel con el menú de aplicaciones."
 
 msgid "There is no previous desktop to go back to."
 msgstr "No hay ningún escritorio anterior al que volver."
+
+msgid "There is no top bar of the Mosaic desktop."
+msgstr "No hay ninguna barra superior del escritorio Mosaico."
 
 msgid "There is not enough free space to download WinBoat."
 msgstr "No hay espacio libre suficiente para descargar WinBoat."
