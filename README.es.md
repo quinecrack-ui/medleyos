@@ -9,7 +9,7 @@ Traducción al español de [README.md](README.md). Si las dos versiones no coinc
 > [!WARNING]
 > MedleyOS está en una fase temprana y una parte importante de lo previsto todavía no está implementada. No lo instales esperando el sistema terminado.
 >
-> Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, archivos de Windows, Android y Linux que se abren con doble clic, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Abrir archivos es nuevo y se ha probado con pocos programas. Todavía faltan el aspecto definitivo del escritorio y el soporte para apps de Windows que dibujan en el escritorio, como Rainmeter. Se ha usado en muy pocos ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
+> Lo que hay hoy es Fedora Atomic con KDE Plasma, el tema de MedleyOS, Steam y Bottles preinstalados, archivos de Windows, Android y Linux que se abren con doble clic, y un asistente que prepara las apps de Android, WinBoat y los juegos con Easy Anti-Cheat. Abrir archivos es nuevo y se ha probado con pocos programas. El soporte para programas de Windows que dibujan en el escritorio, como Rainmeter, es aún más reciente: de momento solo ha pasado pruebas automáticas, no se ha usado en un ordenador real. Se ha usado en muy pocos ordenadores reales, así que pruébalo antes en una [máquina virtual](#probar-en-una-máquina-virtual). La [hoja de ruta](docs/roadmap.md), en inglés, detalla lo que añadirá cada fase.
 
 > [!WARNING]
 > Los virus hechos para Windows y Android también pueden afectarte en MedleyOS: pueden robar, cifrar o borrar tus archivos. Ningún antivirus viene activado. Abre solo programas de confianza y lee [Virus y malware](#virus-y-malware).
@@ -64,13 +64,14 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `files/src/medleyos_welcome/` | Código del asistente de primer arranque (C++ y QML), que se compila en la misma etapa |
 | `files/src/plasmoid_medleyos_*/` | Elementos de los paneles: el menú de aplicaciones, el nombre de la aplicación en uso y el aviso de una versión más nueva |
 | `files/scripts/build-mosaic.sh`, `files/scripts/mosaic/` | Compilan en su propia etapa el dock con marcas de color y los botones de las ventanas, que son los de KDE con un parche |
+| `files/src/medleyos_bridge/`, `files/scripts/build-windows-bridge.sh`, `files/system/usr/lib/medleyos/bridge/` | El puente para programas de Windows que dibujan en el escritorio: la parte que se ejecuta en Wine (C), que se compila en su propia etapa, y la que informa a KWin de sus ventanas (Python) |
 | `files/scripts/build-wallpaper-engine.sh`, `check-wallpaper-engine.sh`, `wallpaper-engine-*.patch` | Compilan en su propia etapa el complemento de Wallpaper Engine para Plasma, con los cambios de MedleyOS, y comprueban que se puede cargar |
 | `files/scripts/make-wallpaper-engine-view.py`, `add-live-wallpapers.py` | Hacen que el tipo de fondo "Imagen" de Plasma muestre los fondos de Wallpaper Engine |
 | `files/scripts/configure-services.sh` | Script de compilación que deja Docker apagado, activa el aviso de actualizaciones y comprueba que están los programas que necesitan las órdenes |
 | `files/scripts/update-anticheat-list.py` | Actualiza la lista de juegos con antitrampas, en cada compilación o a mano |
 | `files/scripts/disable-plasma-welcome.sh` | Script de compilación que impide que el Centro de bienvenida de Plasma se abra solo, porque MedleyOS tiene su propio asistente |
 | `files/scripts/disable-automatic-updates.sh` | Script que se ejecuta al compilar y desactiva las actualizaciones automáticas del sistema que trae la imagen base |
-| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, el lanzador, antivirus, aislamiento de los programas de Windows y copias, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
+| `files/system/usr/bin/medleyos-*` | Órdenes de MedleyOS: aspecto, Android, WinBoat, Wallpaper Engine, actualizaciones del sistema, antitrampas, juegos que no funcionan, el lanzador, antivirus, aislamiento de los programas de Windows y copias, programas de Windows que dibujan en el escritorio, reiniciar en Windows e instalador del Epic Games Launcher. Cada una se explica con `--help` |
 | `tests/` | Pruebas de la lógica de esas órdenes y de las traducciones |
 | `files/scripts/set-boot-splash.sh`, `check-boot-splash.sh` | Scripts que se ejecutan al compilar: ponen la pantalla de arranque de MedleyOS y comprueban que está en el initramfs |
 | `tools/generate_window_buttons.py` | Genera los botones de ventana para las aplicaciones que dibujan los suyos |
@@ -78,6 +79,7 @@ La imagen se construye con [BlueBuild](https://blue-build.org), que convierte un
 | `tools/generate_wallpaper.py` | Genera el fondo de pantalla y las vistas previas del tema |
 | `.github/workflows/build.yml` | Flujo de GitHub Actions que compila y firma las dos ediciones |
 | `.github/workflows/checks.yml` | Comprobaciones rápidas: shellcheck, las pruebas y el formato de los archivos del sistema |
+| `.github/workflows/bridge.yml` | Prueba ese puente con el Wine de Bottles y con KWin |
 | `.github/workflows/build-iso.yml` | Flujo que se lanza a mano y crea las ISO de instalación |
 | `iso/medleyos-branding.tmpl` | Plantilla de Lorax que pone el nombre de MedleyOS en el instalador |
 | `cosign.pub` | Clave pública para verificar las firmas de las imágenes |
@@ -305,6 +307,31 @@ Qué tener en cuenta:
 
 Todo se puede hacer también en una terminal, con `medleyos-open ARCHIVO`; `medleyos-open --help` explica el resto. Lo que muestran los programas queda en `~/.local/state/medleyos/open.log`.
 
+### Programas de Windows que dibujan en el escritorio
+
+Algunos programas de Windows dibujan en el propio escritorio: fondos animados, widgets como los de Rainmeter y barras pegadas a un borde de la pantalla. MedleyOS los reconoce al abrirlos y les da lo que esperan de Windows. No hay que configurar nada.
+
+- Un fondo tapa el tuyo mientras su programa está abierto, y también los iconos y widgets de Plasma. Al cerrarlo vuelve a verse el que tenías. Si abres dos, se ve el último. Para Wallpaper Engine, ver [su sección](#wallpaper-engine).
+- Las barras se colocan junto a la barra superior y el dock, sin taparlos, y las ventanas maximizadas les dejan el sitio libre.
+- Los widgets quedan por encima del fondo y por debajo de las ventanas. Si usas escritorios virtuales, los widgets y las barras están en el que los abriste.
+
+Abre estos programas con doble clic o desde el menú de aplicaciones, no desde la ventana de Bottles. Para desactivarlo, usa Preferencias del sistema > Programas de Windows, o `medleyos-bridge disable`. Para verlo funcionar sin instalar nada, ejecuta `medleyos-bridge test wallpaper`, `medleyos-bridge test widget` o `medleyos-bridge test bar`: cada una abre un programa pequeño durante un minuto.
+
+Lo que se sabe de dos programas conocidos, con el Wine que instala Bottles hoy:
+
+- Rainmeter: utiliza la versión 4.5, de su [página de versiones](https://github.com/rainmeter/rainmeter/releases). Las skins con texto, barras y formas funcionan. Las imágenes no aparecen, y una skin que tiene una imagen de fondo no se ve: es el caso del reloj, los discos y el sistema del primer inicio. La versión 5 se cierra sola. En los dos casos son partes que le faltan a Wine.
+- Lively Wallpaper: sus fondos de vídeo funcionan, pero su ventana se cierra sola por la misma razón, así que de momento no hay una forma cómoda de elegir uno.
+
+Otros programas cambian la barra de tareas de Windows por dentro, o controlan las ventanas y el teclado de todo el sistema. Esos no pueden funcionar aquí, pero Plasma tiene casi todo lo que hacen:
+
+| Programa de Windows | Qué usar en MedleyOS |
+| --- | --- |
+| StartAllBack, ExplorerPatcher | Clic derecho en un panel > Mostrar la configuración del panel: su borde, tamaño, alineación y elementos. Clic derecho en el botón del menú > Mostrar alternativas, para otros menús de aplicaciones. El aspecto con una sola barra abajo está en Preferencias del sistema > Apariencia y barra |
+| TranslucentTB | La opacidad del panel, en esa misma configuración |
+| Windhawk | Widgets, efectos del escritorio y scripts de ventanas con "Obtener novedades", en Preferencias del sistema y en la lista de widgets |
+| FancyZones (PowerToys) | Los mosaicos de Plasma: Meta+T para editarlos, y mantener Mayús mientras mueves una ventana para colocarla en uno |
+| AutoHotkey | Preferencias del sistema > Atajos de teclado, para abrir programas o ejecutar órdenes con una tecla. Para textos que se completan al escribir, [Espanso](https://espanso.org). Un script de AutoHotkey abierto con Wine solo funciona en las ventanas de los programas de Windows |
+
 ## Virus y malware
 
 Los virus hechos para Windows y Android pueden hacer daño en MedleyOS. Son programas, y MedleyOS ejecuta programas de los dos sistemas. No comprueba los archivos que abres. Tiene un [antivirus opcional](#protección-que-puedes-activar), que solo reconoce una parte de los virus. A qué llega un programa malicioso depende de con qué se ejecuta:
@@ -374,7 +401,7 @@ Lo que añade MedleyOS está al principio de Preferencias del sistema, en cuatro
 | Actualizaciones de MedleyOS | Busca actualizaciones del sistema, las instala y vuelve a versiones anteriores |
 | **Aplicaciones** | |
 | Aplicaciones instaladas | Muestra lo que has instalado abriendo un archivo, y lo desinstala |
-| Programas de Windows | Abre Bottles, activa o desactiva Docker y descarga o quita WinBoat |
+| Programas de Windows | Abre Bottles, activa o desactiva los [programas que dibujan en el escritorio](#programas-de-windows-que-dibujan-en-el-escritorio), activa o desactiva Docker y descarga o quita WinBoat |
 | Aplicaciones de Android | Descarga Android, con o sin las aplicaciones de Google, y activa el traductor de aplicaciones ARM |
 | **Juegos** | |
 | Juegos | Muestra tus juegos de Steam que no funcionan en Linux y reinicia en Windows |

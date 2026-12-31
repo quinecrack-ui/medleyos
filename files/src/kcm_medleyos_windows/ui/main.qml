@@ -39,6 +39,19 @@ KCM.SimpleKCM {
         onFinished: status.run(["status", "--machine"])
     }
 
+    Command {
+        id: bridge
+        program: "medleyos-bridge"
+        Component.onCompleted: run(["status", "--machine"])
+        onFinished: bridgeSwitch.checked = Qt.binding(() => bridge.values.enabled === "yes")
+    }
+
+    Command {
+        id: changeBridge
+        program: "medleyos-bridge"
+        onFinished: bridge.run(["status", "--machine"])
+    }
+
     header: ColumnLayout {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -60,7 +73,7 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
             visible: text !== ""
-            text: docker.errorText || winboat.errorText
+            text: docker.errorText || winboat.errorText || changeBridge.errorText
         }
 
         Section {
@@ -76,6 +89,16 @@ KCM.SimpleKCM {
                     text: i18n("Open Bottles")
                     onClicked: kcm.launch("flatpak", ["run", "com.usebottles.bottles"])
                 }
+            }
+
+            SwitchOption {
+                id: bridgeSwitch
+                iconName: "medleyos-wallpaper"
+                text: i18n("Wallpapers, widgets and bars on the desktop")
+                detail: i18n("Programs such as Rainmeter draw on the desktop, below the windows. When they close, your wallpaper is there again. If you change this, close them and open them again.")
+                checked: bridge.values.enabled === "yes"
+                enabled: bridge.values.enabled !== undefined && !changeBridge.running && !bridge.running
+                onToggled: changeBridge.run([checked ? "enable" : "disable"])
             }
         }
 

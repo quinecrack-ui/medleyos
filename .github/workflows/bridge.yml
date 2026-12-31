@@ -1,0 +1,67 @@
+name: bridge
+# Runs the desktop bridge for Windows programs with the Wine that Bottles
+# installs, in a virtual X server and in KWin (tests/bridge.py). The test programs have to
+# fail without the bridge and work with it. When Bottles changes its default
+# runner, change RUNNER and its SHA-256 here: this is where a new version of
+# Wine that breaks the bridge shows up first.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/bridge.yml
+      - files/src/medleyos_bridge/**
+      - files/system/usr/lib/medleyos/bridge/**
+      - tests/bridge.py
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RUNNER: soda-11.0-10
+  RUNNER_SHA256: 14633fabd180d308d2c1ebcb84a16f36d0484dded5809c64f8a7c93e654d7296
+jobs:
+  wine:
+    name: Wine with the bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: MinGW, Xvfb and openbox
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc-mingw-w64-x86-64 imagemagick \
+            libfreetype6 libgl1 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
+            openbox x11-apps x11-utils xvfb
+      - name: Compile the bridge and the test programs
+        run: files/src/medleyos_bridge/build.sh "$RUNNER_TEMP/bridge"
+      - name: Wine of Bottles
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/wine.tar.xz" \
+            "https://github.com/bottlesdevs/wine/releases/download/$RUNNER/$RUNNER-x86_64.tar.xz"
+          echo "$RUNNER_SHA256  $RUNNER_TEMP/wine.tar.xz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/wine"
+          tar -xJf "$RUNNER_TEMP/wine.tar.xz" -C "$RUNNER_TEMP/wine" --strip-components=1
+      - name: Test programs without and with the bridge
+        run: python3 tests/bridge.py "$RUNNER_TEMP/bridge" "$RUNNER_TEMP/wine"
+      # KWin decides what is a panel, what goes below and what space is reserved.
+      # Its version is that of Ubuntu, older than the one of MedleyOS. The Wine of
+      # Bottles needs the loader of 32-bit programs (libc6-i386) to start.
+      - name: Test programs in a Wayland session of KWin
+        run: |
+          docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ubuntu:26.04 bash -c '
+            set -e
+            apt-get update -q > /dev/null
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dbus-x11 kwin-wayland \
+              libc6-i386 libfreetype6 libgl1 libunwind8 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
+              python3 x11-utils xwayland > /dev/null
+            export XDG_RUNTIME_DIR=/run/test
+            mkdir -m 700 $XDG_RUNTIME_DIR
+            mkdir -p -m 1777 /tmp/.X11-unix
+            setcap -r "$(command -v kwin_wayland)" || true
+            dbus-run-session python3 /medleyos/tests/bridge.py --kwin /files/bridge /files/wine'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: medleyos-bridge
+          path: ${{ runner.temp }}/bridge
+          retention-days: 14
