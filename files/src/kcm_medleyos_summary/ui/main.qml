@@ -16,7 +16,7 @@ KCM.SimpleKCM {
     id: root
 
     property bool restartNeeded: false
-    readonly property var features: [winboat, arm, anticheat, isolation, copies, antivirus, remote, wallpaper]
+    readonly property var features: [winboat, arm, anticheat, isolation, copies, antivirus, remote, wallpaper, bridge]
     readonly property string theme: look.values.theme ?? ""
     readonly property string number: {
         const booted = update.all("version").map(line => line.split("|")).find(version => version[2].split(",").includes("booted"));
@@ -263,6 +263,19 @@ KCM.SimpleKCM {
                 iconName: "medleyos-wallpaper"
                 page: "kcm_medleyos_wallpaper"
                 program: "medleyos-wallpaper-engine"
+                onArguments: ["enable"]
+                offArguments: ["disable"]
+                turnedOn: values.enabled === "yes"
+                onPageRequested: root.openPage(page)
+            }
+
+            Feature {
+                id: bridge
+                text: i18n("Windows Wallpapers, Widgets and Bars")
+                detail: i18n("Lets programs such as Rainmeter draw on the desktop")
+                iconName: "medleyos-windows"
+                page: "kcm_medleyos_windows"
+                program: "medleyos-bridge"
                 onArguments: ["enable"]
                 offArguments: ["disable"]
                 turnedOn: values.enabled === "yes"

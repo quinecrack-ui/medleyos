@@ -369,3 +369,83 @@ With a new user, and double clicking each file in Dolphin:
 ### With Fortnite
 
 - [ ] After using the launcher with every kind of file, `sudo medleyos-check-anticheat` gives the same result as before, and Fortnite starts.
+
+# Phase 4
+
+The desktop bridge: Windows programs that draw on the desktop. `tests/bridge.py` already checks in GitHub Actions, with the Wine of Bottles and with KWin, that a wallpaper, a bar and a widget go to their place, that the bar reserves its space and that everything is as before when they close. This list is for what a person has to see. Use only free programs from their official web sites.
+
+Do it in this order, because each step needs the one before. The first file for Windows takes several minutes, because it prepares the bottle.
+
+## Phase 4 in a virtual machine
+
+### The test programs
+
+- [ ] `medleyos-bridge status` says that it is on.
+- [ ] `medleyos-bridge test wallpaper`: a teal background with a moving yellow square covers the wallpaper, below the top bar, the dock and the windows. After a minute the wallpaper from before is there again.
+- [ ] While it is open, a right click on the desktop opens the menu of Plasma.
+- [ ] `medleyos-bridge test bar`: a bar goes just below the top bar, and a maximized window does not cover it. `medleyos-bridge test bar bottom` goes above the dock, or to the edge if the dock hides by itself. Also with `left` and `right`.
+- [ ] `medleyos-bridge test widget`: a purple rectangle above the wallpaper and below the windows, and not in the dock. It is only in the virtual desktop where it was opened.
+- [ ] The three at the same time, each from its own terminal. The bar and the widget are seen above the wallpaper.
+- [ ] A minute after closing everything, `ps aux | grep -E 'wine|x11.py' | grep -v grep` shows nothing.
+
+### Rainmeter 4.5
+
+- [ ] Its installer opens with a double click, and Rainmeter is in the application menu afterwards. (Version 5 closes by itself: see [roadmap.md](roadmap.md).)
+- [ ] The welcome skin, with its text, is in the middle of the screen. The other three of the first start (clock, disks, system) are not seen, because Wine does not draw their background image.
+- [ ] Other windows can cover the skin. Right click on it > Settings > Position > On desktop: now it is below all the windows and above the wallpaper, and stays there after clicking on it and on other windows.
+- [ ] Load another skin without images, such as one of only text, from Manage.
+- [ ] A skin can be moved with the mouse, and its right click menu opens.
+- [ ] The space around the text of a skin is transparent.
+- [ ] With the position "Stay topmost" it is above the windows.
+
+### Lively Wallpaper
+
+- [ ] The installer from its GitHub page opens and ends. It needs .NET 9 (Desktop Runtime, x64), also from its official web site.
+- [ ] Lively opens and its icon is in the system tray. Its window closes by itself: this is known, see [roadmap.md](roadmap.md). When a new Wine fixes it, go on with the next ones.
+- [ ] A video wallpaper is seen on the desktop. Then a web one, which needs WebView2.
+- [ ] Closing it brings back the wallpaper from before.
+
+### Settings and isolation
+
+- [ ] System Settings > Windows Programs and Summary have the switch, and both show the same state. With it off, `medleyos-bridge test widget` still works (it always uses the bridge), but Rainmeter opens as a normal program.
+- [ ] With "Isolate Windows Programs" on, Rainmeter works the same, and does not see Documents.
+- [ ] A normal program, such as Notepad++, opens as before.
+
+## Phase 4 on a real computer
+
+- [ ] The list above, with Nvidia and with AMD or Intel.
+- [ ] With Wallpaper Engine: a wallpaper of it is on the desktop, `medleyos-bridge test wallpaper` covers it, and afterwards it is there again and moving.
+- [ ] With two screens: the wallpaper covers both. A bar goes to the main one and only reserves space there. Unplug and plug the second screen while they are open.
+- [ ] With the screen scaled (125 % or 150 %): a bar is next to the top bar, without a gap or an overlap.
+- [ ] A game in full screen covers the bars and the widgets.
+- [ ] The processor and memory that Rainmeter uses, with the skins of the first start, in System Monitor.
+
+## If something of the bridge fails
+
+Wine writes more when `WINEDEBUG` has the channels that matter. Bottles does not pass on that variable from the terminal, so set it in the bottle, open the program from the terminal with everything in a file, and leave the bottle as it was:
+
+```bash
+flatpak run --command=bottles-cli com.usebottles.bottles edit -b MedleyOS --env-var WINEDEBUG=+appbar,+win,+x11drv
+medleyos-bridge test bar > ~/bridge.txt 2>&1
+flatpak run --command=bottles-cli com.usebottles.bottles edit -b MedleyOS --env-var WINEDEBUG=fixme-all
+```
+
+Close all the Windows programs before, because those that are open keep the old value. The last command matters: with these channels every Windows program is much slower.
+
+For an installed program, take its number from `medleyos-open list --machine` and use `medleyos-open run NAME 0` in the same way. What it prints is also in `~/.local/state/medleyos/open.log`.
+
+| Channel | What it shows |
+| --- | --- |
+| `+appbar` | The messages of docked bars |
+| `+win` | Windows that are made, moved, shown and changed of order. Large |
+| `+x11drv` | What Wine asks X11 for: which windows it lets KWin manage and their states. Large |
+| `+event` | The X11 events that arrive |
+| `+explorer` | The Explorer of Wine |
+| `+loaddll` | The libraries a program loads, useful when it closes at the start |
+
+Then, with the window open:
+
+- `xprop` and a click on the window: `_NET_WM_WINDOW_TYPE` has to be `DESKTOP` for a wallpaper and `DOCK` for a bar. A widget has `_NET_WM_STATE_BELOW`.
+- `xprop -root _NET_WORKAREA`: the space that KWin leaves to the windows, without panels and bars.
+- `qdbus6 org.kde.KWin /KWin org.kde.KWin.queryWindowInfo` and a click: the type and the layer that KWin gives to the window.
+- `MEDLEYOS_BRIDGE=0` before the command opens a program without the bridge, and `MEDLEYOS_BRIDGE=1` with it, whatever it is.

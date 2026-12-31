@@ -54,6 +54,9 @@ msgstr "Ábrelo desde el menú de aplicaciones para instalar Windows. Después, 
 msgid "Processor virtualization"
 msgstr "Virtualización del procesador"
 
+msgid "Programs such as Rainmeter draw on the desktop, below the windows. When they close, your wallpaper is there again. If you change this, close them and open them again."
+msgstr "Los programas como Rainmeter dibujan en el escritorio, debajo de las ventanas. Al cerrarlos vuelve a verse tu fondo. Si cambias esto, ciérralos y vuelve a abrirlos."
+
 msgid "Programs that Wine cannot run"
 msgstr "Programas que Wine no abre"
 
@@ -86,6 +89,9 @@ msgstr "Activar Docker"
 
 msgid "Turn it on in the firmware setup: it is called SVM Mode on AMD and Intel Virtualization Technology on Intel. Without it, WinBoat does not work."
 msgstr "Actívala en la configuración del firmware: se llama SVM Mode en AMD e Intel Virtualization Technology en Intel. Sin ella, WinBoat no funciona."
+
+msgid "Wallpapers, widgets and bars on the desktop"
+msgstr "Fondos, widgets y barras en el escritorio"
 
 msgid "WinBoat is installed"
 msgstr "WinBoat está instalado"

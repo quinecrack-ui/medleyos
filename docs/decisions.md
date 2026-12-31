@@ -31,7 +31,7 @@ It was "MedleyOS (Fedora 45, KDE Plasma)", and OSTree uses `PRETTY_NAME` as the 
 The maintainer asked for version numbers and chose the rule. The first number is the phase in the [roadmap](roadmap.md) and the second one goes up with every update: v2.22, v2.23, and v3.0 when phase 3 is published. From phase 4 on, the first number goes up every ten updates: v4.9 is followed by v5.0. An update is any build of `main` that publishes at least one edition, including the daily ones.
 
 - `tools/next_version.py` calculates the number and `build.yml` runs it once for both editions. The published numbers are the `v*` tags of the repository, which the last job of the workflow creates. A build that publishes nothing uses up no number. If only one edition fails, the other skips that number, and running the failed job again gives it the same number.
-- To start a phase, change the number in `recipes/phase` in the same pull request. From phase 4 on, the file does not matter.
+- To start a phase, change the number in `recipes/phase` in the same pull request. From phase 4 on, the file does not matter. It is 4 since 2026-12-31, so the first version with the desktop bridge is v4.0.
 - `set-version.sh` writes the number to `/usr/lib/os-release` as `MEDLEYOS_VERSION` and in `PRETTY_NAME`, so OSTree puts "MedleyOS v2.20" in the boot menu. The image also has the label `org.medleyos.version`, for reading the number of an update without downloading it. The image tags do not change.
 - Images from pull requests and other branches are called, for example, v2.20-test. They use up no number.
 - The images published before this have no number inside and cannot be changed without breaking their signature. `old-versions.json` gives them one by the time of their build, following the same rule: v1.0 to v1.14 until phase 2 was merged on 2026-12-24, and v2.0 from then on. The page and the boot menu use that list. It does not grow any more, except for the four versions of the last point.
@@ -657,6 +657,68 @@ Discover uses the icon of the desktop theme when there is one with the name that
 - KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with a `discoverrc` for that theme, and then starts Discover. Nothing is written in the user's folder, and with any other icon theme it does nothing.
 - `set-discover-icons.sh` changes the menu entries of Discover at build time; the notice of updates and the links of apps use them too. The build fails if Fedora changes that entry. `plasma-discover` in a terminal still shows the mix.
 
+## Desktop bridge
+
+Windows programs that draw on the desktop (Lively Wallpaper, Rainmeter, docked bars) need parts of Explorer that Wine does not have, and then a way to tell Plasma that their windows are the wallpaper, a panel or a widget. These decisions are from phase 4. The code is in `files/src/medleyos_bridge/`, `files/system/usr/lib/medleyos/bridge/x11.py` and `launcher/bridge.py`.
+
+### X11 first, not layer-shell (2026-12-31)
+
+What was found in the source code of Wine 11.0 and 12.0-rc3 and of KWin 6.8:
+
+- The Wayland driver of Wine only makes normal windows (`xdg_toplevel`) and subsurfaces. It has no layer-shell, so a program cannot be below the others or docked. The bridge uses the X11 driver, through XWayland, which is the default of Bottles.
+- Wine has no `Progman` or `WorkerW` window. It keeps the list of docked bars (`SHAppBarMessage`), but does not tell the window manager; its source code has a note that says so. It only gives normal and dialog types to its X11 windows.
+- KWin reads `_NET_WM_WINDOW_TYPE` whenever it changes. A window of type desktop goes to the layer of the desktop, one of type dock goes above the normal ones, and `_NET_WM_STATE_BELOW` puts it between the desktop and the normal windows. No window rule can change the type and no KWin script can either. Windows that Wine keeps from the window manager (override-redirect) are always on top.
+- In a Wayland session KWin ignores the space that X11 windows reserve (`_NET_WM_STRUT`). Only a surface of layer-shell reserves it. Programs in a Flatpak sandbox can use layer-shell.
+
+If the Wayland driver of Wine gets layer-shell, only `x11.py` and the marks have to change: what the programs look for (`Progman` and the rest) is the same.
+
+### A program next to the others, not a patched Wine (2026-12-31)
+
+`medleyos-bridge.exe` runs in the bottle and makes the windows of Explorer with documented functions of Windows. `x11.py` receives from it which X11 window is what, and sets the properties that KWin reads. For a docked bar, `wayland.py` also makes a transparent layer-shell surface of one pixel on the same edge, which reserves the space. It speaks the Wayland protocol by itself, in about 200 lines, because the sandbox of Bottles has no library for it in Python. The alternatives were:
+
+- A patch for Wine: the cleanest result, but MedleyOS would have to build and publish its own Wine for Bottles with each version.
+- Loading a library in each program (what wallpiper does with Wallpaper Engine): it depends on the inside of each program, and looks like malware to some of them.
+- A KWin script or rule: they cannot do it, as said above.
+
+It depends on three details of Wine that are not documented: the property `__wine_x11_whole_window`, the message of the class `WineAppBar` and `ProcessWineMakeProcessSystem`. They are the same in Wine 9, 11 and 12. `.github/workflows/bridge.yml` runs three small programs with the Wine that Bottles installs, without the bridge (they must fail) and with it, in a virtual X11 server and in a Wayland session of KWin. Change the version there when Bottles changes its default runner. If a detail changes, the program opens without the bridge.
+
+Projects studied: [wallpiper](https://github.com/ejalxndr/wallpiper) (MIT), [wallpaper-engine-kde-plugin](https://github.com/RainyPixel/wallpaper-engine-kde-plugin) (GPL 2.0) and [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) (GPL 3.0). The three are only for Wallpaper Engine, which MedleyOS already plays with the second one, so there is nothing to send them. No code was copied from them, nor from Wine, Lively Wallpaper or Rainmeter, whose source was read to know what they ask Windows for. What would help everyone is in Wine: that its Explorer reserves the space of docked bars. It is not sent yet; the maintainer decides if someone does it, because Wine asks its contributors to sign with their name.
+
+### How the bridge reaches the user (2026-12-31)
+
+- `medleyos-open` and the entries of the application menu start it by themselves with the programs that need it. To know which ones, `launcher/bridge.py` looks once for the names `Progman`, `WorkerW` and `SHAppBarMessage` in the program and the libraries of its folder. Browsers and programs made with Electron or Qt also have them; for those the bridge does nothing visible.
+- With other programs nothing runs. The bridge ends with the last program that uses it.
+- It is on from the start, because it changes nothing until such a program is opened. `medleyos-bridge disable` turns it off.
+- A program opened from the window of Bottles does not get the bridge. Bottles has no place to add it to every program without changing its files.
+
+### What it does with the desktop (2026-12-31)
+
+- Wallpapers: the last one opened wins. The window of the program covers the wallpaper of Plasma, also one of Wallpaper Engine, and nothing in the settings of Plasma changes. When the program closes, the one from before is there again. So there is no order of preference to choose.
+- Plasma's own desktop is one window with the wallpaper, the icons and its widgets. A Windows wallpaper covers the three, and clicks pass through it to Plasma. KWin does not let a program be between the wallpaper and the icons. MedleyOS shows no icons on the desktop by default.
+- Bars: they start where the panels of Plasma end, so the top bar and the dock of Mosaic are never covered. The space of a bar is reserved as that of a panel, and maximized windows respect it. Each screen has its own space, also for a bar on the edge between two screens. Wine only knows one work area for all the screens, so a bar on a screen without panels can start as far from the edge as on the one that has them.
+- KWin tells X11 programs about its panels only when the space changes, and XWayland can start after them. So `x11.py` reserves one pixel for a moment if Wine would not know about the panels. Maximized windows can move by one pixel and back.
+- Widgets: a window without a title that a program sends below the desktop window stays above the wallpaper and below the other windows, and out of the dock. One that is not there, such as the skins of Rainmeter in the position "Normal", becomes a normal window without a title bar. Wine would keep it from KWin, and then it would be above everything. Menus and tips, which have no name or ask to be on top, are not touched.
+- Virtual desktops: KWin 6 does not let an X11 window ask to be in all of them. Only those of type desktop are. So a wallpaper is in all, and a widget or a bar is where it was opened. The space of a bar is reserved in all.
+
+### What was found with Rainmeter and Lively Wallpaper (2026-12-31)
+
+Both were tried with soda 11.0-10, the Wine of Bottles, in a virtual X11 server. Four things that the test programs did not show are fixed in the bridge, and the test programs now do the same as them:
+
+- The Wine of Valve, from which that of Bottles comes, takes away `_NET_WM_STATE_BELOW` when a program moves its window. `x11.py` asks for it again.
+- Skins in the position "Normal" were above all the windows, as said above.
+- No text was drawn. DirectWrite uses the font Tahoma when the one that a program asks for is missing, and Bottles does not have it where DirectWrite looks. The bridge copies there the Tahoma that comes with Wine, which is free (LGPL) and not that of Microsoft. All the programs of the bottle profit from it.
+- Lively starts its video player minimized and then gives it a size. Wine ignores the size of a minimized window, so the bridge restores it. With several screens it uses the first one without a wallpaper, because the size that Lively asked for is lost.
+
+What remains is missing in Wine: see [roadmap.md](roadmap.md), "Phase 4".
+
+### The bridge opens no new way out of the bottle (2026-12-31)
+
+`x11.py` runs inside the sandbox of Bottles, with the same permissions as the Windows program, and both talk through a pipe in the `/tmp` of the sandbox. Nothing of the bridge runs outside. The only folder added is `~/.local/share/medleyos/bridge`, read-only, with the program and the script. It works the same with isolated programs and with those that are not. Any program that uses X11 can already do what `x11.py` does.
+
+### Programs that change Explorer or control other windows (2026-12-31)
+
+StartAllBack, ExplorerPatcher, TranslucentTB and Windhawk change the inside of Explorer, which is not in Wine and is not what draws the desktop here. FancyZones and AutoHotkey control the windows and the keyboard of all programs, and Wayland does not allow that to a program. Plasma has its own way of doing nearly all of it. The README has a table with the equivalents. No code was written for them: tiles and global shortcuts are already in Plasma, and a converter of AutoHotkey scripts would be neither small nor reliable.
+
 ## License
 
 ### Apache License 2.0 for everything in the repository (2026-12-19)
@@ -668,6 +730,10 @@ It is the license of the BlueBuild template the repository started from (the `LI
 The image contains no Windows components and no paid software. Windows licenses (for WinBoat), games and any paid program are each user's responsibility, and the README and CONTRIBUTING.md say so.
 
 ## Project
+
+### Claude can merge pull requests with a green build (2026-12-28)
+
+Until then only the maintainer merged. Since 2026-12-28 Claude can merge a pull request when its build and checks pass, until the maintainer says otherwise. Nobody pushes directly to `main`.
 
 ### Everything in the repository in English, with README.es.md (2026-12-19)
 
