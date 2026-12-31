@@ -409,9 +409,10 @@ Lo que añade MedleyOS está al principio de Preferencias del sistema, en cuatro
 
 ### Iconos de las aplicaciones
 
-Iconos de aplicaciones, en Preferencias del sistema o en el menú, muestra las aplicaciones de tu menú: de Linux, de Windows y de Android. Elige una y dale un icono nuevo de una de estas dos formas:
+Iconos de aplicaciones, en Preferencias del sistema o en el menú, muestra las aplicaciones de tu menú: de Linux, de Windows y de Android. Elige una y dale un icono nuevo de una de estas tres formas:
 
-- Generar: dibuja en tu ordenador tres iconos a partir del logo que ya tiene la aplicación. El logo no se redibuja ni cambia de color; cambian el fondo, la luz y la sombra.
+- Generar: dibuja en tu ordenador tres iconos (o 6, 9 o 12, si lo prefieres) a partir del logo que ya tiene la aplicación. El logo no se redibuja ni cambia de color; cambian el fondo, la luz y la sombra.
+- Diseñar el mío: dibuja el icono con el color de fondo que elijas, y lo ves mientras cambias el tamaño del logo, su sombra y el relieve del fondo.
 - Buscar en internet: busca el logo en Iconify, Flathub y Papirus y muestra lo que encuentra, con su origen y su licencia, sobre el mismo fondo. Puedes cambiar las palabras. Solo se conecta al pulsar el botón y solo envía esas palabras.
 
 «Generar para todas» da un icono de una vez a las aplicaciones que no tienen ninguno elegido, y después puedes cambiarlos uno a uno. «Usar su icono de siempre» vuelve al original, y el interruptor lo hace con todas sin perder lo que elegiste. Las aplicaciones no se modifican. Los logos son de sus propietarios. Discover muestra siempre los iconos originales.
