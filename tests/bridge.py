@@ -162,6 +162,7 @@ def run(name, check, *arguments):
     alone = subprocess.Popen([wine, program, *arguments, "8"], env=environment)
     report(not until(check, 8), f"{name} fails without the bridge")
     alone.wait(WAIT)
+    wait_for_wine()
 
     print(f"--- {name} with the bridge", flush=True)
     pipe.unlink(missing_ok=True)
@@ -183,6 +184,13 @@ def run(name, check, *arguments):
         report(False, f"the bridge ends after {name}")
     report(until(lambda: not check() and work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL], 5),
            f"the desktop is as before {name}")
+    wait_for_wine()
+
+
+def wait_for_wine():
+    """wineserver ends about a second after the last program. One that starts in that
+    moment fails ("recvmsg: Connection reset by peer"), with the bridge or without it."""
+    subprocess.run([str(Path(wine).parent / "wineserver"), "-w"], env=environment, timeout=WAIT, check=False)
 
 
 def prepare_wine():
@@ -193,6 +201,7 @@ def prepare_wine():
     print(version.stdout.strip(), flush=True)
     subprocess.run([wine, "wineboot", "-i"], env=environment, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, timeout=180, check=False)
+    wait_for_wine()
 
 
 def start_plasma():
