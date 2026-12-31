@@ -654,7 +654,7 @@ Discover uses the icon of the desktop theme when there is one with the name that
 
 - Only Discover goes back to the theme that ours inherits from (Breeze). The menu, the dock and the windows keep the chosen icons.
 - Alternative: icons in our style for the whole catalog. It would mean thousands of images made or downloaded on each computer, and an app that is not installed yet is easier to recognize by its own icon.
-- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with a `discoverrc` for that theme, and then starts Discover. Nothing is written in the user's folder, and with any other icon theme it does nothing.
+- KDE reads the icon theme of one program from its own configuration file. `medleyos-discover` puts first in `XDG_CONFIG_DIRS` a folder with that file for that theme, and then starts Discover. The file has two names, `plasma-discoverrc` and `discoverrc`: in a Plasma session, Discover asks for its first icon before it changes its name, and KDE keeps the theme of that moment. Nothing is written in the user's folder, and with any other icon theme it does nothing.
 - `set-discover-icons.sh` changes the menu entries of Discover at build time; the notice of updates and the links of apps use them too. The build fails if Fedora changes that entry. `plasma-discover` in a terminal still shows the mix.
 
 ## Desktop bridge
