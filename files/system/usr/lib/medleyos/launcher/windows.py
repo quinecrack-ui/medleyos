@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from . import desktop, formats
+from . import bridge, desktop, formats
 from .desktop import Failure, _
 
 BOTTLES = "com.usebottles.bottles"
@@ -622,13 +622,29 @@ def start(target, arguments="", folder=None, on_start=None, file=None, app=None)
     permissions(). app: the one of the list that runs, if any. Returns the
     output.
     """
-    command = ["flatpak", "run", "--command=sh", *permissions(folder, file, app)]
-    command += [BOTTLES, "-c", KEEP_OPEN, "sh", "bottles-cli", "run", "-b",
-                (app or {}).get("external") or (app or {}).get("bottle") or BOTTLE, "-e", str(target)]
+    bottle = (app or {}).get("bottle")
+    name = (app or {}).get("external") or bottle or BOTTLE
+    program = to_unix(str(target), bottle) if re.match(r"[A-Za-z]:", str(target)) else Path(target)
+    if re.match(r"C:[\\/]+windows[\\/]", str(target), re.IGNORECASE):
+        program = None  # msiexec, for example: a part of Wine, not a program
+    options, script, before = permissions(folder, file, app), KEEP_OPEN, []
+    if os.environ.get("WINEDEBUG"):  # to find out what fails: see docs/testing.md
+        options.append(f"--env=WINEDEBUG={os.environ['WINEDEBUG']}")
+    # bottles-cli quotes each argument for the shell, and Wine joins them again
+    # with the quotes that Windows needs.
+    arguments = split(arguments)
+    if bridge.wanted(program):
+        # medleyos-bridge.exe runs the program, after making the desktop.
+        place = bridge.prepare()
+        options.append(f"--filesystem={_flatpak_path(place)}:ro")
+        script = bridge.SCRIPT + KEEP_OPEN
+        before = [bridge.PIPE, str(place / bridge.HELPER)]
+        arguments = [bridge.PIPE, to_windows(str(target), bottle), *arguments]
+        target = place / bridge.PROGRAM
+    command = ["flatpak", "run", "--command=sh", *options, BOTTLES, "-c", script, "sh", *before,
+               "bottles-cli", "run", "-b", name, "-e", str(target)]
     if arguments:
-        # bottles-cli quotes each argument for the shell, and Wine joins them
-        # again with the quotes that Windows needs.
-        command += ["--", *split(arguments)]
+        command += ["--", *arguments]
 
     def on_line(line):
         if line == MARK and on_start:

@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Windows programs that draw on the desktop: animated wallpapers, widgets and
+bars docked to an edge of the screen.
+
+Usage: medleyos-bridge status [--machine]
+       medleyos-bridge enable|disable
+       medleyos-bridge check PROGRAM
+       medleyos-bridge test wallpaper|widget [SECONDS]
+       medleyos-bridge test bar [top|bottom|left|right] [SECONDS]
+
+It is on by default, and nothing runs until medleyos-open opens a program that
+needs it. "disable" makes those programs open as any other: their windows stay
+on top of the desktop or do not appear. It takes effect the next time that a
+program is opened.
+
+  check   Say whether MedleyOS uses the bridge with a program (.exe).
+  test    Open a small program of MedleyOS that uses the bridge, for 60 seconds
+          if nothing else is said. It needs the bottle of the Windows programs,
+          which is created the first time.
+
+MEDLEYOS_BRIDGE=1 medleyos-open ... uses the bridge with any program, and
+MEDLEYOS_BRIDGE=0 with none. What the programs print is in
+~/.local/state/medleyos/open.log, and WINEDEBUG goes to Wine.
+
+`status --machine` prints this for System Settings. Keep the name stable:
+  enabled=yes|no
+"""
+
+import os
+import sys
+from pathlib import Path
+
+# In the image, /usr/lib/medleyos.
+sys.path.insert(0, str(Path(os.path.realpath(__file__)).parent.parent / "lib/medleyos"))
+from launcher import bridge, desktop, windows  # noqa: E402
+
+
+def main(arguments):
+    if arguments in (["-h"], ["--help"]):
+        print(__doc__.strip())
+    elif os.geteuid() == 0:
+        sys.exit("Run it as your user, without sudo.")
+    elif arguments == ["status", "--machine"]:
+        print(f"enabled={'yes' if bridge.turned_on() else 'no'}")
+    elif arguments == ["status"]:
+        print(f"The desktop bridge is {'on' if bridge.turned_on() else 'off'}.")
+    elif arguments in (["enable"], ["disable"]):
+        bridge.turn(arguments[0] == "enable")
+    elif len(arguments) == 2 and arguments[0] == "check":
+        program = Path(arguments[1]).resolve()
+        if not program.is_file():
+            sys.exit(f"There is no file {program}")
+        print("It uses the bridge." if bridge.draws_on_desktop(program) else "It does not use the bridge.")
+    elif len(arguments) >= 2 and arguments[0] == "test" and arguments[1] in bridge.TESTS:
+        os.environ["MEDLEYOS_BRIDGE"] = "1"
+        try:
+            windows.ensure_bottle()
+            place = bridge.prepare()
+            print(windows.start(place / bridge.TESTS[arguments[1]], " ".join(arguments[2:])), end="")
+        except desktop.Failure as error:
+            sys.exit(str(error))
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
