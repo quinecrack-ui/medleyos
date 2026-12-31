@@ -64,12 +64,18 @@ The reasons for each choice, and what was learned from blendOS, are in [decision
 
 Between phases 3 and 4. The maintainer chose it from three sketches. The reasons are in [decisions.md](decisions.md), "Mosaic desktop".
 
-Implemented and not yet confirmed on a real computer:
+Implemented, and confirmed by the maintainer on a real computer with version 3.12:
 
 - Own icons, top bar, dock, wallpaper and window buttons with the shape of the tiles of the logo.
 - Application menu with three areas, and a color mark in the dock: Linux, Windows and Android.
 - System Settings in four groups, with a summary page and a page for remote access.
 - "Look and Bars" page, to change to Mosaic, to go back and to choose the menu.
+
+Implemented and not yet confirmed on a real computer:
+
+- Changing to Mosaic keeps the wallpaper that the user chose, also one from Wallpaper Engine.
+- Translucent and transparent top bar.
+- Settings pages arranged in sections and cards.
 
 After it: a general review of performance and memory use.
 

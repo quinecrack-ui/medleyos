@@ -126,10 +126,19 @@ A hexagon mosaic with a gradient from blue-gray to dark green and a few accent t
 The maintainer wanted a desktop as cared for as that of macOS, with a look of its own, and chose "Mosaic" from three sketches. It takes its shapes from the logo.
 
 - A thin bar at the top has the name of the app in use, the system tray and the clock. A dock at the bottom has the application menu and the pinned apps, and is as wide as what it holds. Both are normal Plasma panels, so users can edit them like any other.
-- The panels are opaque. Text is easier to read over any wallpaper, and there is no blur to calculate.
+- The panels are opaque. Text is easier to read over any wallpaper, and there is no blur to calculate. Since 2026-12-31 the top bar can also be translucent or transparent (see the next entry).
 - The name of the app is a small widget (`files/src/plasmoid_medleyos_activeapp/`) that reads Plasma's own list of windows. Plasma's Global Menu was discarded: GTK apps do not send their menus on Wayland (KDE bug 424485), so half of the apps would show nothing.
 - If an older version of MedleyOS starts, without the widget, its place in the bar is empty and the rest works.
 - Window buttons are on the left: close, minimize and maximize.
+
+### Top bar: opaque, translucent or transparent (2026-12-31)
+
+The maintainer asked for a bar that lets the wallpaper be seen, with the lowest possible cost. It is chosen in Look and Bars or with `medleyos-appearance bar opaque|translucent|transparent`. Opaque is the default.
+
+- Plasma's own translucent panel was discarded: it asks KWin to blur what is behind it, and with a moving wallpaper that is calculated again in every frame.
+- The widget with the name of the app tells Plasma to draw no background for its panel (`NoBackground`), which also takes the blur away. For the translucent bar it draws one rectangle of the color of the theme, at 60%.
+- The choice is saved in the settings of that widget, so it is lost with it if the user removes the widget: the bar goes back to opaque.
+- With the transparent bar, the text follows the colors of the theme and not the wallpaper, so it can be hard to read on some wallpapers. The page says so.
 
 ### Application menu with three areas (2026-12-30)
 
@@ -157,6 +166,14 @@ The maintainer asked that what is characteristic of MedleyOS can be turned on fr
 - Summary has no logic: each switch runs the same command as the page of that feature, with the same warnings when it is important. What needs several steps (WinBoat, remote access, Android) has a "Set Up…" button to its page until it is on.
 - It reads the state of everything when it opens and does nothing after that.
 
+### Look of the settings pages (2026-12-31)
+
+The pages had texts, buttons and switches from one edge of the window to the other, and the maintainer found them untidy. They now have the shape of the lists of other settings programs: a column with a maximum width, sections with a title, and a card in each one with a row for each option (text at the left, control at the right).
+
+- The pieces are QML files in `files/system/usr/lib64/qt6/qml/org/medleyos/cards/` (`org.medleyos.cards`). They are installed as they are, without compiling, and all the pages use them, so a change of spacing is made in one place.
+- `FormCard`, of kirigami-addons, looks similar. It was discarded because it adds a dependency that would have to be followed, and because its rows do not leave room for several controls.
+- They have no text of their own: each page translates its texts.
+
 ### Own icons (2026-12-30)
 
 `tools/generate_icons.py` draws the icons as SVG, so there are no third-party images. The themes are `MedleyOS`, which inherits from Breeze Dark, and `MedleyOS-Light`, which inherits from Breeze. What they do not have comes from Breeze. The first sketches used line icons and the maintainer rejected them: the apps, folders and settings are illustrated, with volume. Only the icons of the panel are flat, because they follow the text color of the scheme.
@@ -172,6 +189,7 @@ Plasma saves the panels in each user's folder, and an update must not delete pan
 - The icons and the side of the window buttons are system defaults, so they do change with the update for those who never chose others. `desktop previous` also sets Breeze icons and buttons on the right.
 - The shape of the window buttons does not change with the update. Plasma copies the decoration of the global theme to `~/.config/kdedefaults` once for each user, and that copy goes before the system defaults (seen in a virtual machine with Plasma 6.8). `desktop mosaic` sets it, and so does `menu medleyos` in a Mosaic desktop that still has the buttons of Breeze, which is what the first version of Mosaic left.
 - The command runs the same layout file as new users. In a session that is already open, the dock does not show its pinned apps until Plasma starts again (seen with Plasma 6.6), so the command restarts `plasma-plasmashell.service`. Open windows are not affected.
+- A wallpaper that the user chose stays, also one from Wallpaper Engine. Until 2026-12-31 the layout file always set its own, and the one of Wallpaper Engine disappeared until it was chosen again. Now the command gives the file a function that says whether the wallpaper is one of MedleyOS, and only those change. Going back also keeps the last one chosen in Wallpaper Engine.
 - To go back, the command stops Plasma, copies the files and starts it, because Plasma writes them when it closes.
 - With Mosaic, the assistant does not ask where the panel goes: there is already a bar at each edge.
 
