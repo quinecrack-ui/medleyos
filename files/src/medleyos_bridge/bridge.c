@@ -1,0 +1,581 @@
+/* SPDX-License-Identifier: Apache-2.0
+ *
+ * medleyos-bridge.exe: the desktop of Windows for the programs that draw on it.
+ *
+ *   medleyos-bridge.exe PIPE PROGRAM [ARGUMENTS]
+ *
+ * Runs PROGRAM in Wine, after making what Explorer has in Windows and Wine
+ * does not:
+ *
+ *   - The window "Progman" and its message 0x052C, which makes two windows of
+ *     the class "WorkerW". Animated wallpapers put their window in the second.
+ *   - Bars docked to an edge (SHAppBarMessage). Wine keeps the list of bars,
+ *     but it does not tell the Linux desktop. This program gets the messages
+ *     first, passes them on, and takes note.
+ *   - Widgets: windows without a title that a program sends below the desktop
+ *     window, such as those of Rainmeter.
+ *
+ * It cannot change the X11 properties of those windows from here, so it writes
+ * one line for each to PIPE, a FIFO that x11.py reads in the same sandbox:
+ *
+ *   wallpaper XID | bar XID EDGE | widget XID | normal XID
+ *
+ * Only documented functions of Windows are used, and three details of Wine:
+ * the property with the X11 window, the class "WineAppBar" with its message,
+ * and the "system process" that ends with the last program. See
+ * docs/decisions.md, "Desktop bridge".
+ */
+
+#include <windows.h>
+#include <shellapi.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SERVER L"MedleyOSBridge"
+#define SERVE L"--serve"
+#define MAX_WINDOWS 256
+#define TICK 500 /* ms */
+
+static HWND progman, defview, icons, wallpaper;
+static HANDLE pipe_file = INVALID_HANDLE_VALUE;
+static DWORD explorer_process;
+static BOOL wallpaper_shown;
+
+static void say(const char *format, ...)
+{
+    char text[512];
+    DWORD written;
+    va_list list;
+    int length;
+
+    va_start(list, format);
+    length = vsnprintf(text, sizeof(text), format, list);
+    va_end(list);
+    if (length > 0)
+        WriteFile(GetStdHandle(STD_ERROR_HANDLE), text, min(length, (int)sizeof(text) - 1), &written, NULL);
+}
+
+/* --- What x11.py has to do --- */
+
+static unsigned long x11_window(HWND window)
+{
+    return (unsigned long)(ULONG_PTR)GetPropW(window, L"__wine_x11_whole_window");
+}
+
+static BOOL tell(const char *what, HWND window, int edge)
+{
+    unsigned long xid = x11_window(window);
+    char line[64];
+    DWORD written;
+
+    if (!xid) return FALSE;
+    if (edge >= 0) snprintf(line, sizeof(line), "%s %lu %d\n", what, xid, edge);
+    else snprintf(line, sizeof(line), "%s %lu\n", what, xid);
+    say("medleyos-bridge: %s", line);
+    WriteFile(pipe_file, line, strlen(line), &written, NULL);
+    return TRUE;
+}
+
+/* --- Windows of other programs --- */
+
+enum kind { BAR, WIDGET };
+
+static struct entry
+{
+    HWND window;
+    enum kind kind;
+    int edge;        /* -1 until the bar has a place */
+    unsigned long told; /* X11 window that x11.py knows, or 0 */
+    BOOL seen;       /* it was already visible when it was marked */
+} entries[MAX_WINDOWS];
+static int count;
+
+static struct entry *find(HWND window)
+{
+    for (int i = 0; i < count; i++)
+        if (entries[i].window == window) return &entries[i];
+    return NULL;
+}
+
+static struct entry *add(HWND window, enum kind kind)
+{
+    struct entry *entry = find(window);
+
+    if (!entry)
+    {
+        if (count == MAX_WINDOWS) return NULL;
+        entry = &entries[count++];
+    }
+    entry->window = window;
+    entry->kind = kind;
+    entry->edge = -1;
+    entry->told = 0;
+    entry->seen = FALSE;
+    return entry;
+}
+
+static void forget(struct entry *entry)
+{
+    *entry = entries[--count];
+}
+
+static BOOL is_popup(HWND window)
+{
+    return (GetWindowLongW(window, GWL_STYLE) & WS_CAPTION) != WS_CAPTION;
+}
+
+#define KEEP (SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS)
+
+/* Tells x11.py what a window is.
+ *
+ * When a window moves or appears, Wine decides whether the window manager can
+ * touch it, and leaves out popups without WS_SYSMENU. In a window without a
+ * title, that style changes nothing else. SetWindowPos makes Wine decide again
+ * if the window is already on the screen. */
+static void mark(struct entry *entry)
+{
+    HWND window = entry->window;
+
+    if (IsHungAppWindow(window)) return; /* the next tick tries again */
+    SetWindowLongW(window, GWL_STYLE, GetWindowLongW(window, GWL_STYLE) | WS_SYSMENU);
+    if (tell(entry->kind == BAR ? "bar" : "widget", window, entry->edge)) entry->told = x11_window(window);
+    Sleep(50); /* for x11.py, before the window manager sees the window */
+    SetWindowPos(window, NULL, 0, 0, 0, 0, KEEP | SWP_FRAMECHANGED);
+    entry->seen = IsWindowVisible(window);
+}
+
+/* --- Bars ---
+ *
+ * They have a thread of their own, bar_thread(). The program waits for the
+ * answer to its message without attending to anything else, so a call here that
+ * needs it, such as SetWindowLong or ShowWindow, would block both for ever.
+ * This thread only tells the main one (WM_BAR) what happened. */
+
+#define WM_BAR (WM_APP + 1)
+#define REMOVED ((LPARAM)-2)
+#define NEW ((LPARAM)-1) /* or the edge */
+
+/* The message that shell32 of Wine sends to the window "WineAppBar" of its
+ * Explorer (dlls/shell32/appbar.c). If a version of Wine changes it, the size
+ * is another one, and the message is only passed on. */
+struct bar_message
+{
+    ULONG map;
+    DWORD process;
+    LONG window;
+    UINT callback, edge;
+    RECT rect;
+    ULONGLONG parameter;
+};
+
+static struct { HMONITOR monitor; RECT area; } areas[16];
+static int area_count;
+static HWND bars[64]; /* only for bar_thread() */
+static int bar_count;
+
+static BOOL CALLBACK read_area(HMONITOR monitor, HDC dc, RECT *rect, LPARAM unused)
+{
+    MONITORINFO info = {sizeof(info)};
+
+    if (area_count == ARRAYSIZE(areas) || !GetMonitorInfoW(monitor, &info)) return TRUE;
+    areas[area_count].monitor = monitor;
+    areas[area_count++].area = info.rcWork;
+    return TRUE;
+}
+
+/* The part of each monitor that the panels of Plasma leave free. While there
+ * is a bar of ours, its place is taken from there too, so it is not read again. */
+static void read_areas(void)
+{
+    for (int i = bar_count - 1; i >= 0; i--)
+        if (!IsWindow(bars[i])) bars[i] = bars[--bar_count];
+    if (bar_count) return;
+    area_count = 0;
+    EnumDisplayMonitors(NULL, NULL, read_area, 0);
+}
+
+/* Moves a bar next to the panel of Plasma, if there is one on that edge. */
+static void respect_panels(RECT *rect, UINT edge)
+{
+    HMONITOR monitor = MonitorFromRect(rect, MONITOR_DEFAULTTOPRIMARY);
+    int width = rect->right - rect->left, height = rect->bottom - rect->top;
+    RECT area;
+    int i;
+
+    for (i = 0; i < area_count && areas[i].monitor != monitor; i++) ;
+    if (i == area_count) return;
+    area = areas[i].area;
+    if (edge == ABE_TOP || edge == ABE_BOTTOM)
+    {
+        rect->left = max(rect->left, area.left);
+        rect->right = min(rect->right, area.right);
+        if (edge == ABE_TOP)
+        {
+            rect->top = max(rect->top, area.top);
+            rect->bottom = max(rect->bottom, rect->top + height);
+        }
+        else
+        {
+            rect->bottom = min(rect->bottom, area.bottom);
+            rect->top = min(rect->top, rect->bottom - height);
+        }
+    }
+    else
+    {
+        rect->top = max(rect->top, area.top);
+        rect->bottom = min(rect->bottom, area.bottom);
+        if (edge == ABE_LEFT)
+        {
+            rect->left = max(rect->left, area.left);
+            rect->right = max(rect->right, rect->left + width);
+        }
+        else
+        {
+            rect->right = min(rect->right, area.right);
+            rect->left = min(rect->left, rect->right - width);
+        }
+    }
+}
+
+static LRESULT bar_message(WPARAM wp, COPYDATASTRUCT *data)
+{
+    HWND explorer = FindWindowExW(HWND_MESSAGE, NULL, L"WineAppBar", NULL);
+    struct bar_message *message = data->lpData;
+    LRESULT result;
+    HWND window;
+    UINT edge;
+
+    if (data->cbData != sizeof(*message)) return SendMessageW(explorer, WM_COPYDATA, wp, (LPARAM)data);
+    window = (HWND)(LONG_PTR)message->window;
+    edge = message->edge;
+    if (data->dwData == ABM_NEW) read_areas();
+    if ((data->dwData == ABM_QUERYPOS || data->dwData == ABM_SETPOS) && edge <= ABE_BOTTOM)
+        respect_panels(&message->rect, edge);
+    result = SendMessageW(explorer, WM_COPYDATA, wp, (LPARAM)data);
+
+    switch (data->dwData)
+    {
+    case ABM_NEW:
+        if (!IsWindow(window)) break;
+        if (bar_count < (int)ARRAYSIZE(bars)) bars[bar_count++] = window;
+        PostMessageW(progman, WM_BAR, (WPARAM)window, NEW);
+        break;
+    case ABM_SETPOS:
+        if (edge <= ABE_BOTTOM) PostMessageW(progman, WM_BAR, (WPARAM)window, edge);
+        break;
+    case ABM_REMOVE:
+        for (int i = bar_count - 1; i >= 0; i--)
+            if (bars[i] == window) bars[i] = bars[--bar_count];
+        PostMessageW(progman, WM_BAR, (WPARAM)window, REMOVED);
+        break;
+    }
+    return result;
+}
+
+/* The same news, in the main thread. */
+static void bar_changed(HWND window, LPARAM what)
+{
+    struct entry *entry = find(window);
+
+    if (what == NEW)
+    {
+        if (IsWindow(window) && (entry = add(window, BAR))) mark(entry);
+    }
+    else if (!entry || entry->kind != BAR) return;
+    else if (what == REMOVED)
+    {
+        tell("normal", window, -1);
+        forget(entry);
+    }
+    else if (entry->edge != (int)what)
+    {
+        /* x11.py follows the window when it moves. It only needs the edge. */
+        entry->edge = what;
+        if (entry->told) tell("bar", window, entry->edge);
+    }
+}
+
+static DWORD WINAPI bar_thread(void *ready)
+{
+    MSG message;
+
+    /* FindWindow looks at normal windows before those for messages, so shell32
+     * finds this one and not that of Explorer. */
+    CreateWindowExW(0, L"WineAppBar", NULL, WS_POPUP, 0, 0, 0, 0, NULL, NULL, NULL, NULL);
+    SetEvent(ready);
+    while (GetMessageW(&message, NULL, 0, 0) > 0) DispatchMessageW(&message);
+    return 0;
+}
+
+/* --- Wallpapers --- */
+
+static BOOL has_visible_child(void)
+{
+    for (HWND child = GetWindow(wallpaper, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+        if (GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE) return TRUE;
+    return FALSE;
+}
+
+/* A layered window without attributes is visible for the programs of Windows,
+ * but Wine does not put it on the screen. That is the state of the wallpaper
+ * window while it is empty, so that it does not cover the desktop of Plasma. */
+static void show_wallpaper(BOOL show)
+{
+    LONG style = GetWindowLongW(wallpaper, GWL_EXSTYLE);
+
+    ShowWindow(wallpaper, SW_HIDE);
+    SetWindowLongW(wallpaper, GWL_EXSTYLE, show ? style & ~WS_EX_LAYERED : style | WS_EX_LAYERED);
+    if (show) tell("wallpaper", wallpaper, -1);
+    ShowWindow(wallpaper, SW_SHOWNA);
+    wallpaper_shown = show;
+}
+
+/* WS_EX_TRANSPARENT: when the mouse is over a window, Wine puts it above those
+ * that should cover it. Without this style the desktop would count as one of
+ * them, since it is not on the screen, and widgets would leave the bottom. */
+#define DESKTOP_STYLE (WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT)
+
+static HWND make(const WCHAR *class, const WCHAR *title, DWORD ex_style, HWND parent)
+{
+    HWND window = CreateWindowExW(ex_style, class, title,
+                                  (parent ? WS_CHILD : WS_POPUP) | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
+                                  GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+                                  GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN),
+                                  parent, NULL, GetModuleHandleW(NULL), NULL);
+    if (!parent) SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    return window;
+}
+
+/* Message 0x052C. From top to bottom, as in Windows before 11 24H2:
+ *   WorkerW > SHELLDLL_DefView, WorkerW (for the wallpaper), Progman */
+static void split_desktop(void)
+{
+    if (wallpaper) return;
+    icons = make(L"WorkerW", L"", DESKTOP_STYLE, NULL);
+    /* WS_SYSMENU: see mark(). */
+    wallpaper = make(L"WorkerW", L"", DESKTOP_STYLE, NULL);
+    SetWindowLongW(wallpaper, GWL_STYLE, GetWindowLongW(wallpaper, GWL_STYLE) | WS_SYSMENU);
+    SetWindowPos(progman, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    SetParent(defview, icons);
+    tell("wallpaper", wallpaper, -1); /* before anything can be seen */
+}
+
+/* --- Widgets --- */
+
+/* A window without a title that is below the desktop window, where only a
+ * program that asks for it (HWND_BOTTOM) can be. */
+static void look_for_widgets(void)
+{
+    static BOOL below[MAX_WINDOWS];
+    HWND found[64], window = icons ? icons : progman;
+    int number = 0;
+
+    memset(below, 0, sizeof(below));
+    while ((window = GetWindow(window, GW_HWNDNEXT)))
+    {
+        struct entry *entry = find(window);
+        DWORD process;
+        RECT rect;
+
+        if (entry) below[entry - entries] = TRUE;
+        else if (IsWindowVisible(window) && is_popup(window) && !GetWindow(window, GW_OWNER)
+                 && GetWindowThreadProcessId(window, &process) && process != explorer_process
+                 && process != GetCurrentProcessId() && GetWindowRect(window, &rect) && !IsRectEmpty(&rect)
+                 && number < (int)ARRAYSIZE(found))
+            found[number++] = window;
+    }
+    for (int i = count - 1; i >= 0; i--)
+        if (entries[i].kind == WIDGET && !below[i])
+        {
+            tell("normal", entries[i].window, -1);
+            forget(&entries[i]);
+        }
+    while (number--)
+    {
+        struct entry *entry = add(found[number], WIDGET);
+        if (entry) mark(entry);
+    }
+}
+
+static void tick(void)
+{
+    for (int i = count - 1; i >= 0; i--)
+    {
+        if (!IsWindow(entries[i].window)) forget(&entries[i]);
+        /* Wine can make the X11 window of a hidden one later, or make it again. */
+        else if (entries[i].told != x11_window(entries[i].window)) mark(&entries[i]);
+        /* The program can show it at the same time as mark() changes it. */
+        else if (!entries[i].seen && IsWindowVisible(entries[i].window)) mark(&entries[i]);
+    }
+    if (wallpaper && has_visible_child() != wallpaper_shown) show_wallpaper(!wallpaper_shown);
+    look_for_widgets();
+}
+
+/* --- Windows of the desktop --- */
+
+static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM wp, LPARAM lp)
+{
+    WCHAR class[32];
+
+    GetClassNameW(window, class, ARRAYSIZE(class));
+    if (message == WM_COPYDATA && !lstrcmpW(class, L"WineAppBar"))
+        return bar_message(wp, (COPYDATASTRUCT *)lp);
+    switch (message)
+    {
+    case 0x052C:
+        if (window == progman) split_desktop();
+        return 0;
+    case WM_BAR:
+        bar_changed((HWND)wp, lp);
+        return 0;
+    case WM_TIMER:
+        tick();
+        return 0;
+    case WM_CLOSE: /* nobody can close the desktop */
+        return 0;
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+    case WM_DISPLAYCHANGE:
+        if (window == progman)
+        {
+            HWND all[] = {progman, defview, icons, wallpaper};
+            for (int i = 0; i < 4; i++)
+                if (all[i])
+                    SetWindowPos(all[i], NULL, GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+                                 GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN),
+                                 SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        break;
+    }
+    return DefWindowProcW(window, message, wp, lp);
+}
+
+static HANDLE last_program_ended(void)
+{
+    /* ProcessWineMakeProcessSystem: Wine does not wait for this process, as it
+     * does not for its Explorer, and sets the event when the others end. */
+    LONG (WINAPI *set)(HANDLE, int, void *, ULONG) =
+        (void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtSetInformationProcess");
+    HANDLE event = NULL;
+
+    if (!set || set(GetCurrentProcess(), 1000, &event, sizeof(event))) return NULL;
+    return event;
+}
+
+static int serve(const WCHAR *path, const WCHAR *ready)
+{
+    static const WCHAR *const classes[] = {L"Progman", L"WorkerW", L"SHELLDLL_DefView", L"WineAppBar", SERVER};
+    WCHAR name[MAX_PATH];
+    HANDLE ended, event;
+    MSG message;
+
+    GetWindowThreadProcessId(GetDesktopWindow(), &explorer_process); /* starts the Explorer of Wine */
+    for (int i = 0; i < (int)ARRAYSIZE(classes); i++)
+    {
+        WNDCLASSW class = {0};
+        class.lpfnWndProc = procedure;
+        class.hInstance = GetModuleHandleW(NULL);
+        class.hCursor = LoadCursorW(NULL, IDC_ARROW);
+        class.hbrBackground = GetStockObject(BLACK_BRUSH);
+        class.lpszClassName = classes[i];
+        RegisterClassW(&class);
+    }
+    lstrcpynW(name, L"\\\\?\\unix", ARRAYSIZE(name));
+    lstrcpynW(name + lstrlenW(name), path, ARRAYSIZE(name) - lstrlenW(name));
+    pipe_file = CreateFileW(name, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    if (pipe_file == INVALID_HANDLE_VALUE) say("medleyos-bridge: could not open the pipe (%lu)\n", GetLastError());
+
+    CreateWindowExW(0, SERVER, NULL, 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
+    progman = make(L"Progman", L"Program Manager", DESKTOP_STYLE, NULL);
+    defview = make(L"SHELLDLL_DefView", L"", 0, progman);
+    SetTimer(progman, 1, TICK, NULL);
+    event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    CloseHandle(CreateThread(NULL, 0, bar_thread, event, 0, NULL));
+    WaitForSingleObject(event, 5000);
+
+    ended = last_program_ended();
+    if ((event = OpenEventW(EVENT_MODIFY_STATE, FALSE, ready))) SetEvent(event);
+    if (!ended) return 1; /* without it, this process would never end */
+    for (;;)
+    {
+        if (MsgWaitForMultipleObjects(1, &ended, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0) return 0;
+        while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) DispatchMessageW(&message);
+    }
+}
+
+/* --- Starting the program --- */
+
+/* Skips one argument of a command line, with the rules of Windows. */
+static WCHAR *skip(WCHAR *text, WCHAR *copy, int size)
+{
+    BOOL quoted = FALSE;
+
+    for (; *text && (quoted || (*text != ' ' && *text != '\t')); text++)
+        if (*text == '"') quoted = !quoted;
+        else if (copy && size > 1) *copy++ = *text, size--;
+    if (copy) *copy = 0;
+    while (*text == ' ' || *text == '\t') text++;
+    return text;
+}
+
+static void start_server(const WCHAR *path)
+{
+    WCHAR self[MAX_PATH], name[64], command[3 * MAX_PATH];
+    STARTUPINFOW startup = {sizeof(startup)};
+    PROCESS_INFORMATION process;
+    HANDLE wait[2];
+
+    if (FindWindowExW(HWND_MESSAGE, NULL, SERVER, NULL)) return;
+    GetModuleFileNameW(NULL, self, ARRAYSIZE(self));
+    swprintf(name, ARRAYSIZE(name), L"medleyos-bridge-%lu", GetCurrentProcessId());
+    swprintf(command, ARRAYSIZE(command), L"\"%ls\" " SERVE L" \"%ls\" %ls", self, path, name);
+    wait[0] = CreateEventW(NULL, TRUE, FALSE, name);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    startup.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    if (!CreateProcessW(self, command, NULL, NULL, TRUE, 0, NULL, L"C:\\", &startup, &process)) return;
+    wait[1] = process.hProcess;
+    /* If something goes wrong, the program opens without the bridge. */
+    WaitForMultipleObjects(2, wait, FALSE, 10000);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    CloseHandle(wait[0]);
+}
+
+int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, WCHAR *unused, int show)
+{
+    WCHAR first[MAX_PATH], program[2 * MAX_PATH], folder[2 * MAX_PATH], *rest, *slash;
+    SHELLEXECUTEINFOW info = {sizeof(info)};
+    DWORD code = 0;
+
+    rest = skip(GetCommandLineW(), NULL, 0);
+    rest = skip(rest, first, ARRAYSIZE(first));
+    rest = skip(rest, program, ARRAYSIZE(program));
+    if (!lstrcmpW(first, SERVE)) return serve(program, rest);
+    if (!*program)
+    {
+        say("Usage: medleyos-bridge.exe PIPE PROGRAM [ARGUMENTS]\n");
+        return 2;
+    }
+    start_server(first);
+
+    lstrcpyW(folder, program);
+    if ((slash = wcsrchr(folder, '\\'))) slash[1] = 0;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    info.lpFile = program;
+    info.lpParameters = rest;
+    info.lpDirectory = slash ? folder : NULL;
+    info.nShow = show;
+    if (!ShellExecuteExW(&info))
+    {
+        /* The launcher looks for this name to know that it did not open. */
+        say("medleyos-bridge: ShellExecuteEx failed (%lu)\n", GetLastError());
+        return 1;
+    }
+    if (!info.hProcess) return 0;
+    WaitForSingleObject(info.hProcess, INFINITE);
+    GetExitCodeProcess(info.hProcess, &code);
+    return code;
+}
