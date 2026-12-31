@@ -658,19 +658,20 @@ What was found in the source code of Wine 11.0 and 12.0-rc3 and of KWin 6.8:
 
 - The Wayland driver of Wine only makes normal windows (`xdg_toplevel`) and subsurfaces. It has no layer-shell, so a program cannot be below the others or docked. The bridge uses the X11 driver, through XWayland, which is the default of Bottles.
 - Wine has no `Progman` or `WorkerW` window. It keeps the list of docked bars (`SHAppBarMessage`), but does not tell the window manager; its source code has a note that says so. It only gives normal and dialog types to its X11 windows.
-- KWin reads `_NET_WM_WINDOW_TYPE` whenever it changes. A window of type desktop goes to the layer of the desktop, one of type dock goes above the normal ones, and `_NET_WM_STATE_BELOW` puts it between the desktop and the normal windows. No window rule can change the type and no KWin script can either. Windows that Wine keeps from the window manager (override-redirect) are always on top and reserve no space.
+- KWin reads `_NET_WM_WINDOW_TYPE` whenever it changes. A window of type desktop goes to the layer of the desktop, one of type dock goes above the normal ones, and `_NET_WM_STATE_BELOW` puts it between the desktop and the normal windows. No window rule can change the type and no KWin script can either. Windows that Wine keeps from the window manager (override-redirect) are always on top.
+- In a Wayland session KWin ignores the space that X11 windows reserve (`_NET_WM_STRUT`). Only a surface of layer-shell reserves it. Programs in a Flatpak sandbox can use layer-shell.
 
 If the Wayland driver of Wine gets layer-shell, only `x11.py` and the marks have to change: what the programs look for (`Progman` and the rest) is the same.
 
 ### A program next to the others, not a patched Wine (2026-12-31)
 
-`medleyos-bridge.exe` runs in the bottle and makes the windows of Explorer with documented functions of Windows. `x11.py` receives from it which X11 window is what, and sets the properties that KWin reads. The alternatives were:
+`medleyos-bridge.exe` runs in the bottle and makes the windows of Explorer with documented functions of Windows. `x11.py` receives from it which X11 window is what, and sets the properties that KWin reads. For a docked bar, `wayland.py` also makes a transparent layer-shell surface of one pixel on the same edge, which reserves the space. It speaks the Wayland protocol by itself, in about 200 lines, because the sandbox of Bottles has no library for it in Python. The alternatives were:
 
 - A patch for Wine: the cleanest result, but MedleyOS would have to build and publish its own Wine for Bottles with each version.
 - Loading a library in each program (what wallpiper does with Wallpaper Engine): it depends on the inside of each program, and looks like malware to some of them.
 - A KWin script or rule: they cannot do it, as said above.
 
-It depends on three details of Wine that are not documented: the property `__wine_x11_whole_window`, the message of the class `WineAppBar` and `ProcessWineMakeProcessSystem`. They are the same in Wine 9, 11 and 12. `.github/workflows/bridge.yml` runs three small programs with the Wine that Bottles installs, without the bridge (they must fail) and with it. Change the version there when Bottles changes its default runner. If a detail changes, the program opens without the bridge.
+It depends on three details of Wine that are not documented: the property `__wine_x11_whole_window`, the message of the class `WineAppBar` and `ProcessWineMakeProcessSystem`. They are the same in Wine 9, 11 and 12. `.github/workflows/bridge.yml` runs three small programs with the Wine that Bottles installs, without the bridge (they must fail) and with it, in a virtual X11 server and in a Wayland session of KWin. Change the version there when Bottles changes its default runner. If a detail changes, the program opens without the bridge.
 
 Projects studied: [wallpiper](https://github.com/ejalxndr/wallpiper) (MIT), [wallpaper-engine-kde-plugin](https://github.com/RainyPixel/wallpaper-engine-kde-plugin) (GPL 2.0) and [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) (GPL 3.0). The three are only for Wallpaper Engine, which MedleyOS already plays with the second one, so there is nothing to send them. No code was copied from them, nor from Wine, Lively Wallpaper or Rainmeter, whose source was read to know what they ask Windows for. What would help everyone is in Wine: that its Explorer reserves the space of docked bars. It is not sent yet; the maintainer decides if someone does it, because Wine asks its contributors to sign with their name.
 
@@ -685,7 +686,8 @@ Projects studied: [wallpiper](https://github.com/ejalxndr/wallpiper) (MIT), [wal
 
 - Wallpapers: the last one opened wins. The window of the program covers the wallpaper of Plasma, also one of Wallpaper Engine, and nothing in the settings of Plasma changes. When the program closes, the one from before is there again. So there is no order of preference to choose.
 - Plasma's own desktop is one window with the wallpaper, the icons and its widgets. A Windows wallpaper covers the three, and clicks pass through it to Plasma. KWin does not let a program be between the wallpaper and the icons. MedleyOS shows no icons on the desktop by default.
-- Bars: they start where the panels of Plasma end, so the top bar and the dock of Mosaic are never covered. The space of a bar is reserved as that of a panel, and maximized windows respect it. Each screen has its own space, but a bar between two screens reserves nothing, as in Plasma.
+- Bars: they start where the panels of Plasma end, so the top bar and the dock of Mosaic are never covered. The space of a bar is reserved as that of a panel, and maximized windows respect it. Each screen has its own space, also for a bar on the edge between two screens. Wine only knows one work area for all the screens, so a bar on a screen without panels can start as far from the edge as on the one that has them.
+- KWin tells X11 programs about its panels only when the space changes, and XWayland can start after them. So `x11.py` reserves one pixel for a moment if Wine would not know about the panels. Maximized windows can move by one pixel and back.
 - Widgets: a window without a title that a program sends below the desktop window stays above the wallpaper and below the other windows, in all the virtual desktops and out of the dock. Other widgets are left as the program puts them.
 
 ### The bridge opens no new way out of the bottle (2026-12-31)

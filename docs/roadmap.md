@@ -39,7 +39,7 @@ The reasons for each choice are in [decisions.md](decisions.md).
 
 ## Phase 3: universal launcher
 
-Status: implemented, and not yet confirmed by the maintainer on a real computer. What to check is in [testing.md](testing.md), "Phase 3".
+Status: done (2026-12-31). The maintainer closed it after using it on a computer with an Nvidia graphics card, where `.exe`, `.msi`, `.apk`, `.deb`, `.rpm` and AppImage files, uninstalling, the sections of the application menu and the settings work. Still open in [testing.md](testing.md), "Phase 3": "Open With > WinBoat" on a real computer with Windows installed in WinBoat, and the checks that need other hardware, such as an AMD or Intel graphics card.
 
 - `medleyos-open` opens each file with a double click, without questions. What needs a bottle, Android or a container prepares it the first time and reuses it afterwards:
 
@@ -81,21 +81,28 @@ After it: a general review of performance and memory use.
 
 ## Phase 4: desktop bridge for Windows apps
 
-Goal: make Windows apps that draw on the desktop work (animated wallpapers such as Wallpaper Engine and Lively Wallpaper, Rainmeter widgets, bars docked to a screen edge, overlays) without turning Plasma into a Windows-like desktop.
+Status: in progress (started on 2026-12-31). The bridge is implemented and passes its automatic tests with Wine and KWin. It has not been used on a real computer yet: that part is done with Claude Code in a terminal of MedleyOS. What to check is in [testing.md](testing.md), "Phase 4".
 
-Three groups of apps:
+Goal: Windows programs that draw on the desktop work without turning Plasma into a Windows-like desktop. There are three groups:
 
-1. Apps that draw on a desktop layer. They can have a general bridge: implement in Wine the Explorer pieces they use (the `Progman` window, the undocumented `0x052C` message that creates the `WorkerW` window, the `SHAppBarMessage` function) and turn them into Plasma desktop layers.
-2. Apps that modify Explorer internally (StartAllBack, ExplorerPatcher, TranslucentTB, Windhawk mods). No bridge is possible; only a native Plasma equivalent.
-3. Apps that control other windows or the whole keyboard (FancyZones, AutoHotkey). Wayland restricts them on purpose; they are handled in KWin (scripts) or through portals.
+1. Programs that draw on a layer of the desktop: animated wallpapers such as Lively Wallpaper, widgets such as Rainmeter, and bars docked to an edge. They use the bridge. Wallpaper Engine keeps its own plugin.
+2. Programs that change Explorer from the inside: StartAllBack, ExplorerPatcher, TranslucentTB and Windhawk. No bridge is possible, so the README has a table with what Plasma has instead.
+3. Programs that control other windows or the whole keyboard: FancyZones and AutoHotkey. Wayland restricts them on purpose. They are in the same table.
 
-Technical plan:
+What there is:
 
-- Wine uses its X11 driver through XWayland by default. Its Wayland driver is expected to mature around Wine 12, in early 2027. The bridge starts with X11 and moves to layer-shell when the Wayland driver is ready.
-- KWin status, checked on 2026-12-19 in its source code (`src/rulesettings.kcfg`): there is no window rule to force the window type; the type only filters which windows a rule applies to. There is a `layer` rule that can put a window in the desktop layer (`desktop`), but it only changes stacking, not the rest of the behavior. The type therefore has to be set from Wine (`_NET_WM_WINDOW_TYPE_DESKTOP` or `_DOCK` on X11) or with a KWin script. KWin's user documentation still describes the old rule and is out of date.
-- Existing projects to study before writing anything: wallpiper (translation layer for Wallpaper Engine with Proton, MIT, early stage), wallpaper-engine-kde-plugin (Plasma 6) and linux-wallpaperengine. Improvements to any of them go upstream.
-- Tests only with free apps: Lively Wallpaper and Rainmeter.
-- WinBoat does not help here: those apps would change the hidden Windows desktop, not ours.
+- `medleyos-bridge.exe`, which runs in the bottle and makes the windows of Explorer that these programs look for, and a helper that tells KWin which window is a wallpaper, a bar or a widget.
+- The launcher uses it by itself with the programs that need it, isolated or not. It can be turned off in System Settings, in Windows Programs and in Summary.
+- `medleyos-bridge test`, with three small programs to see it work without installing anything.
+- Tests in GitHub Actions with the Wine of Bottles, which fail without the bridge and pass with it.
+
+What is missing:
+
+- Checking Rainmeter and Lively Wallpaper on a real computer, with the graphics card and two screens.
+- Rainmeter 5, which closes by itself because Wine does not have a function of Windows that it uses (`ReadDirectoryChangesExW`). It has to be added to Wine.
+- Moving to layer-shell when the Wayland driver of Wine has it.
+
+The reasons are in [decisions.md](decisions.md), "Desktop bridge". WinBoat does not help here: those programs would change the desktop of its hidden Windows.
 
 ## Later
 
