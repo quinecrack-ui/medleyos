@@ -382,7 +382,7 @@ With a new user, and double clicking each file in Dolphin:
 
 # Phase 4
 
-The desktop bridge: Windows programs that draw on the desktop. `tests/bridge.py` already checks in GitHub Actions, with the Wine of Bottles and with KWin, that a wallpaper, a bar and a widget go to their place, that the bar reserves its space and that everything is as before when they close. This list is for what a person has to see. Use only free programs from their official web sites.
+The desktop bridge: Windows programs that draw on the desktop. `tests/bridge.py` already checks in GitHub Actions, with the Wine of Bottles, KWin and the desktop of Plasma, that a wallpaper, a bar and a widget go to their place, that the bar reserves its space and that everything is as before when they close. This list is for what a person has to see. Use only free programs from their official web sites.
 
 Do it in this order, because each step needs the one before. The first file for Windows takes several minutes, because it prepares the bottle.
 
@@ -392,7 +392,7 @@ Do it in this order, because each step needs the one before. The first file for 
 
 - [ ] `medleyos-bridge status` says that it is on.
 - [ ] `medleyos-bridge test wallpaper`: a teal background with a moving yellow square covers the wallpaper, below the top bar, the dock and the windows. After a minute the wallpaper from before is there again.
-- [ ] While it is open, a right click on the desktop opens the menu of Plasma.
+- [ ] While it is open, a right click on the desktop opens the menu of Plasma, and after clicking on the desktop the teal background is still there. If the wallpaper from before comes back, `qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.isScriptLoaded medleyos-bridge` has to say `true`.
 - [ ] `medleyos-bridge test bar`: a bar goes just below the top bar, and a maximized window does not cover it. `medleyos-bridge test bar bottom` goes above the dock, or to the edge if the dock hides by itself. Also with `left` and `right`.
 - [ ] `medleyos-bridge test widget`: a purple rectangle above the wallpaper and below the windows, and not in the dock. It is only in the virtual desktop where it was opened.
 - [ ] The three at the same time, each from its own terminal. The bar and the widget are seen above the wallpaper.

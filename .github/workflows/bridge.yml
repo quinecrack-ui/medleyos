@@ -11,6 +11,7 @@ on:
       - .github/workflows/bridge.yml
       - files/src/medleyos_bridge/**
       - files/system/usr/lib/medleyos/bridge/**
+      - files/system/usr/share/kwin/scripts/medleyos-bridge/**
       - tests/bridge.py
   pull_request:
     paths: *paths
@@ -47,14 +48,16 @@ jobs:
       # KWin decides what is a panel, what goes below and what space is reserved.
       # Its version is that of Ubuntu, older than the one of MedleyOS. The Wine of
       # Bottles needs the loader of 32-bit programs (libc6-i386) to start.
-      - name: Test programs in a Wayland session of KWin
+      - name: Test programs in a Wayland session of KWin with the desktop of Plasma
         run: |
           docker run --rm --privileged -v "$RUNNER_TEMP:/files:ro" -v "$PWD:/medleyos:ro" ubuntu:26.04 bash -c '
             set -e
             apt-get update -q > /dev/null
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dbus-x11 kwin-wayland \
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dbus-x11 imagemagick kwin-wayland \
               libc6-i386 libfreetype6 libgl1 libunwind8 libxcomposite1 libxcursor1 libxi6 libxinerama1 libxrandr2 libxrender1 \
-              python3 x11-utils xwayland > /dev/null
+              plasma-desktop plasma-workspace python3 x11-utils xdotool xvfb xwayland > /dev/null
+            mkdir -p /usr/share/kwin/scripts
+            cp -r /medleyos/files/system/usr/share/kwin/scripts/medleyos-bridge /usr/share/kwin/scripts/
             export XDG_RUNTIME_DIR=/run/test
             mkdir -m 700 $XDG_RUNTIME_DIR
             mkdir -p -m 1777 /tmp/.X11-unix

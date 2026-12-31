@@ -28,8 +28,8 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM wp, LPARAM l
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, char *arguments, int show)
 {
     static const char *const names[] = {"left", "top", "right", "bottom"}; /* ABE_LEFT is 0 */
-    const char *number = strrchr(arguments, ' ');
-    int seconds = atoi(number ? number : arguments);
+    const char *number = strpbrk(arguments, "0123456789");
+    int seconds = number ? atoi(number) : 0;
     APPBARDATA bar = {sizeof(bar)};
     WNDCLASSW class = {0};
     RECT *rect = &bar.rc;
@@ -37,7 +37,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, char *arguments, int 
 
     bar.uEdge = ABE_TOP;
     for (int i = 0; i < 4; i++)
-        if (!strncmp(arguments, names[i], strlen(names[i]))) bar.uEdge = i;
+        if (strstr(arguments, names[i])) bar.uEdge = i;
     class.lpfnWndProc = procedure;
     class.hInstance = instance;
     class.hbrBackground = CreateSolidBrush(RGB(160, 32, 96));

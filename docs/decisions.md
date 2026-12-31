@@ -731,7 +731,7 @@ If the Wayland driver of Wine gets layer-shell, only `x11.py` and the marks have
 
 - A patch for Wine: the cleanest result, but MedleyOS would have to build and publish its own Wine for Bottles with each version.
 - Loading a library in each program (what wallpiper does with Wallpaper Engine): it depends on the inside of each program, and looks like malware to some of them.
-- A KWin script or rule: they cannot do it, as said above.
+- Only a KWin script or rule: they cannot give a window its type, as said above. A script is used for the order of the wallpapers (see below).
 
 It depends on three details of Wine that are not documented: the property `__wine_x11_whole_window`, the message of the class `WineAppBar` and `ProcessWineMakeProcessSystem`. They are the same in Wine 9, 11 and 12. `.github/workflows/bridge.yml` runs three small programs with the Wine that Bottles installs, without the bridge (they must fail) and with it, in a virtual X11 server and in a Wayland session of KWin. Change the version there when Bottles changes its default runner. If a detail changes, the program opens without the bridge.
 
@@ -747,6 +747,7 @@ Projects studied: [wallpiper](https://github.com/ejalxndr/wallpiper) (MIT), [wal
 ### What it does with the desktop (2026-12-31)
 
 - Wallpapers: the last one opened wins. The window of the program covers the wallpaper of Plasma, also one of Wallpaper Engine, and nothing in the settings of Plasma changes. When the program closes, the one from before is there again. So there is no order of preference to choose.
+- Order of the wallpapers: the desktop of Plasma and the window of the program are both of type desktop, in the same layer. KWin puts a new one at the bottom and raises that of Plasma with each click on it, so the wallpaper of the program was never seen (found on a real computer with v4.0; the tests had no desktop of Plasma until then). An X11 program cannot see the windows of Wayland, so `x11.py` cannot know when to go above again. The KWin script `medleyos-bridge` (`files/system/usr/share/kwin/scripts/`) does it. It is always loaded, but without such a wallpaper it only looks at the type of each new window. Alternative: the layer above, with `_NET_WM_STATE_BELOW`. It needs no script, but then the wallpaper would be in only one virtual desktop, and "Show Desktop" would hide it.
 - Plasma's own desktop is one window with the wallpaper, the icons and its widgets. A Windows wallpaper covers the three, and clicks pass through it to Plasma. KWin does not let a program be between the wallpaper and the icons. MedleyOS shows no icons on the desktop by default.
 - Bars: they start where the panels of Plasma end, so the top bar and the dock of Mosaic are never covered. The space of a bar is reserved as that of a panel, and maximized windows respect it. Each screen has its own space, also for a bar on the edge between two screens. Wine only knows one work area for all the screens, so a bar on a screen without panels can start as far from the edge as on the one that has them.
 - KWin tells X11 programs about its panels only when the space changes, and XWayland can start after them. So `x11.py` reserves one pixel for a moment if Wine would not know about the panels. Maximized windows can move by one pixel and back.
