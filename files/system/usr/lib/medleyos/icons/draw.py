@@ -29,6 +29,16 @@ TEAL = 0.48          # hue of MedleyOS, for logos without a color of their own
 NAVY = 0.62
 # For logos that do not stand out on the other tiles, such as black ones.
 MORE = {"amber": ((255, 226, 160), (240, 178, 74)), "sky": ((190, 224, 250), (110, 168, 220))}
+# Only when the user asks for more than three icons.
+EXTRA = {"teal": ((98, 214, 200), (24, 140, 130)), "green": ((164, 222, 150), (74, 158, 84)),
+         "purple": ((190, 160, 240), (112, 78, 184)), "pink": ((250, 190, 214), (222, 118, 162)),
+         "red": ((240, 124, 112), (182, 48, 52)), "navy": ((72, 104, 168), (26, 44, 92))}
+COUNT = 3
+MOST = 12            # as many as there are tiles
+
+# The logo in an icon that the user designs, in % of its usual size. With a
+# larger one, the corners of the tile would cut it.
+SIZES = (60, 120)
 
 # Smallest distance (CIE76) between the border of a logo and the tile.
 ENOUGH = 28
@@ -149,7 +159,7 @@ def contrast(colors, tile):
     The 20th percentile: a small part may be close to the tile, but not a side
     of the logo.
     """
-    middle = tuple((a + b) // 2 for a, b in zip(*tile))
+    middle = middle_color(tile)
     distances = sorted(distance(color, middle) for color in colors)
     return distances[len(distances) // 5] if distances else 0
 
@@ -164,8 +174,8 @@ def main_hue(logo):
     return (bins.index(max(bins)) + 0.5) / 24 if max(bins) > 64 * 64 * 0.02 else None
 
 
-def color_tile(logo, colors):
-    """A tile with the color of the logo, pale or deep, whichever shows it better."""
+def color_tiles(logo, colors):
+    """Tiles with the color of the logo, pale and deep, first the one that shows it better."""
     hue = main_hue(logo)
     hue = TEAL if hue is None else hue
 
@@ -176,7 +186,22 @@ def color_tile(logo, colors):
     # A deep orange or yellow is brown. Navy is their opposite.
     hue = NAVY if 0.03 < hue < 0.2 else hue
     deep = (tone(0.36, 0.55), tone(0.17, 0.60))
-    return max((pale, deep), key=lambda tile: contrast(colors, tile))
+    return sorted((pale, deep), key=lambda tile: contrast(colors, tile), reverse=True)
+
+
+def color_tile(logo, colors):
+    return color_tiles(logo, colors)[0]
+
+
+def middle_color(tile):
+    return tuple((a + b) // 2 for a, b in zip(*tile))
+
+
+def tile_of(color, relief=True):
+    """A tile of any color, which is the one in its middle."""
+    if not relief:
+        return color, color
+    return (tuple(c + (255 - c) * 28 // 100 for c in color), tuple(c * 72 // 100 for c in color))
 
 
 # --- Drawing ---
@@ -203,8 +228,11 @@ def gradient(top, bottom):
                            Image.new("RGB", (SIZE, SIZE), top), ramp).convert("RGBA")
 
 
-def finish(image):
+def finish(image, relief=True):
     """Cuts the tile and adds the light of its upper border."""
+    if not relief:
+        image.putalpha(MASK)
+        return image
     inner = MASK.resize((SIZE - 24, SIZE - 24), RESAMPLE)
     inside = Image.new("L", (SIZE, SIZE))
     inside.paste(inner, (12, 12))
@@ -220,17 +248,19 @@ def fit(logo, side):
     return logo.resize([max(1, round(length * scale)) for length in logo.size], RESAMPLE)
 
 
-def on_tile(logo, tile, colors, zoom=1.0):
+def on_tile(logo, tile, colors, zoom=1.0, shadow=True, relief=True):
     """The logo as an object over a tile, with its shadow."""
     image = gradient(*tile)
-    logo = fit(logo, (39 if is_plate(logo) or logo.info.get("letters") else 44) * zoom)
+    # At most 54 of the 60 units of the tile, or its corners would cut the logo.
+    logo = fit(logo, min(54, (39 if is_plate(logo) or logo.info.get("letters") else 44) * zoom))
     place = ((SIZE - logo.width) // 2, (SIZE - logo.height) // 2)
     shape = Image.new("L", (SIZE, SIZE))
     shape.paste(logo.getchannel("A"), place)
 
-    shade = tuple(c // 5 for c in tile[1])
-    shadow = ImageChops.offset(shape, round(UNIT / 2), round(2 * UNIT)).filter(ImageFilter.GaussianBlur(UNIT))
-    image.paste((*shade, 255), (0, 0), shadow.point(lambda a: a * 38 // 100))
+    if shadow:
+        shade = tuple(c // 5 for c in tile[1])
+        soft = ImageChops.offset(shape, round(UNIT / 2), round(2 * UNIT)).filter(ImageFilter.GaussianBlur(UNIT))
+        image.paste((*shade, 255), (0, 0), soft.point(lambda a: a * 38 // 100))
     if contrast(colors, tile) < ENOUGH:
         dark = sum(tile[0]) > 384
         halo = shape.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(UNIT / 2))
@@ -238,7 +268,7 @@ def on_tile(logo, tile, colors, zoom=1.0):
                     halo.point(lambda a: a * (45 if dark else 75) // 100))
     layer = Image.new("RGBA", (SIZE, SIZE))
     layer.paste(logo, place)
-    return finish(Image.alpha_composite(image, layer))
+    return finish(Image.alpha_composite(image, layer), relief)
 
 
 def whole(logo):
@@ -261,23 +291,43 @@ def average(logo):
     return tuple(sum(color[i] for color in colors) // len(colors) for i in range(3))
 
 
-def variants(logo):
-    """[(name, function)]: three icons of the same logo, the clearest one first.
+def variants(logo, count=COUNT):
+    """[(name, function)]: icons of the same logo, the clearest one first.
+
+    The first three are always the same, whatever the count.
 
     Each function draws the icon; its argument makes the logo larger.
     """
     colors = border(logo)
-    tiles = {"light": LIGHT, "dark": DARK, "color": color_tile(logo, colors)}
+    best, other = color_tiles(logo, colors)
+    tiles = {"light": LIGHT, "dark": DARK, "color": best}
     clear = {name: contrast(colors, tile) for name, tile in (tiles | MORE).items()}
     # The three usual tiles; another one only takes the place of one that fails.
     order = sorted(clear, key=lambda name: (clear[name] < ENOUGH, name in MORE,
                                             -min(clear[name], 60)))[:3]
-    tiles |= MORE
+    if count > 3:
+        rest = {name: tile for name, tile in (tiles | MORE | EXTRA | {"color2": other}).items()
+                if name not in order}
+        # Last, those too similar to the logo.
+        order += sorted(rest, key=lambda name: contrast(colors, rest[name]) < ENOUGH)
+    tiles |= MORE | EXTRA | {"color2": other}
     found = [(name, lambda zoom=1.0, tile=tiles[name]: on_tile(logo, tile, colors, zoom))
              for name in order]
     if is_plate(logo):
-        found = [("whole", lambda zoom=1.0: whole(logo)), *found[:2]]
-    return found
+        found = [("whole", lambda zoom=1.0: whole(logo)), *found[:2], *found[3:], found[2]]
+    return found[:count]
+
+
+def custom(logo, color=None, size=100, shadow=True, relief=True):
+    """(color, function): an icon with the background that the user chooses.
+
+    Without a color, the one that `variants` would use. If the logo is not seen
+    well on that color, it gets a halo, as the others.
+    """
+    colors = border(logo)
+    color = color or middle_color(color_tile(logo, colors))
+    tile = tile_of(color, relief)
+    return color, lambda zoom=1.0: on_tile(logo, tile, colors, zoom * size / 100, shadow, relief)
 
 
 def save(draw, folder, name, sizes):

@@ -287,13 +287,23 @@ def chosen_file(icon):
 
 
 def write_index(inherits):
+    """The description of our theme. True if it was not there or was another."""
     folders = [f"{size}x{size}/apps" for size in SIZES]
-    write(FOLDER / "index.theme", "\n".join([
+    # The icons of one color, such as those of buttons, change to the color of
+    # the text only if the theme in use says so, not the one it inherits from.
+    follows = Theme(inherits).get("Icon Theme", "FollowsColorScheme") or "false"
+    text = "\n".join([
         "[Icon Theme]", "Name=MedleyOS Apps",
         "Comment=Icons chosen in App Icons", f"Inherits={inherits},hicolor",
+        f"FollowsColorScheme={follows}",
         f"Directories={','.join(folders)}", "",
         *(line for size, folder in zip(SIZES, folders) for line in (
-            f"[{folder}]", f"Size={size}", "Context=Applications", "Type=Fixed", ""))]))
+            f"[{folder}]", f"Size={size}", "Context=Applications", "Type=Fixed", ""))])
+    path = FOLDER / "index.theme"
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return False
+    write(path, text)
+    return True
 
 
 def install(key, app, function):
@@ -388,15 +398,15 @@ def change_base(name):
 
 
 def sync():
-    """Changes the menu entries that need it. True if there was any."""
-    changed = [change_entry(choice["entry"], choice["icon"])
-               for choice in choices().values() if choice["entry"]]
+    """Changes our theme and the menu entries that need it. True if there was any."""
+    changed = [write_index(base())]
+    changed += [change_entry(choice["entry"], choice["icon"])
+                for choice in choices().values() if choice["entry"]]
     return any(changed)
 
 
 def turn_on():
     """Shows the chosen icons. False if Plasma did not change the theme."""
-    write_index(base())
     sync()
     if not is_on() and not apply_theme(THEME):
         return False

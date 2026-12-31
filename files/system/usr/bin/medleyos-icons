@@ -2,7 +2,8 @@
 """Gives the installed apps icons in the style of the Mosaic icons.
 
 Usage: medleyos-icons [list] [--machine]
-       medleyos-icons generate APP [--machine]
+       medleyos-icons generate APP [COUNT] [--machine]
+       medleyos-icons custom APP [COLOR] [size=N] [shadow=no] [relief=no] [--machine]
        medleyos-icons search APP [WORDS] [--machine]
        medleyos-icons use APP NUMBER
        medleyos-icons restore APP
@@ -13,12 +14,15 @@ Usage: medleyos-icons [list] [--machine]
 
   list      The apps in the menu (Linux, Windows and Android) and whether each
             one has a chosen icon. APP is the code at the start of each line.
-  generate  Draws three icons from the logo of the app, without the internet.
-            The logo is not changed, only what is around it.
+  generate  Draws icons from the logo of the app, without the internet: three,
+            or COUNT, up to 12. The logo is not changed, only what is around it.
+  custom    Draws one icon with a background of COLOR, such as #22a596, or of
+            the color of the logo. "size" is that of the logo, from 60 to 120.
+            Without relief, the background is a flat color.
   search    Looks for the logo in free catalogs on the internet and puts what
             it finds on the same tile. It sends them the words of the search:
             the name of the app, or WORDS.
-  use       Chooses one of the icons of the last `generate` or `search`.
+  use       Chooses one of the icons of the last `generate`, `custom` or `search`.
   restore   Gives the app its own icon again.
   all       Uses the clearest generated icon in every app without a chosen one.
   on, off   Shows the chosen icons, or the original ones. The choices are kept.
@@ -33,8 +37,11 @@ stored is explained in /usr/lib/medleyos/icons/theme.py.
 Keep these names stable:
   on=yes|no
   app=APP|NAME|FILE|CHOSEN   FILE is the icon in use, and CHOSEN is yes or no
-  option=NUMBER|FILE|TEXT    TEXT: light, dark, color, amber, sky or whole after
-                             `generate`; the source and its license after `search`
+  option=NUMBER|FILE|TEXT    TEXT: light, dark, color, color2, amber, sky, teal,
+                             green, purple, pink, red, navy or whole after
+                             `generate`; custom after `custom`; the source and
+                             its license after `search`
+  color=#RRGGBB              the background of `custom`
 `all` prints done=N and total=N while it works.
 """
 
@@ -93,8 +100,28 @@ def show_options(key, drawings, machine):
               flush=True)
 
 
-def generate(key, machine):
-    show_options(key, draw.variants(theme.logo(find_app(key))), machine)
+def generate(key, machine, count=str(draw.COUNT)):
+    if not re.fullmatch(r"[0-9]{1,2}", count) or not 1 <= int(count) <= draw.MOST:
+        fail(f"The number of icons goes from 1 to {draw.MOST}.")
+    show_options(key, draw.variants(theme.logo(find_app(key)), int(count)), machine)
+
+
+def custom(key, options, machine):
+    choices = {}
+    for option in options:
+        name, _equal, value = option.rpartition("=")
+        if not name and re.fullmatch(r"#?[0-9a-fA-F]{6}", value):
+            choices["color"] = tuple(bytes.fromhex(value.lstrip("#")))
+        elif name == "size" and re.fullmatch(r"[0-9]{1,3}", value) \
+                and draw.SIZES[0] <= int(value) <= draw.SIZES[1]:
+            choices["size"] = int(value)
+        elif name in ("shadow", "relief") and value in ("yes", "no"):
+            choices[name] = value == "yes"
+        else:
+            fail("That icon cannot be drawn: check the color and the options.")
+    color, function = draw.custom(theme.logo(find_app(key)), **choices)
+    print(f"color=#{bytes(color).hex()}")
+    show_options(key, [("custom", function)], machine)
 
 
 def look_for(key, words, machine):
@@ -169,15 +196,17 @@ def main():
     changes = {"use": 2, "restore": 1, "all": 0, "on": 0, "off": 0, "sync": 0, "base": 1}
     if command == "list" and not rest:
         show_list(machine)
-    elif command == "generate" and len(rest) == 1:
-        generate(rest[0], machine)
+    elif command == "generate" and len(rest) in (1, 2):
+        generate(rest[0], machine, *rest[1:])
+    elif command == "custom" and rest:
+        custom(rest[0], rest[1:], machine)
     elif command == "search" and rest:
         look_for(rest[0], " ".join(rest[1:]), machine)
     elif changes.get(command) == len(rest):
         change(command, rest)
     else:
-        print("Usage: medleyos-icons [list|generate APP|search APP [WORDS]|use APP NUMBER|restore APP|"
-              "all|on|off]")
+        print("Usage: medleyos-icons [list|generate APP [COUNT]|custom APP [COLOR]|search APP [WORDS]|"
+              "use APP NUMBER|restore APP|all|on|off]")
         sys.exit(2)
 
 
