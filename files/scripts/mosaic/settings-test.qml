@@ -71,8 +71,9 @@ Window {
         interval: 1500
         running: true
         onTriggered: {
-            // "cards" exists only in the changed file.
-            console.log("cards:", form.cards, form.height > 0);
+            // "cards" exists only in the changed file. Not console.log: Fedora
+            // turns off the debug messages of Qt.
+            console.warn("cards:", form.cards, form.height > 0);
             Qt.quit();
         }
     }
