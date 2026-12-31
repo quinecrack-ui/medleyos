@@ -87,7 +87,7 @@ The image is built with [BlueBuild](https://blue-build.org), which turns a YAML 
 
 The global theme (Look and Feel) lives in `files/system/usr/share/plasma/look-and-feel/org.medleyos.desktop/`. `contents/defaults` sets colors, icons, cursor and window decorations, and `contents/layouts/org.kde.plasma.desktop-layout.js` creates the bar and the dock and sets the wallpaper the first time a user logs in. At build time, `apply-theme-defaults.py` writes the same values to `/etc/xdg`, where KDE reads system-wide defaults. New users inherit them; any change a user makes is saved in their own `~/.config` and takes precedence.
 
-Updates do not change the desktop of accounts that already exist, because Plasma saves the panel and the wallpaper in each user's folder at first login. In an account that already had MedleyOS, open System Settings > Look and Bars and select "Use Mosaic". It keeps your wallpaper and saves your panels, and the same page brings them back. The icons and the window buttons do arrive with the update, unless you had chosen others.
+Updates do not change the desktop of accounts that already exist, because Plasma saves the panel and the wallpaper in each user's folder at first login. In an account that already had MedleyOS, open System Settings > Look and Bars and select "Use Mosaic". It keeps your wallpaper and saves your panels, and the same page brings them back. Each of the two desktops remembers the settings of its panels. The icons and the window buttons do arrive with the update, unless you had chosen others.
 
 The application menu has an area for the apps of Linux, another for Windows and another for Android. Your favorites go first in each one: right click on an app to add it or take it out. Start typing to search. In the dock, a blue tile marks the apps of Windows and an amber one those of Android. If you prefer the menu of Plasma, or if you had MedleyOS before this menu, change it with the switch in System Settings > Look and Bars, or with `medleyos-appearance menu plasma` and `medleyos-appearance menu medleyos`. The window buttons are the decoration called MedleyOS in System Settings > Colors & Themes > Window Decorations, where you can choose others.
 
@@ -394,7 +394,7 @@ What MedleyOS adds is at the top of System Settings, in four groups. Start with 
 | --- | --- |
 | **MedleyOS** | |
 | Summary | Shows the version, changes between dark and light colors, and turns on and off the features of the other pages |
-| Look and Bars | Colors, the Mosaic desktop, its top bar (opaque, translucent or transparent), its window buttons in all apps and its application menu |
+| Look and Bars | Colors, the Mosaic desktop, its window buttons in all apps, its top bar and its dock (background, hiding, size) and its application menu |
 | App Icons | Gives your apps icons in the style of MedleyOS (see [App icons](#app-icons)) |
 | Wallpaper Engine | Turns on or off the wallpapers chosen in Wallpaper Engine |
 | MedleyOS Updates | Looks for system updates, installs them and goes back to earlier versions |

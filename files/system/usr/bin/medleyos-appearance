@@ -7,16 +7,25 @@ Usage: medleyos-appearance status [--machine]
        medleyos-appearance desktop mosaic|previous
        medleyos-appearance menu medleyos|plasma
        medleyos-appearance bar opaque|translucent|transparent
+       medleyos-appearance bar hiding always|auto|dodge
+       medleyos-appearance dock background opaque|adaptive|translucent
+       medleyos-appearance dock hiding always|auto|dodge
+       medleyos-appearance dock size small|medium|large
+       medleyos-appearance dock floating on|off
 
   theme   Color scheme (MedleyOSDark or MedleyOSLight) and matching icons. The
           wallpaper and the panel do not change.
   panel   Moves the panel that has the application menu.
-  desktop mosaic    Replaces the user's panels with those of new users (top bar
-          and dock), with their icons and window buttons. The panels that
-          the user had are saved first. The wallpaper changes too, unless the
-          user chose it, in Plasma or in Wallpaper Engine.
+  desktop mosaic    Replaces the user's panels with the top bar and the dock of
+          Mosaic, with their icons and window buttons. The panels that the
+          user had are saved first. If the user had Mosaic before, its bar and
+          its dock come back as they were; if not, they are those of new users.
+          The wallpaper changes too, unless the user chose it, in Plasma or in
+          Wallpaper Engine. In a desktop that already is Mosaic, it puts the
+          bar and the dock of new users again.
   desktop previous  Goes back to the saved panels, with Breeze icons and the
-          window buttons of Breeze at the right.
+          window buttons of Breeze at the right. It saves the bar and the dock
+          for the next time.
           In both cases, medleyos-window-buttons does the same with the apps
           that draw their own buttons.
   menu    Changes the application menu of the panels, and leaves the rest as it
@@ -26,6 +35,11 @@ Usage: medleyos-appearance status [--machine]
   bar     Background of the top bar of Mosaic. "translucent" and "transparent"
           show the wallpaper without blurring it, which would use the
           graphics card, all the time with a wallpaper that moves.
+  dock    The dock of Mosaic. Its background is the one of Plasma: "adaptive" is
+          translucent until a window touches the dock. "floating" leaves a gap
+          between the dock and the edge of the screen.
+  hiding  "always" shows the bar or the dock all the time, "auto" only with the
+          pointer at the edge, and "dodge" hides it when a window needs its place.
 
 It runs as the user, inside the Plasma session, and changes only that user's
 settings. The same can be done by hand in System Settings > Colors & Themes
@@ -38,6 +52,12 @@ and in the panel's edit mode.
   previous=yes|no   "desktop previous" has something to go back to
   menu=medleyos|plasma|other   other: there is no menu that "menu" can change
   bar=opaque|translucent|transparent|none   none: there is no bar of Mosaic
+  barhiding=always|auto|dodge
+  dock=yes|no      no: there is no dock of Mosaic, and the next lines are empty
+  dockbackground=opaque|adaptive|translucent
+  dockhiding=always|auto|dodge
+  docksize=small|medium|large|other
+  dockfloating=on|off
 Keep these names stable: the assistant and the page of System Settings depend on them.
 """
 
@@ -66,12 +86,19 @@ MOSAIC_WIDGET = "org.medleyos.activeapp"
 MENUS = {"medleyos": "org.medleyos.menu", "plasma": "org.kde.plasma.kickoff"}
 
 BARS = ("opaque", "translucent", "transparent")
+# Our names, and those of Plasma's scripting.
+HIDING = {"always": "none", "auto": "autohide", "dodge": "dodgewindows"}
+DOCK_BACKGROUNDS = ("opaque", "adaptive", "translucent")
+# Height of the dock, in grid units. "medium" is the one of the layout.
+DOCK_SIZES = {"small": 2.6, "medium": 3.4, "large": 4.4}
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 # Where Plasma keeps the panels, their widgets and the wallpaper.
 PLASMA_FILES = ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")
 SAVED = (Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
          / "medleyos/desktop-before-mosaic")
+# The bar and the dock of Mosaic, while the user has another desktop.
+SAVED_MOSAIC = SAVED.with_name("desktop-mosaic")
 SHELL_SERVICE = "plasma-plasmashell.service"
 
 # Finds the panel with the application menu (that of MedleyOS or any of Plasma's).
@@ -108,6 +135,20 @@ panels().forEach(function (panel) {{
     panel.widgets("{MOSAIC_WIDGET}").forEach(function (widget) {{ bar = bar || widget; }});
 }});
 if (bar) {{ bar.currentConfigGroup = ["General"]; }}
+"""
+
+# The two panels of Mosaic. The dock is the one with the apps.
+FIND_PANELS = f"""
+var barPanel = null, dockPanel = null;
+panels().forEach(function (panel) {{
+    if (panel.widgets("{MOSAIC_WIDGET}").length > 0) {{
+        barPanel = barPanel || panel;
+    }} else if (panel.widgets("org.kde.plasma.icontasks").length > 0) {{
+        dockPanel = dockPanel || panel;
+    }}
+}});
+if (!barPanel) {{ dockPanel = null; }}
+function thickness(size) {{ return 2 * Math.ceil(gridUnit * size / 2); }}
 """
 
 
@@ -215,6 +256,54 @@ def set_bar(name):
         fail("There is no top bar of the Mosaic desktop.")
 
 
+def current_panels():
+    """State of the bar and the dock for `status`, empty if they are not there."""
+    answer = plasma_script(FIND_PANELS + """
+print(JSON.stringify({
+    bar: barPanel ? [barPanel.hiding] : null,
+    dock: dockPanel ? [dockPanel.opacity, dockPanel.hiding, dockPanel.floating] : null,
+    height: dockPanel ? dockPanel.height : 0,
+    sizes: %s.map(thickness)
+}));""" % json.dumps(list(DOCK_SIZES.values())))
+    try:
+        found = json.loads(answer or "")
+    except ValueError:
+        found = {}
+    modes = {plasma: name for name, plasma in HIDING.items()}
+    values = {"barhiding": "", "dock": "no", "dockbackground": "", "dockhiding": "",
+              "docksize": "", "dockfloating": ""}
+    if found.get("bar"):
+        values["barhiding"] = modes.get(found["bar"][0], "always")
+    if found.get("dock"):
+        background, hiding, floating = found["dock"]
+        sizes = dict(zip(found["sizes"], DOCK_SIZES))
+        values.update(dock="yes", dockbackground=background, dockhiding=modes.get(hiding, "always"),
+                      docksize=sizes.get(found["height"], "other"),
+                      dockfloating="on" if floating else "off")
+    return values
+
+
+def set_panel_value(panel, change):
+    """Runs a change on "barPanel" or "dockPanel" in Plasma."""
+    result = plasma_script(FIND_PANELS + f"if ({panel}) {{ {panel}.{change}; print('done'); }}")
+    if result is None:
+        fail("Could not talk to the Plasma desktop.")
+    if result != "done" and panel == "barPanel":
+        fail("There is no top bar of the Mosaic desktop.")
+    if result != "done":
+        fail("There is no dock of the Mosaic desktop.")
+
+
+def set_dock(option, value):
+    if option == "background":
+        change = f"opacity = '{value}'"
+    elif option == "size":
+        change = f"height = thickness({DOCK_SIZES[value]})"
+    else:
+        change = f"floating = {'true' if value == 'on' else 'false'}"
+    set_panel_value("dockPanel", change)
+
+
 def set_buttons(left, right, library, theme):
     """Window decoration and its buttons, with KWin's letters: X close,
     I minimize, A maximize, H help, M menu, S on all desktops."""
@@ -227,16 +316,93 @@ def set_buttons(left, right, library, theme):
     run(["medleyos-window-buttons", "sync"])
 
 
-def save_desktop():
+def save_desktop(saved=None):
     """Copies the files of the panels. The copy is complete or it is not there."""
-    unfinished = SAVED.with_name(SAVED.name + ".new")
+    saved = saved or SAVED
+    unfinished = saved.with_name(saved.name + ".new")
     shutil.rmtree(unfinished, ignore_errors=True)
     unfinished.mkdir(parents=True)
     for name in PLASMA_FILES:
         if (CONFIG / name).exists():
             shutil.copy2(CONFIG / name, unfinished / name)
-    shutil.rmtree(SAVED, ignore_errors=True)
-    unfinished.rename(SAVED)
+    shutil.rmtree(saved, ignore_errors=True)
+    unfinished.rename(saved)
+
+
+def groups_of(content):
+    """[(name, text)] of the groups of a KDE settings file."""
+    parts = re.split(r"(?m)^(?=\[)", content)
+    return [(part.split("\n", 1)[0], part.rstrip("\n") + "\n") for part in parts if part.strip()]
+
+
+def panel_groups(content):
+    """The groups of the panels, with their widgets, and those of the rest: the
+    wallpaper and what is on the desktop."""
+    groups = groups_of(content)
+    owner = re.compile(r"\[Containments\]\[(\d+)\]")
+    panels = {owner.match(name)[1] for name, text in groups
+              if owner.fullmatch(name) and re.search(r"(?m)^plugin=.*(\.panel|systemtray)$", text)}
+    ours, rest = [], []
+    for name, text in groups:
+        match = owner.match(name)
+        (ours if match and match[1] in panels else rest).append((name, text))
+    return ours, rest
+
+
+def numbers(groups):
+    """Numbers of the panels, desktops and widgets, which Plasma never repeats."""
+    return {number for name, _ in groups
+            for number in re.findall(r"\[(?:Containments|Applets)\]\[(\d+)\]", name)}
+
+
+def with_panels(current, saved):
+    """The file of the widgets with the panels of the saved one, or None if both
+    use the same number for different things."""
+    panels = panel_groups(saved)[0]
+    rest = panel_groups(current)[1]
+    if numbers(panels) & numbers(rest):
+        return None
+    return "\n".join(text for _, text in rest + panels)
+
+
+def with_views(current, saved):
+    """The same with plasmashellrc: size, background and hiding of the panels."""
+    def is_panel(group):
+        return group[0].startswith("[PlasmaViews][Panel ")
+
+    groups = ([group for group in groups_of(current) if not is_panel(group)]
+              + [group for group in groups_of(saved) if is_panel(group)])
+    return "\n".join(text for _, text in groups)
+
+
+def read_file(path):
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def restore_mosaic():
+    """Puts back the bar and the dock that the user had in Mosaic. The wallpaper
+    and what is on the desktop stay. False if there is nothing to put back."""
+    try:
+        if MOSAIC_WIDGET not in read_file(SAVED_MOSAIC / PLASMA_FILES[0]):
+            return False
+    except (OSError, UnicodeDecodeError):
+        return False
+    # Plasma writes its files when it closes, so it has to be closed first.
+    if run(["systemctl", "--user", "stop", SHELL_SERVICE]) is None:
+        fail("Could not talk to the Plasma desktop.")
+    try:
+        save_desktop()
+        contents = [change(read_file(CONFIG / name), read_file(SAVED_MOSAIC / name))
+                    for name, change in zip(PLASMA_FILES, (with_panels, with_views))]
+        if contents[0] is None:
+            return False
+        for name, content in zip(PLASMA_FILES, contents):
+            (CONFIG / name).write_text(content, encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        fail("The current desktop could not be saved, so nothing was changed.")
+    finally:
+        run(["systemctl", "--user", "start", SHELL_SERVICE])
+    return True
 
 
 def set_mosaic():
@@ -247,6 +413,9 @@ def set_mosaic():
     desktop = current_desktop()
     if desktop == "unknown":
         fail("Could not talk to the Plasma desktop.")
+    if desktop == "other" and restore_mosaic():
+        use_mosaic_look()
+        return
     # Again on top of itself, it repairs the panels. The copy to go back to
     # stays the one of the first time.
     if desktop == "other":
@@ -262,6 +431,10 @@ def set_mosaic():
     # The dock of a session that is already open does not read the apps that
     # the layout pins to it until Plasma starts again.
     run(["systemctl", "--user", "restart", SHELL_SERVICE])
+    use_mosaic_look()
+
+
+def use_mosaic_look():
     set_buttons("XIA", "", "org.medleyos.decoration", "MedleyOS")
     set_icons(THEMES.get(current_theme(), THEMES["dark"])[1])
 
@@ -281,6 +454,8 @@ def set_previous():
         fail("Could not talk to the Plasma desktop.")
     try:
         current = (CONFIG / PLASMA_FILES[0]).read_text(encoding="utf-8")
+        if MOSAIC_WIDGET in current:
+            save_desktop(SAVED_MOSAIC)
         for name in PLASMA_FILES:
             if (SAVED / name).exists():
                 shutil.copy2(SAVED / name, CONFIG / name)
@@ -353,6 +528,8 @@ def main():
         print(f"previous={'yes' if SAVED.is_dir() else 'no'}")
         print(f"menu={current_menu()}")
         print(f"bar={current_bar()}")
+        for name, value in current_panels().items():
+            print(f"{name}={value}")
     elif arguments == ["status"]:
         print(f"Theme: {current_theme()}")
         print(f"Panel: {current_panel()}")
@@ -371,6 +548,12 @@ def main():
         set_menu(arguments[1])
     elif len(arguments) == 2 and arguments[0] == "bar" and arguments[1] in BARS:
         set_bar(arguments[1])
+    elif (len(arguments) == 3 and arguments[0] in ("bar", "dock") and arguments[1] == "hiding"
+          and arguments[2] in HIDING):
+        set_panel_value(f"{arguments[0]}Panel", f"hiding = '{HIDING[arguments[2]]}'")
+    elif len(arguments) == 3 and arguments[0] == "dock" and arguments[2] in {
+            "background": DOCK_BACKGROUNDS, "size": DOCK_SIZES, "floating": ("on", "off")}.get(arguments[1], ()):
+        set_dock(arguments[1], arguments[2])
     else:
         print("Usage: medleyos-appearance status [--machine]")
         print("       medleyos-appearance theme dark|light")
@@ -378,6 +561,11 @@ def main():
         print("       medleyos-appearance desktop mosaic|previous")
         print("       medleyos-appearance menu medleyos|plasma")
         print("       medleyos-appearance bar opaque|translucent|transparent")
+        print("       medleyos-appearance bar hiding always|auto|dodge")
+        print("       medleyos-appearance dock background opaque|adaptive|translucent")
+        print("       medleyos-appearance dock hiding always|auto|dodge")
+        print("       medleyos-appearance dock size small|medium|large")
+        print("       medleyos-appearance dock floating on|off")
         sys.exit(2)
 
 

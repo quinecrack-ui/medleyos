@@ -140,6 +140,16 @@ The maintainer asked for a bar that lets the wallpaper be seen, with the lowest 
 - The choice is saved in the settings of that widget, so it is lost with it if the user removes the widget: the bar goes back to opaque.
 - With the transparent bar, the text follows the colors of the theme and not the wallpaper, so it can be hard to read on some wallpapers. The page says so.
 
+### Each desktop remembers its panels, and the dock in Look and Bars (2026-12-31)
+
+Going from Mosaic to the previous desktop and back put the bar and the dock of new users again, so the background, hiding and pinned apps that the user had chosen were lost.
+
+- `desktop previous` now saves Plasma's files before changing them (`~/.local/state/medleyos/desktop-mosaic`), as `desktop mosaic` already did with the other desktop.
+- `desktop mosaic` takes only the panels from that copy. The wallpaper and what is on the desktop are those of now, as when Mosaic is used for the first time.
+- Plasma gives a number to each panel, desktop and widget. If a new one took a number of the saved panels, for example with a new screen, the copy is not used and the user gets the Mosaic of new users.
+- The page has the options of the dock and of the bar that people change the most: background, hiding, size and the gap to the edge. The rest is in Plasma's own editor. They are properties of Plasma's scripting, so both places show the same value.
+- The background of the dock is the one of Plasma, with its blur. The bar avoids it because one of its widgets draws the background, but the dock can have the menu of Plasma, which cannot. It is opaque unless the user changes it, and the page tells the cost.
+
 ### Application menu with three areas (2026-12-30)
 
 `files/src/plasmoid_medleyos_menu/` is a widget written in QML on top of the models of Plasma's own menus (`org.kde.plasma.private.kicker`): apps, favorites, search and session buttons are the same as in Kickoff, and only the window is new.

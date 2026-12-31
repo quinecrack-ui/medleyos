@@ -75,6 +75,7 @@ Implemented and not yet confirmed on a real computer:
 
 - Changing to Mosaic keeps the wallpaper that the user chose, also one from Wallpaper Engine.
 - Translucent and transparent top bar.
+- Mosaic remembers the settings of its bar and its dock when changing to the previous desktop and back, and the dock can be set in Look and Bars.
 - Settings pages arranged in sections and cards.
 - Window buttons of Mosaic in the apps that draw their own: Firefox, the browsers made from it and GTK apps.
 

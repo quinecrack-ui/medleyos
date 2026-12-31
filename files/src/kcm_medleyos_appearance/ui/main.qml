@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Look and Bars page in System Settings > MedleyOS: dark or light colors, the
-// Mosaic desktop for those who had MedleyOS before it, its top bar and its
-// application menu. It only runs medleyos-appearance and, for the buttons of the
+// Mosaic desktop for those who had MedleyOS before it, its top bar, its dock and
+// its application menu. It only runs medleyos-appearance and, for the buttons of the
 // apps that draw their own, medleyos-window-buttons.
 
 import QtQuick
@@ -30,7 +30,8 @@ KCM.SimpleKCM {
         onFinished: {
             darkButton.checked = Qt.binding(() => root.theme === "dark");
             lightButton.checked = Qt.binding(() => root.theme === "light");
-            barBox.currentIndex = barBox.indexOfValue(root.bar);
+            [barBox, barHidingBox, dockBox, dockHidingBox, dockSizeBox].forEach(box => box.reset());
+            floatingSwitch.checked = Qt.binding(() => status.values.dockfloating === "on");
             menuSwitch.checked = Qt.binding(() => root.menu === "medleyos");
         }
     }
@@ -52,6 +53,31 @@ KCM.SimpleKCM {
         id: buttons
         program: "medleyos-window-buttons"
         onFinished: buttonsStatus.run(["status", "--machine"])
+    }
+
+    // A list with the value that the command says. "option" is what goes before it.
+    component Choice: QQC2.ComboBox {
+        property string value
+        property var option: []
+
+        function reset() {
+            currentIndex = indexOfValue(value);
+        }
+
+        textRole: "text"
+        valueRole: "value"
+        enabled: !root.busy
+        onValueChanged: reset()
+        Component.onCompleted: reset()
+        onActivated: change.run([...option, currentValue])
+    }
+
+    component HidingChoice: Choice {
+        model: [
+            { value: "always", text: i18n("Always visible") },
+            { value: "auto", text: i18n("Hide automatically") },
+            { value: "dodge", text: i18n("Dodge windows") }
+        ]
     }
 
     QQC2.ButtonGroup {
@@ -91,12 +117,11 @@ KCM.SimpleKCM {
         Section {
             title: i18n("Mosaic desktop")
             text: i18n("A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom.")
-            note: root.desktop === "mosaic" ? i18n("To move or change the bars, right-click one of them.") : ""
 
             Option {
                 visible: root.desktop !== "mosaic"
                 text: i18n("You are using another desktop")
-                detail: i18n("Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here.")
+                detail: i18n("Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here. If you had Mosaic before, its bar and its dock come back as you left them.")
 
                 QQC2.Button {
                     visible: !change.running
@@ -131,26 +156,6 @@ KCM.SimpleKCM {
                 }
             }
 
-            Option {
-                visible: root.desktop === "mosaic" && root.bar !== "none"
-                text: i18n("Top bar")
-                detail: i18n("The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers.")
-
-                QQC2.ComboBox {
-                    id: barBox
-                    textRole: "text"
-                    valueRole: "value"
-                    enabled: !root.busy
-                    Accessible.name: i18n("Top bar")
-                    model: [
-                        { value: "opaque", text: i18n("Opaque") },
-                        { value: "translucent", text: i18n("Translucent") },
-                        { value: "transparent", text: i18n("Transparent") }
-                    ]
-                    onActivated: change.run(["bar", currentValue])
-                }
-            }
-
             SwitchOption {
                 id: buttonsSwitch
                 visible: root.desktop === "mosaic"
@@ -159,6 +164,101 @@ KCM.SimpleKCM {
                 checked: buttonsStatus.values.buttons === "on"
                 enabled: !root.busy && buttonsStatus.values.buttons !== undefined
                 onToggled: buttons.run([checked ? "on" : "off"])
+            }
+        }
+
+        Section {
+            title: i18n("Top bar")
+            visible: root.desktop === "mosaic" && root.bar !== "none"
+
+            Option {
+                text: i18n("Background")
+                detail: i18n("The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers.")
+
+                Choice {
+                    id: barBox
+                    value: root.bar
+                    option: ["bar"]
+                    Accessible.name: i18n("Background")
+                    model: [
+                        { value: "opaque", text: i18n("Opaque") },
+                        { value: "translucent", text: i18n("Translucent") },
+                        { value: "transparent", text: i18n("Transparent") }
+                    ]
+                }
+            }
+
+            Option {
+                text: i18n("Visibility")
+                detail: i18n("When it is hidden, it shows with the pointer at the edge of the screen.")
+
+                HidingChoice {
+                    id: barHidingBox
+                    value: status.values.barhiding ?? ""
+                    option: ["bar", "hiding"]
+                    Accessible.name: i18n("Visibility")
+                }
+            }
+        }
+
+        Section {
+            title: i18n("Dock")
+            note: i18n("To move the dock or change its apps, right-click it.")
+            visible: root.desktop === "mosaic" && status.values.dock === "yes"
+
+            Option {
+                text: i18n("Background")
+                detail: i18n("Plasma blurs what is behind a translucent dock, which uses the graphics card a little with a wallpaper that moves. Adaptive is translucent until a window touches the dock.")
+
+                Choice {
+                    id: dockBox
+                    value: status.values.dockbackground ?? ""
+                    option: ["dock", "background"]
+                    Accessible.name: i18n("Background")
+                    model: [
+                        { value: "opaque", text: i18n("Opaque") },
+                        { value: "adaptive", text: i18n("Adaptive") },
+                        { value: "translucent", text: i18n("Translucent") }
+                    ]
+                }
+            }
+
+            Option {
+                text: i18n("Visibility")
+                detail: i18n("When it is hidden, it shows with the pointer at the edge of the screen.")
+
+                HidingChoice {
+                    id: dockHidingBox
+                    value: status.values.dockhiding ?? ""
+                    option: ["dock", "hiding"]
+                    Accessible.name: i18n("Visibility")
+                }
+            }
+
+            Option {
+                text: i18n("Size")
+
+                Choice {
+                    id: dockSizeBox
+                    value: status.values.docksize ?? ""
+                    option: ["dock", "size"]
+                    // Another size, chosen in Plasma's own editor.
+                    displayText: value === "other" && currentIndex < 0 ? i18n("Custom") : currentText
+                    Accessible.name: i18n("Size")
+                    model: [
+                        { value: "small", text: i18n("Small") },
+                        { value: "medium", text: i18n("Medium") },
+                        { value: "large", text: i18n("Large") }
+                    ]
+                }
+            }
+
+            SwitchOption {
+                id: floatingSwitch
+                text: i18n("Leave a gap between the dock and the edge")
+                checked: status.values.dockfloating === "on"
+                enabled: !root.busy
+                onToggled: change.run(["dock", "floating", checked ? "on" : "off"])
             }
         }
 
