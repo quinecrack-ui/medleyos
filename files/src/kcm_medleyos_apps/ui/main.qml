@@ -9,9 +9,10 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
-KCM.ScrollViewKCM {
+KCM.SimpleKCM {
     id: root
 
     property var apps: []
@@ -83,123 +84,81 @@ KCM.ScrollViewKCM {
         onFinished: list.run(["list", "--machine"])
     }
 
-    header: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
-
-        QQC2.Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: i18n("Apps that you installed by opening a file. Those from Discover are in Discover.")
-        }
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: list.errorText !== "" || change.errorText !== ""
+            visible: text !== ""
             text: list.errorText || change.errorText
         }
-    }
 
-    view: ListView {
-        id: view
-        clip: true
-        model: root.apps
+        Section {
+            text: i18n("Apps that you installed by opening a file. Those from Discover are in Discover.")
 
-        delegate: QQC2.ItemDelegate {
-            id: delegate
-            required property var modelData
+            Option {
+                visible: root.apps.length === 0 && !list.running
+                iconName: "medleyos-apps"
+                text: i18n("Nothing installed yet")
+                detail: i18n("Open a Windows, Android or Linux file with a double click, and what it installs will be here.")
+            }
 
-            width: ListView.view.width
-            hoverEnabled: false
-            down: false
+            Repeater {
+                model: root.apps
 
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
+                Option {
+                    id: app
+                    required property var modelData
 
-                Kirigami.Icon {
-                    implicitWidth: Kirigami.Units.iconSizes.medium
-                    implicitHeight: implicitWidth
-                    source: delegate.modelData.icon || root.kindIcon(delegate.modelData.kind)
-                    fallback: root.kindIcon(delegate.modelData.kind)
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    QQC2.Label {
-                        Layout.fillWidth: true
-                        text: delegate.modelData.name
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
+                    leading: Kirigami.Icon {
+                        implicitWidth: Kirigami.Units.iconSizes.medium
+                        implicitHeight: implicitWidth
+                        source: app.modelData.icon || root.kindIcon(app.modelData.kind)
+                        fallback: root.kindIcon(app.modelData.kind)
                     }
+                    text: modelData.name
+                    detail: root.kindName(modelData.kind)
 
-                    QQC2.Label {
-                        Layout.fillWidth: true
-                        text: root.kindName(delegate.modelData.kind)
-                        elide: Text.ElideRight
-                        opacity: 0.75
-                        font: Kirigami.Theme.smallFont
-                    }
-                }
-
-                QQC2.Button {
-                    text: i18n("Uninstall")
-                    icon.name: "edit-delete"
-                    enabled: !root.busy && !list.running
-                    Accessible.name: i18n("Uninstall %1", delegate.modelData.name)
-                    onClicked: {
-                        root.chosen = delegate.modelData;
-                        dialog.open();
+                    QQC2.Button {
+                        text: i18n("Uninstall")
+                        icon.name: "edit-delete"
+                        enabled: !root.busy && !list.running
+                        Accessible.name: i18n("Uninstall %1", app.modelData.name)
+                        onClicked: {
+                            root.chosen = app.modelData;
+                            dialog.open();
+                        }
                     }
                 }
             }
-        }
 
-        Kirigami.PlaceholderMessage {
-            anchors.centerIn: parent
-            width: parent.width - Kirigami.Units.gridUnit * 4
-            visible: view.count === 0 && !list.running
-            text: i18n("Nothing installed yet")
-            explanation: i18n("Open a Windows, Android or Linux file with a double click, and what it installs will be here.")
-        }
-    }
-
-    footer: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
-
-        RowLayout {
-            visible: change.running
-            QQC2.BusyIndicator {
-                running: change.running
-            }
-            QQC2.Label {
-                Layout.fillWidth: true
+            ProgressOption {
+                visible: change.running
                 text: i18n("Working…")
             }
         }
 
-        Repeater {
-            model: root.places
+        Section {
+            visible: root.places.length > 0
+            title: i18n("Space that you can free")
 
-            RowLayout {
-                id: place
-                required property var modelData
+            Repeater {
+                model: root.places
 
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: root.placeText(place.modelData.name)
-                          + (place.modelData.size > 0 ? " " + i18n("It takes %1.", Qt.locale().formattedDataSize(place.modelData.size)) : "")
-                }
+                Option {
+                    id: place
+                    required property var modelData
 
-                QQC2.Button {
-                    text: i18n("Free the Space…")
-                    icon.name: "edit-clear-all"
-                    enabled: !root.busy
-                    onClicked: {
-                        root.chosen = place.modelData;
-                        cleanDialog.open();
+                    text: root.placeText(modelData.name)
+                    detail: modelData.size > 0 ? i18n("It takes %1.", Qt.locale().formattedDataSize(modelData.size)) : ""
+
+                    QQC2.Button {
+                        text: i18n("Free the Space…")
+                        icon.name: "edit-clear-all"
+                        enabled: !root.busy
+                        onClicked: {
+                            root.chosen = place.modelData;
+                            cleanDialog.open();
+                        }
                     }
                 }
             }

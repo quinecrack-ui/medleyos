@@ -6,19 +6,24 @@ Usage: medleyos-appearance status [--machine]
        medleyos-appearance panel bottom|top
        medleyos-appearance desktop mosaic|previous
        medleyos-appearance menu medleyos|plasma
+       medleyos-appearance bar opaque|translucent|transparent
 
   theme   Color scheme (MedleyOSDark or MedleyOSLight) and matching icons. The
           wallpaper and the panel do not change.
   panel   Moves the panel that has the application menu.
   desktop mosaic    Replaces the user's panels with those of new users (top bar
-          and dock), with their wallpaper, icons and window buttons. The
-          panels that the user had are saved first.
+          and dock), with their icons and window buttons. The panels that
+          the user had are saved first. The wallpaper changes too, unless the
+          user chose it, in Plasma or in Wallpaper Engine.
   desktop previous  Goes back to the saved panels, with Breeze icons and the
           window buttons of Breeze at the right.
   menu    Changes the application menu of the panels, and leaves the rest as it
           is: "medleyos" has an area for Linux, Windows and Android, and
           "plasma" is Plasma's own menu. In a Mosaic desktop from before
           that menu existed, "medleyos" also puts the new window buttons.
+  bar     Background of the top bar of Mosaic. "translucent" and "transparent"
+          show the wallpaper without blurring it, which would use the
+          graphics card, all the time with a wallpaper that moves.
 
 It runs as the user, inside the Plasma session, and changes only that user's
 settings. The same can be done by hand in System Settings > Colors & Themes
@@ -30,6 +35,7 @@ and in the panel's edit mode.
   desktop=mosaic|other|unknown   unknown: Plasma did not answer
   previous=yes|no   "desktop previous" has something to go back to
   menu=medleyos|plasma|other   other: there is no menu that "menu" can change
+  bar=opaque|translucent|transparent|none   none: there is no bar of Mosaic
 Keep these names stable: the assistant and the page of System Settings depend on them.
 """
 
@@ -57,6 +63,8 @@ LAYOUT = Path("/usr/share/plasma/look-and-feel/org.medleyos.desktop/contents/lay
 MOSAIC_WIDGET = "org.medleyos.activeapp"
 MENUS = {"medleyos": "org.medleyos.menu", "plasma": "org.kde.plasma.kickoff"}
 
+BARS = ("opaque", "translucent", "transparent")
+
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 # Where Plasma keeps the panels, their widgets and the wallpaper.
 PLASMA_FILES = ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")
@@ -76,6 +84,28 @@ panels().forEach(function (panel) {
         }
     });
 });
+"""
+
+# For the layout of Mosaic: true if the wallpaper of that desktop is not one of
+# those that MedleyOS sets by itself.
+KEEPS_WALLPAPER = """
+function keepsWallpaper(desktop) {
+    if (desktop.wallpaperPlugin !== "org.kde.image") {
+        return true;
+    }
+    desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    var image = String(desktop.readConfig("Image") || "");
+    return image !== "" && !/^(file:\\/\\/)?\\/usr\\/share\\/wallpapers\\/MedleyOS(Mosaic)?(\\/|$)/.test(image);
+}
+"""
+
+# The widget of the top bar, which draws its background.
+FIND_BAR = f"""
+var bar = null;
+panels().forEach(function (panel) {{
+    panel.widgets("{MOSAIC_WIDGET}").forEach(function (widget) {{ bar = bar || widget; }});
+}});
+if (bar) {{ bar.currentConfigGroup = ["General"]; }}
 """
 
 
@@ -168,6 +198,21 @@ def read_buttons(key):
                  "--key", key]) or "").strip()
 
 
+def current_bar():
+    """"none" without the bar of Mosaic, or if Plasma did not answer."""
+    answer = plasma_script(FIND_BAR + "print(bar ? bar.readConfig('background') || 'opaque' : 'none');")
+    return answer if answer in BARS else "none"
+
+
+def set_bar(name):
+    result = plasma_script(
+        FIND_BAR + f"if (bar) {{ bar.writeConfig('background', '{name}'); bar.reloadConfig(); print('done'); }}")
+    if result is None:
+        fail("Could not talk to the Plasma desktop.")
+    if result != "done":
+        fail("There is no top bar of the Mosaic desktop.")
+
+
 def set_buttons(left, right, library, theme):
     """Window decoration and its buttons, with KWin's letters: X close,
     I minimize, A maximize, H help, M menu, S on all desktops."""
@@ -206,7 +251,7 @@ def set_mosaic():
         except OSError:
             fail("The current desktop could not be saved, so nothing was changed.")
     # The old panels go last: if the layout fails, the user still has them.
-    plasma_script("var before = panels();\n" + layout
+    plasma_script("var before = panels();\n" + KEEPS_WALLPAPER + layout
                   + "\nbefore.forEach(function (panel) { panel.remove(); });")
     if current_desktop() != "mosaic":
         fail("The desktop could not be changed.")
@@ -217,6 +262,13 @@ def set_mosaic():
     set_icons(THEMES.get(current_theme(), THEMES["dark"])[1])
 
 
+def with_live_wallpaper(saved, current):
+    """The saved file with the wallpaper that Wallpaper Engine shows now. The
+    saved one can be older than the last choice in that program."""
+    live = re.search(r"(?m)^MedleyosLive=.+$", current)
+    return re.sub(r"(?m)^MedleyosLive=.+$", lambda _: live[0], saved) if live else saved
+
+
 def set_previous():
     if not SAVED.is_dir():
         fail("There is no previous desktop to go back to.")
@@ -224,9 +276,13 @@ def set_previous():
     if run(["systemctl", "--user", "stop", SHELL_SERVICE]) is None:
         fail("Could not talk to the Plasma desktop.")
     try:
+        current = (CONFIG / PLASMA_FILES[0]).read_text(encoding="utf-8")
         for name in PLASMA_FILES:
             if (SAVED / name).exists():
                 shutil.copy2(SAVED / name, CONFIG / name)
+        panels = CONFIG / PLASMA_FILES[0]
+        panels.write_text(with_live_wallpaper(panels.read_text(encoding="utf-8"), current),
+                          encoding="utf-8")
     finally:
         run(["systemctl", "--user", "start", SHELL_SERVICE])
     set_buttons("MS", "HIAX", "org.kde.breeze", "Breeze")
@@ -292,11 +348,13 @@ def main():
         print(f"desktop={current_desktop()}")
         print(f"previous={'yes' if SAVED.is_dir() else 'no'}")
         print(f"menu={current_menu()}")
+        print(f"bar={current_bar()}")
     elif arguments == ["status"]:
         print(f"Theme: {current_theme()}")
         print(f"Panel: {current_panel()}")
         print(f"Desktop: {current_desktop()}")
         print(f"Menu: {current_menu()}")
+        print(f"Top bar: {current_bar()}")
     elif len(arguments) == 2 and arguments[0] == "theme" and arguments[1] in THEMES:
         set_theme(arguments[1])
     elif len(arguments) == 2 and arguments[0] == "panel" and arguments[1] in ("bottom", "top"):
@@ -307,12 +365,15 @@ def main():
         set_previous()
     elif len(arguments) == 2 and arguments[0] == "menu" and arguments[1] in MENUS:
         set_menu(arguments[1])
+    elif len(arguments) == 2 and arguments[0] == "bar" and arguments[1] in BARS:
+        set_bar(arguments[1])
     else:
         print("Usage: medleyos-appearance status [--machine]")
         print("       medleyos-appearance theme dark|light")
         print("       medleyos-appearance panel bottom|top")
         print("       medleyos-appearance desktop mosaic|previous")
         print("       medleyos-appearance menu medleyos|plasma")
+        print("       medleyos-appearance bar opaque|translucent|transparent")
         sys.exit(2)
 
 

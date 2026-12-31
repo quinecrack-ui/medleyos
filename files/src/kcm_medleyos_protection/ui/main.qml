@@ -10,6 +10,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
@@ -18,18 +19,13 @@ KCM.SimpleKCM {
     readonly property bool loaded: status.values.copies !== undefined
     readonly property bool isolated: status.values.isolated === "yes"
     readonly property bool copiesOn: status.values.copies === "yes"
+    readonly property bool canCopy: loaded && status.values.supported === "yes"
     readonly property bool busy: status.running || isolate.running || copies.running
     // {id, isolated, bottle, name} of each Windows program in the menu. Those installed
     // together have the same id.
     property list<var> programs: []
     // Names of the copies, newest first.
     property list<string> found: []
-
-    component Paragraph: QQC2.Label {
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
 
     Command {
         id: status
@@ -79,10 +75,8 @@ KCM.SimpleKCM {
         deleteDialog.open();
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
-
-        Paragraph {
+    SettingsColumn {
+        Section {
             text: i18n("Viruses made for Windows can also damage your files in MedleyOS. The antivirus can find some of them, the isolation keeps Windows programs away from your documents, and with the copies you can recover your files. None of them stops every virus, so open only programs that you trust.")
         }
 
@@ -97,81 +91,31 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
         }
 
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            level: 3
-            text: i18n("Isolate Windows programs")
-        }
+        Section {
+            title: i18n("Isolate Windows programs")
+            text: i18n("It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open.")
+            note: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
 
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Switch {
+            SwitchOption {
                 id: isolateSwitch
+                text: i18n("Windows programs cannot change your documents")
                 checked: root.isolated
                 enabled: root.loaded && !root.busy
-                Accessible.name: isolateLabel.text
                 onToggled: isolate.run(["isolate", checked ? "on" : "off"])
             }
 
-            Paragraph {
-                id: isolateLabel
-                text: i18n("Windows programs cannot change your documents")
+            Option {
+                visible: root.isolated
+                text: i18n("Programs")
+                detail: root.programs.length > 0 ? i18n("Choose which programs are isolated and which work normally, such as 7-Zip, which needs your documents.") : i18n("The Windows programs that you install appear here, to choose which are isolated.")
+
+                QQC2.Button {
+                    text: i18n("Open List")
+                    icon.name: "view-list-details"
+                    enabled: root.programs.length > 0
+                    onClicked: programsDialog.open()
+                }
             }
-        }
-
-        Paragraph {
-            text: i18n("It affects the programs that you open with a double click. They can only save in their own space and in the folder \"Windows\" of your home folder, which they see as drive W:. Put there the documents that you want to open with them. They can still read the folder of the file that you open.")
-        }
-
-        Paragraph {
-            text: i18n("Programs that are already open keep their access until you close them. Steam games do not change.")
-        }
-
-        RowLayout {
-            visible: root.isolated
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Button {
-                text: i18n("Open List")
-                icon.name: "view-list-details"
-                enabled: root.programs.length > 0
-                onClicked: programsDialog.open()
-            }
-
-            Paragraph {
-                text: root.programs.length > 0 ? i18n("Choose which programs are isolated and which work normally, such as 7-Zip, which needs your documents.") : i18n("The Windows programs that you install appear here, to choose which are isolated.")
-            }
-        }
-
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            level: 3
-            text: i18n("Automatic copies")
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Switch {
-                id: copiesSwitch
-                checked: root.copiesOn
-                enabled: root.loaded && !root.busy && (root.copiesOn || status.values.supported === "yes")
-                Accessible.name: copiesLabel.text
-                onToggled: checked ? copies.run(["copies", "on"]) : offDialog.open()
-            }
-
-            Paragraph {
-                id: copiesLabel
-                text: copies.running ? i18n("This can take a minute…") : i18n("Copy your files from time to time")
-            }
-        }
-
-        Kirigami.InlineMessage {
-            Layout.fillWidth: true
-            type: Kirigami.MessageType.Information
-            visible: status.values.supported === "no"
-            text: i18n("This computer cannot make these copies, because its home folder does not use the Btrfs file system.")
         }
 
         Kirigami.InlineMessage {
@@ -181,117 +125,122 @@ KCM.SimpleKCM {
             text: i18n("The disk is almost full. New copies are not made until there is more free space.")
         }
 
-        Paragraph {
+        Section {
+            title: i18n("Automatic copies")
             text: i18n("If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. Games, Android and Windows programs are not copied.")
-        }
+            note: i18n("The copies are on the same disk, so they do not replace a backup on another one. The two newest are never deleted by themselves, even if they are older.")
 
-        Paragraph {
-            text: i18n("The copies are on the same disk, so they do not replace a backup on another one.")
-        }
-
-        GridLayout {
-            columns: 2
-            columnSpacing: Kirigami.Units.largeSpacing
-            enabled: root.loaded && !root.busy && status.values.supported === "yes"
-
-            QQC2.Label {
-                text: i18n("Make a copy:")
+            SwitchOption {
+                id: copiesSwitch
+                text: i18n("Copy your files from time to time")
+                detail: copies.running ? i18n("This can take a minute…")
+                    : status.values.supported === "no" ? i18n("This computer cannot make these copies, because its home folder does not use the Btrfs file system.") : ""
+                checked: root.copiesOn
+                enabled: root.loaded && !root.busy && (root.copiesOn || status.values.supported === "yes")
+                onToggled: checked ? copies.run(["copies", "on"]) : offDialog.open()
             }
 
-            QQC2.ComboBox {
-                id: everyBox
-                textRole: "text"
-                valueRole: "value"
-                Accessible.name: i18n("Make a copy:")
-                model: [
-                    { value: 6, text: i18n("Every 6 hours") },
-                    { value: 12, text: i18n("Every 12 hours") },
-                    { value: 24, text: i18n("Every day") },
-                    { value: 48, text: i18n("Every 2 days") },
-                    { value: 168, text: i18n("Every week") }
-                ]
-            }
+            Option {
+                visible: root.canCopy
+                enabled: !root.busy
+                text: i18n("Make a copy")
 
-            QQC2.Label {
-                text: i18n("Keep each copy (days):")
-            }
-
-            QQC2.SpinBox {
-                id: keepBox
-                from: 1
-                to: 365
-                editable: true
-                Accessible.name: i18n("Keep each copy (days):")
-            }
-
-            QQC2.Label {
-                text: i18n("Free disk space needed to make one (%):")
-            }
-
-            QQC2.SpinBox {
-                id: freeBox
-                from: 1
-                to: 50
-                editable: true
-                Accessible.name: i18n("Free disk space needed to make one (%):")
-            }
-
-            Item {}
-
-            QQC2.Button {
-                text: i18n("Apply")
-                icon.name: "dialog-ok-apply"
-                enabled: root.changed()
-                onClicked: copies.run(["copies", "set", everyBox.currentValue, keepBox.value, freeBox.value])
-            }
-        }
-
-        Paragraph {
-            opacity: 0.75
-            text: i18n("The two newest copies are never deleted by themselves, even if they are older.")
-        }
-
-        Repeater {
-            model: root.found
-
-            RowLayout {
-                required property string modelData
-                spacing: Kirigami.Units.largeSpacing
-
-                QQC2.Label {
-                    text: Qt.formatDateTime(Date.fromLocaleString(Qt.locale("C"), modelData, "yyyy-MM-dd HH.mm"), Qt.locale().dateTimeFormat(Locale.ShortFormat))
-                    textFormat: Text.PlainText
+                QQC2.ComboBox {
+                    id: everyBox
+                    textRole: "text"
+                    valueRole: "value"
+                    Accessible.name: i18n("Make a copy")
+                    model: [
+                        { value: 6, text: i18n("Every 6 hours") },
+                        { value: 12, text: i18n("Every 12 hours") },
+                        { value: 24, text: i18n("Every day") },
+                        { value: 48, text: i18n("Every 2 days") },
+                        { value: 168, text: i18n("Every week") }
+                    ]
                 }
+            }
+
+            Option {
+                visible: root.canCopy
+                enabled: !root.busy
+                text: i18n("Keep each copy (days)")
+
+                QQC2.SpinBox {
+                    id: keepBox
+                    from: 1
+                    to: 365
+                    editable: true
+                    Accessible.name: i18n("Keep each copy (days)")
+                }
+            }
+
+            Option {
+                visible: root.canCopy
+                enabled: !root.busy
+                text: i18n("Free disk space needed to make one (%)")
+
+                QQC2.SpinBox {
+                    id: freeBox
+                    from: 1
+                    to: 50
+                    editable: true
+                    Accessible.name: i18n("Free disk space needed to make one (%)")
+                }
+            }
+
+            Option {
+                visible: root.canCopy && root.changed()
+                text: i18n("You changed these options")
 
                 QQC2.Button {
-                    text: i18n("Open")
-                    icon.name: "document-open-folder"
-                    Accessible.name: i18n("Open the copy of %1", modelData)
-                    onClicked: show.run(["open", modelData])
-                }
-
-                QQC2.Button {
-                    text: i18n("Delete")
-                    icon.name: "edit-delete"
+                    text: i18n("Apply")
+                    icon.name: "dialog-ok-apply"
                     enabled: !root.busy
-                    Accessible.name: i18n("Delete the copy of %1", modelData)
-                    onClicked: root.askToDelete(modelData)
+                    onClicked: copies.run(["copies", "set", everyBox.currentValue, keepBox.value, freeBox.value])
                 }
             }
         }
 
-        Paragraph {
+        Section {
             visible: root.found.length > 0
-            opacity: 0.75
+            title: i18n("Copies that you have")
             text: i18n("To recover a file, open a copy and drag the file to your folder.")
-        }
 
-        QQC2.Button {
-            visible: root.found.length > 1
-            enabled: !root.busy
-            text: i18n("Delete All Copies")
-            icon.name: "edit-delete"
-            onClicked: root.askToDelete("all")
+            Repeater {
+                model: root.found
+
+                Option {
+                    required property string modelData
+                    text: Qt.formatDateTime(Date.fromLocaleString(Qt.locale("C"), modelData, "yyyy-MM-dd HH.mm"), Qt.locale().dateTimeFormat(Locale.ShortFormat))
+
+                    QQC2.Button {
+                        text: i18n("Open")
+                        icon.name: "document-open-folder"
+                        Accessible.name: i18n("Open the copy of %1", modelData)
+                        onClicked: show.run(["open", modelData])
+                    }
+
+                    QQC2.Button {
+                        text: i18n("Delete")
+                        icon.name: "edit-delete"
+                        enabled: !root.busy
+                        Accessible.name: i18n("Delete the copy of %1", modelData)
+                        onClicked: root.askToDelete(modelData)
+                    }
+                }
+            }
+
+            Option {
+                visible: root.found.length > 1
+                text: i18n("All the copies")
+
+                QQC2.Button {
+                    enabled: !root.busy
+                    text: i18n("Delete All Copies")
+                    icon.name: "edit-delete"
+                    onClicked: root.askToDelete("all")
+                }
+            }
         }
     }
 

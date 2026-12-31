@@ -18,6 +18,9 @@ msgstr "%1 se detuvo sin dar una explicación."
 msgid "Amber"
 msgstr "Ámbar"
 
+msgid "Apps without a chosen icon"
+msgstr "Aplicaciones sin icono elegido"
+
 msgid "Blue"
 msgstr "Azul"
 

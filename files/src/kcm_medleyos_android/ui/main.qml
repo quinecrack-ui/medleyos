@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
@@ -18,12 +19,6 @@ KCM.SimpleKCM {
     readonly property bool google: status.values.google === "yes"
     readonly property bool armOn: status.values.arm === "yes"
     readonly property bool busy: setup.running || arm.running
-
-    component Paragraph: QQC2.Label {
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
 
     function refresh() {
         status.run(["status", "--machine"]);
@@ -59,25 +54,12 @@ KCM.SimpleKCM {
         onFinished: root.refresh()
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
-
-        Paragraph {
-            text: i18n("Open an .apk file with a double click to install an Android app. The first time, Android itself is downloaded, without Google Apps. You can also do it here.")
-        }
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: status.errorText !== "" || setup.errorText !== "" || arm.errorText !== ""
+            visible: text !== ""
             text: status.errorText || setup.errorText || arm.errorText
-        }
-
-        // Waydroid's own words, to look them up or report them.
-        Paragraph {
-            visible: setup.errorText !== "" && setup.values.detail !== undefined
-            opacity: 0.75
-            text: i18n("Waydroid said: %1", setup.values.detail ?? "")
         }
 
         Kirigami.InlineMessage {
@@ -87,80 +69,68 @@ KCM.SimpleKCM {
             text: i18n("Android cannot use the graphics card of this computer. That happens with Nvidia cards and in virtual machines. Android draws with the processor, so simple apps work, but games and video are slow.")
         }
 
-        Kirigami.Heading {
-            level: 3
-            text: root.ready ? (root.google ? i18n("Android is set up, with Google Apps") : i18n("Android is set up, without Google Apps"))
-                             : i18n("Android is not set up")
-            visible: root.loaded
-        }
+        Section {
+            title: i18n("Android")
+            text: i18n("Open an .apk file with a double click to install an Android app. The first time, Android itself is downloaded, without Google Apps. You can also do it here.")
+            // Waydroid's own words, to look them up or report them.
+            note: setup.errorText !== "" && setup.values.detail !== undefined ? i18n("Waydroid said: %1", setup.values.detail) : ""
 
-        Paragraph {
-            text: root.ready ? i18n("Downloading it again repairs it. Your apps and their data are kept. The download is more than 1 GB.")
-                             : i18n("The download is more than 1 GB and needs an internet connection.")
-        }
+            Option {
+                visible: !setup.running
+                iconName: "medleyos-android"
+                text: !root.loaded ? i18n("Looking at the state of Android…")
+                    : !root.ready ? i18n("Android is not set up")
+                    : root.google ? i18n("Android is set up, with Google Apps") : i18n("Android is set up, without Google Apps")
+                detail: root.ready ? i18n("Downloading it again repairs it. Your apps and their data are kept. The download is more than 1 GB.")
+                                   : i18n("The download is more than 1 GB and needs an internet connection.")
 
-        QQC2.Button {
-            visible: !setup.running
-            enabled: root.loaded && !root.busy
-            text: root.ready ? i18n("Download Again") : i18n("Download and Set Up")
-            icon.name: "download"
-            onClicked: root.download(googleSwitch.checked)
-        }
-
-        Paragraph {
-            visible: setup.running
-            text: {
-                switch (setup.values.step) {
-                case "system":
-                    return i18n("Downloading Android (part 1 of 2)…");
-                case "vendor":
-                    return i18n("Downloading Android (part 2 of 2)…");
-                case "configure":
-                    return i18n("Configuring Android…");
-                default:
-                    return i18n("Preparing the download…");
+                QQC2.Button {
+                    enabled: root.loaded && !root.busy
+                    text: root.ready ? i18n("Download Again") : i18n("Download and Set Up")
+                    icon.name: "download"
+                    onClicked: root.download(googleSwitch.checked)
                 }
+            }
+
+            ProgressOption {
+                readonly property bool downloading: setup.values.step === "system" || setup.values.step === "vendor"
+
+                visible: setup.running
+                text: {
+                    switch (setup.values.step) {
+                    case "system":
+                        return i18n("Downloading Android (part 1 of 2)…");
+                    case "vendor":
+                        return i18n("Downloading Android (part 2 of 2)…");
+                    case "configure":
+                        return i18n("Configuring Android…");
+                    default:
+                        return i18n("Preparing the download…");
+                    }
+                }
+                detail: i18n("Do not close this page until it finishes.")
+                // At 100 it is being checked and extracted, which takes a while.
+                indeterminate: !downloading || setup.values.progress === undefined || Number(setup.values.progress) >= 100
+                value: Number(setup.values.progress ?? 0)
+            }
+
+            Option {
+                visible: root.ready
+                iconName: "window-duplicate"
+                text: i18n("Several apps at once")
+                detail: i18n("An app that is maximized hides the other Android apps, and stays maximized the next time. To see several at once, press F11 or its maximize button again, and drag its edges to make it larger.")
             }
         }
 
-        QQC2.ProgressBar {
-            Layout.fillWidth: true
-            readonly property bool downloading: setup.values.step === "system" || setup.values.step === "vendor"
+        Section {
+            title: i18n("Google Apps")
 
-            visible: setup.running
-            // At 100 it is being checked and extracted, which takes a while.
-            indeterminate: !downloading || setup.values.progress === undefined || Number(setup.values.progress) >= 100
-            from: 0
-            to: 100
-            value: Number(setup.values.progress ?? 0)
-        }
-
-        Paragraph {
-            visible: setup.running
-            opacity: 0.75
-            text: i18n("Do not close this page until it finishes.")
-        }
-
-        Paragraph {
-            visible: root.ready
-            text: i18n("An app that is maximized hides the other Android apps, and stays maximized the next time. To see several at once, press F11 or its maximize button again, and drag its edges to make it larger.")
-        }
-
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            level: 3
-            text: i18n("Google Apps")
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Switch {
+            SwitchOption {
                 id: googleSwitch
-                // No "On" or "Off" text: the color says it.
+                text: i18n("Google Apps")
+                detail: i18n("Play Store and Google services, for the apps that need them")
                 checked: root.google
                 enabled: root.loaded && !root.busy && !status.running
-                Accessible.name: i18n("Google Apps")
                 // Before Android is set up there is nothing to change: the
                 // switch only chooses what the button downloads.
                 onToggled: {
@@ -171,60 +141,32 @@ KCM.SimpleKCM {
                 }
             }
 
-            Paragraph {
-                text: i18n("Play Store and Google services, for the apps that need them")
+            Option {
+                visible: googleSwitch.checked
+                text: i18n("Register this device")
+                detail: i18n("Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how.")
+
+                QQC2.Button {
+                    text: i18n("How to Register the Device")
+                    icon.name: "internet-services"
+                    onClicked: Qt.openUrlExternally("https://docs.waydro.id/faq/google-play-certification")
+                }
             }
         }
 
-        Paragraph {
-            visible: googleSwitch.checked
-            text: i18n("Google does not certify Waydroid. To use the Play Store you have to register this device with your Google account; the Waydroid documentation explains how.")
-        }
+        Section {
+            title: i18n("Apps for 64-bit ARM processors")
+            text: i18n("Many apps are made only for the processors of phones, and Android rejects them as not compatible. Turn this on to install them: it downloads Teto (8 MB), an open source translator.")
+            note: i18n("It is experimental. Some of these apps do not work or are slow, and apps made only for 32-bit ARM processors still cannot be installed. If Android stops starting, turn it off. The apps that already worked, 32-bit ones included, keep working the same with it on or off.")
 
-        QQC2.Button {
-            visible: googleSwitch.checked
-            text: i18n("How to Register the Device")
-            icon.name: "internet-services"
-            onClicked: Qt.openUrlExternally("https://docs.waydro.id/faq/google-play-certification")
-        }
-
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.gridUnit
-            level: 3
-            text: i18n("Apps for 64-bit ARM processors")
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Switch {
+            SwitchOption {
                 id: armSwitch
-                // No "On" or "Off" text: the color says it.
+                text: i18n("Translator for apps made only for phones")
+                detail: arm.running ? i18n("This can take a minute…") : i18n("Changing it closes the Android apps that are open. Your apps and their data are kept.")
                 checked: root.armOn
                 enabled: root.ready && !root.busy && !status.running
-                Accessible.name: i18n("Apps for 64-bit ARM processors")
                 onToggled: arm.run(["arm", checked ? "on" : "off"])
             }
-
-            Paragraph {
-                text: arm.running ? i18n("This can take a minute…") : i18n("Translator for apps made only for phones")
-            }
-        }
-
-        Paragraph {
-            text: i18n("Many apps are made only for the processors of phones, and Android rejects them as not compatible. Turn this on to install them: it downloads Teto (8 MB), an open source translator.")
-        }
-
-        Paragraph {
-            text: i18n("The apps that already worked, 32-bit ones included, keep working the same with it on or off.")
-        }
-
-        Paragraph {
-            text: i18n("It is experimental. Some of these apps do not work or are slow, and apps made only for 32-bit ARM processors still cannot be installed. If Android stops starting, turn it off.")
-        }
-
-        Paragraph {
-            text: i18n("Changing it closes the Android apps that are open. Your apps and their data are kept.")
         }
     }
 

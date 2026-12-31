@@ -51,6 +51,9 @@ msgstr "Cerrar de todos modos"
 msgid "Could not restart the computer. Restart it from the application menu."
 msgstr "No se pudo reiniciar el ordenador. Reinícialo desde el menú de aplicaciones."
 
+msgid "There is no top bar of the Mosaic desktop."
+msgstr "No hay ninguna barra superior del escritorio Mosaico."
+
 msgid "Welcome to MedleyOS"
 msgstr "Te damos la bienvenida a MedleyOS"
 
