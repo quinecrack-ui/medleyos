@@ -24,7 +24,9 @@ for _ in 1 2 3; do
 done
 
 # KDE reads the icon theme of a single program from its own configuration
-# file. These folders have a discoverrc with nothing else.
+# file. These folders have it with nothing else, and with two names: Discover
+# asks for its first icon before it gives itself the name "discover", and until
+# then its file is plasma-discoverrc. The theme of that first time stays.
 config=/usr/share/medleyos/discover/$original
 if [ "$original" != "$theme" ] && [ -n "$original" ] && [ -d "$config" ]; then
     export XDG_CONFIG_DIRS="$config:${XDG_CONFIG_DIRS:-/etc/xdg}"

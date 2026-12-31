@@ -44,8 +44,9 @@ class DiscoverTest(unittest.TestCase):
 
     def original(self, name):
         folder = SYSTEM / "share/medleyos/discover" / name
-        self.assertEqual((folder / "discoverrc").read_text().splitlines()[-2:],
-                         ["[Icons]", f"Theme={name}"])
+        for file in ("plasma-discoverrc", "discoverrc"):
+            self.assertEqual((folder / file).read_text().splitlines()[-2:],
+                             ["[Icons]", f"Theme={name}"])
         return f"{folder}:/etc/xdg"
 
     def test_themes_of_medleyos(self):
