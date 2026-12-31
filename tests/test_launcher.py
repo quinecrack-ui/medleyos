@@ -624,10 +624,45 @@ External_Programs:
         self.assertIn(f"--filesystem={path}", runs[0])
         self.assertNotIn(f"--filesystem={self.home}", runs[0])
 
-    def test_path_for_winboat(self):
-        self.assertEqual(windows.shared_path(self.home / "Downloads/a b.exe"),
-                         r"\\host.lan\Data\Downloads\a b.exe")
-        self.assertIsNone(windows.shared_path("/mnt/a.exe"))
+    def test_what_winboat_is_missing(self):
+        app = self.home / "WinBoat.AppImage"
+        self.patch(windows, "WINBOAT_APP", app)
+        answers = {}
+        self.patch(desktop, "run", lambda *a, **k: answers["docker"])
+        self.patch(windows.subprocess, "run", lambda *a, **k: mock.Mock(returncode=answers["off"]))
+
+        def problem(code, output, off=0):
+            answers.update(docker=(code, output), off=off)
+            return windows.winboat_problem()
+
+        missing = "Error response from daemon: No such container: WinBoat"
+        self.assertIsNone(problem(0, "abc"))
+        self.assertIn("not installed", str(problem(1, missing)))
+        app.touch()
+        failure = problem(1, missing)
+        self.assertIn("does not have a Windows", str(failure))
+        self.assertEqual(failure.button[1][0], str(app))
+        self.assertIn("Restart", str(problem(1, "permission denied while trying to connect")))
+        self.assertIn("Docker is off", str(problem(1, "Cannot connect to the Docker daemon", off=1)))
+        self.assertIn("does not work", str(problem(1, "Cannot connect to the Docker daemon")))
+
+    def test_stopped_windows_of_winboat_is_not_online(self):
+        self.patch(windows, "docker", lambda *a: "")
+        self.assertFalse(windows.is_online())
+
+    def test_winboat_gets_only_the_folder_of_the_file(self):
+        runs = []
+        self.patch(windows, "winboat_problem", lambda: None)
+        self.patch(windows, "is_online", lambda: True)
+        self.patch(windows, "host_port", lambda port: 47300)
+        self.patch(windows, "docker", lambda *a: '["USERNAME=me", "PASSWORD=a=b"]')
+        self.patch(desktop, "run", lambda command, stdin: runs.append((command, stdin)) or (0, ""))
+        windows.open_with_winboat(self.file("a, b.exe", pe()))
+        command, arguments = runs[0]
+        self.assertNotIn("a=b", " ".join(command))
+        self.assertIn("/p:a=b\n", arguments)
+        self.assertIn(f'/drive:MedleyOS,"{self.home.resolve()}"\n', arguments)
+        self.assertIn(r'/app:"program:\\tsclient\MedleyOS\a, b.exe",name:a b', arguments)
 
     def test_clean_only_without_apps(self):
         self.install()

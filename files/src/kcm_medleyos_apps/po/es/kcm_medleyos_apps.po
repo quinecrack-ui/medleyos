@@ -340,10 +340,6 @@ msgid "That app is not in the list."
 msgstr "Esa aplicación no está en la lista."
 
 #. Printed by a medleyos-* command; keep in step with it.
-msgid "The Windows of WinBoat did not start. Open WinBoat to see why."
-msgstr "El Windows de WinBoat no ha arrancado. Abre WinBoat para ver por qué."
-
-#. Printed by a medleyos-* command; keep in step with it.
 msgid "The computer has to be restarted before it can be used."
 msgstr "Hay que reiniciar el ordenador antes de poder usarlo."
 
@@ -379,17 +375,9 @@ msgid "Waydroid, which runs Android apps, is not working."
 msgstr "Waydroid, que abre las aplicaciones de Android, no funciona."
 
 #. Printed by a medleyos-* command; keep in step with it.
-msgid "WinBoat can only open files of your home folder. Copy the file there."
-msgstr "WinBoat solo puede abrir archivos de tu carpeta personal. Copia ahí el archivo."
-
-#. Printed by a medleyos-* command; keep in step with it.
 #, python-format
 msgid "WinBoat could not open %s."
 msgstr "WinBoat no ha podido abrir %s."
-
-#. Printed by a medleyos-* command; keep in step with it.
-msgid "WinBoat is not ready. Set it up in System Settings > Windows Programs, and open it once to install Windows."
-msgstr "WinBoat no está preparado. Prepáralo en Preferencias del sistema > Programas de Windows y ábrelo una vez para instalar Windows."
 
 #. Printed by a medleyos-* command; keep in step with it.
 msgid "Wine, which runs Windows programs, could not open it."
@@ -413,3 +401,32 @@ msgstr "Seleccionar como predeterminada y abrir"
 
 msgid "%s was installed from Bottles. Uninstall it there."
 msgstr "%s se instaló desde Bottles. Desinstálalo allí."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "WinBoat does not have a Windows yet. Open WinBoat and install it there. It takes a while, and WinBoat shows the progress."
+msgstr "WinBoat todavía no tiene un Windows. Abre WinBoat e instálalo desde ahí. Tarda un rato, y WinBoat muestra el progreso."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Open WinBoat"
+msgstr "Abrir WinBoat"
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "WinBoat is not installed. Install it in System Settings > Windows Programs."
+msgstr "WinBoat no está instalado. Instálalo en Preferencias del sistema > Programas de Windows."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Your user cannot use Docker yet. Restart the computer. If this appears again, turn Docker off and on in System Settings > Windows Programs."
+msgstr "Tu usuario todavía no puede usar Docker. Reinicia el ordenador. Si vuelve a salir este aviso, desactiva y activa Docker en Preferencias del sistema > Programas de Windows."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "Docker is off, and WinBoat needs it. Turn it on in System Settings > Windows Programs."
+msgstr "Docker está desactivado y WinBoat lo necesita. Actívalo en Preferencias del sistema > Programas de Windows."
+
+#. Printed by a medleyos-* command; keep in step with it.
+#, python-format
+msgid "Docker is on but does not work. Restart the computer. The error is in %s."
+msgstr "Docker está activado, pero no funciona. Reinicia el ordenador. El error está en %s."
+
+#. Printed by a medleyos-* command; keep in step with it.
+msgid "The Windows of WinBoat did not start, or is still being installed. Open WinBoat to see it."
+msgstr "El Windows de WinBoat no ha arrancado o todavía se está instalando. Abre WinBoat para verlo."

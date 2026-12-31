@@ -709,7 +709,7 @@ def execute(target, arguments, folder, name, checksum=None, open_after=False, fi
 def fail_program(name, target):
     """Says that a program does not work, and offers WinBoat if it is ready."""
     text = _("Wine, which runs Windows programs, could not open it.")
-    if winboat_ready() and isinstance(target, Path) and shared_path(target):
+    if isinstance(target, Path) and winboat_ready():
         raise Failure(_("%s does not work") % name + ". " + text,
                       (_("Open with WinBoat"),
                        [desktop.COMMAND, "with", "winboat", str(target)]))
@@ -793,34 +793,62 @@ def open_with_bottles(path):
 
 # --- WinBoat ---
 
-# WinBoat 0.9 (src/renderer/lib/constants.ts and data/docker.ts).
+# WinBoat 0.9 (src/renderer/lib/constants.ts, config.ts and data/docker.ts).
 WINBOAT = Path.home() / ".winboat"
+WINBOAT_APP = Path.home() / "Applications/WinBoat.AppImage"
 CONTAINER = "WinBoat"
 RDP_PORT, API_PORT = 3389, 7148
+SETTINGS = ["systemsettings", "kcm_medleyos_windows"]
+# Name of the drive with the folder of the file, only for that program.
+DRIVE = "MedleyOS"
 
 
-def winboat_ready():
-    """WinBoat has a Windows installed, and Docker is on."""
-    return (WINBOAT / "docker-compose.yml").is_file() and subprocess.run(
-        ["docker", "container", "inspect", CONTAINER], stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, check=False).returncode == 0 if shutil.which("docker") else False
-
-
-def shared_path(path):
-    """Path of a file as that Windows sees it, or None.
-
-    WinBoat shares the home folder, which appears as \\\\host.lan\\Data.
-    """
+def engine():
+    """Program that runs the container: Docker, or Podman if chosen in WinBoat."""
     try:
-        inside = Path(path).resolve().relative_to(Path.home().resolve())
-    except ValueError:
-        return None
-    return "\\\\host.lan\\Data\\" + "\\".join(inside.parts)
+        config = json.loads((WINBOAT / "winboat.config.json").read_text(encoding="utf-8"))
+        return "podman" if config.get("containerRuntime") == "Podman" else "docker"
+    except (OSError, ValueError, AttributeError):
+        return "docker"
 
 
 def docker(*arguments):
-    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run([engine(), *arguments], capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def winboat_problem():
+    """What is missing to use WinBoat, as a Failure, or None if nothing is."""
+    # Only its id: the rest has the password, and the output goes to the log.
+    code, error = desktop.run([engine(), "container", "inspect", "--format", "{{.Id}}", CONTAINER])
+    if code == 0:
+        return None
+    error = error.lower()
+    if "no such container" in error:
+        if WINBOAT_APP.exists():
+            return Failure(_("WinBoat does not have a Windows yet. Open WinBoat and install it there. "
+                             "It takes a while, and WinBoat shows the progress."),
+                           (_("Open WinBoat"), [str(WINBOAT_APP), "--no-sandbox"]))
+        return Failure(_("WinBoat is not installed. Install it in System Settings > Windows Programs."),
+                       (_("Open the Settings"), SETTINGS))
+    if "permission denied" in error:
+        return Failure(_("Your user cannot use Docker yet. Restart the computer. If this appears "
+                         "again, turn Docker off and on in System Settings > Windows Programs."),
+                       (_("Open the Settings"), SETTINGS))
+    if subprocess.run(["systemctl", "--quiet", "is-enabled", "docker.socket"],
+                      stderr=subprocess.DEVNULL, check=False).returncode:
+        return Failure(_("Docker is off, and WinBoat needs it. Turn it on in System Settings > "
+                         "Windows Programs."), (_("Open the Settings"), SETTINGS))
+    return Failure(_("Docker is on but does not work. Restart the computer. The error is in %s.")
+                   % desktop.LOG)
+
+
+def winboat_ready():
+    """WinBoat has a Windows, and Docker works."""
+    return winboat_problem() is None
 
 
 def host_port(port):
@@ -831,31 +859,42 @@ def host_port(port):
 
 def is_online():
     port = host_port(API_PORT)
+    if port is None:  # a stopped container has no ports
+        return False
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=3) as response:
-            return port is not None and response.status == 200
+            return response.status == 200
     except (OSError, urllib.error.URLError, ValueError):
         return False
 
 
+def start_winboat():
+    """Starts the Windows of WinBoat and waits for it."""
+    with desktop.Progress(_("Starting the Windows of WinBoat")) as progress:
+        progress.update(_("It can take a few minutes."))
+        # WinBoat can also pause it, and then "start" fails.
+        docker("unpause", CONTAINER)
+        docker("start", CONTAINER)
+        for _attempt in range(100):
+            if is_online():
+                return
+            time.sleep(3)
+    raise Failure(_("The Windows of WinBoat did not start, or is still being installed. "
+                    "Open WinBoat to see it."),
+                  (_("Open WinBoat"), [str(WINBOAT_APP), "--no-sandbox"])
+                  if WINBOAT_APP.exists() else None)
+
+
 def open_with_winboat(path):
-    if not winboat_ready():
-        raise Failure(_("WinBoat is not ready. Set it up in System Settings > Windows Programs, "
-                        "and open it once to install Windows."),
-                      (_("Open the Settings"), ["systemsettings", "kcm_medleyos_windows"]))
-    program = shared_path(path)
-    if not program:
-        raise Failure(_("WinBoat can only open files of your home folder. Copy the file there."))
+    problem = winboat_problem()
+    if problem:
+        raise problem
     if not is_online():
-        with desktop.Progress(_("Starting the Windows of WinBoat")) as progress:
-            progress.update(_("It can take a few minutes."))
-            docker("start", CONTAINER)
-            for _attempt in range(100):
-                if is_online():
-                    break
-                time.sleep(3)
-            else:
-                raise Failure(_("The Windows of WinBoat did not start. Open WinBoat to see why."))
+        start_winboat()
+    path = Path(path).resolve()
+    # WinBoat shares nothing with Windows unless the user chose it. This drive
+    # has only the folder of the file, and only while the program is open.
+    program = f"\\\\tsclient\\{DRIVE}\\{path.name}"
     settings = json.loads(docker("container", "inspect", "--format", "{{json .Config.Env}}",
                                  CONTAINER) or "[]")
     values = dict(line.split("=", 1) for line in settings if "=" in line)
@@ -863,13 +902,15 @@ def open_with_winboat(path):
     if path.suffix.lower() == ".msi":
         app = f'/app:program:C:\\Windows\\System32\\msiexec.exe,name:{name},cmd:/i "{program}"'
     else:
-        app = f"/app:program:{program},name:{name}"
-    # The same arguments as WinBoat. They go through the standard input, so
-    # that the password is not in the list of processes.
+        app = f'/app:"program:{program}",name:{name}'
+    # The same arguments as WinBoat, and quotes for names with commas. They go
+    # through the standard input, so that the password is not in the list of
+    # processes.
     arguments = [f"/u:{values.get('USERNAME', '')}", f"/p:{values.get('PASSWORD', '')}",
                  "/v:127.0.0.1", f"/port:{host_port(RDP_PORT)}", "/cert:ignore", "+clipboard",
                  "/sound:sys:pulse", "/microphone:sys:pulse", "/floatbar", "/compression",
-                 "/sec:tls", "-wallpaper", f"/wm-class:winboat-{name}", app]
+                 "/sec:tls", "-wallpaper", f'/drive:{DRIVE},"{path.parent}"',
+                 f"/wm-class:winboat-{name}", app]
     started = time.monotonic()
     code, _output = desktop.run(["xfreerdp", "/args-from:stdin"], stdin="\n".join(arguments) + "\n")
     if code and time.monotonic() - started < QUICK:

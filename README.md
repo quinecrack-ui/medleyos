@@ -336,7 +336,7 @@ Viruses made for Windows and Android can do harm in MedleyOS. They are programs,
 | --- | --- |
 | `.exe` or `.msi` opened with a double click (Bottles) | It can read, change, encrypt or delete the folder of the file and your Documents, Downloads, Desktop, Pictures, Music and Videos. It can also reach the other Windows programs of the "MedleyOS" bottle and what they save, such as passwords |
 | Windows game in Steam (Proton) | The folder of Steam, with its games and its session, and the disks and USB drives mounted in `/mnt`, `/media` or `/run/media`. It can read Pictures and Music, but not change them |
-| Windows program in WinBoat | That Windows and everything in it. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
+| Windows program in WinBoat | That Windows and everything in it. The folder of a file opened with "Open With > WinBoat", while its program is open. If you turned on home folder sharing when you set up WinBoat, also your whole home folder |
 | Android app (Waydroid) | What you save in Android and the permissions you give the app. Waydroid does not share your home folder with Android |
 | `.deb`, `.rpm` or AppImage | Your whole home folder. These are Linux programs, and Linux has malware too |
 
@@ -349,7 +349,7 @@ To reduce the risk:
 - Download programs from the page of their author, and Android apps from a store you trust. Avoid cracks and modified games or apps.
 - Keep a copy of your files on a disk that is not always connected. Going back to an earlier version of MedleyOS does not recover your files.
 - If you open programs that you do not know well, turn on the options of the next section, and scan each file before opening it.
-- Leave home folder sharing off in WinBoat if you do not need it. Without it, "Open With > WinBoat" cannot open files of your computer.
+- Leave home folder sharing off in WinBoat if you do not need it. "Open With > WinBoat" works without it.
 - Update MedleyOS and your apps, because updates fix security flaws.
 
 If you think that you opened a virus, disconnect the computer from the internet and close the program. Uninstalling it is not enough. For a Windows program, uninstall all the programs of the bottle and delete the bottle in System Settings > Installed Apps. For an Android app, uninstall it. If the program could reach your whole home folder, back up your documents and reinstall the system. In every case, change from another device the passwords that it could read, and recover damaged files from your copy.
