@@ -98,8 +98,12 @@ What there is:
 
 What is missing:
 
-- Checking Rainmeter and Lively Wallpaper on a real computer, with the graphics card and two screens.
-- Rainmeter 5, which closes by itself because Wine does not have a function of Windows that it uses (`ReadDirectoryChangesExW`). It has to be added to Wine.
+- Checking it on a real computer, with the graphics card and two screens.
+- Three things that have to be added to Wine. None is in its development version on 2026-12-31:
+  - Images in the skins of Rainmeter 4.5: the size of the result of a Direct2D effect (`ID2D1DeviceContext::GetImageLocalBounds`).
+  - Rainmeter 5, which closes by itself: `ReadDirectoryChangesExW`.
+  - The window of Lively Wallpaper, made with WinUI 3, which closes by itself: `NtCreateWaitCompletionPacket`. Its video player already works with the bridge.
+- Widgets and bars in all the virtual desktops: KWin has no way for an X11 window to ask for it.
 - Moving to layer-shell when the Wayland driver of Wine has it.
 
 The reasons are in [decisions.md](decisions.md), "Desktop bridge". WinBoat does not help here: those programs would change the desktop of its hidden Windows.

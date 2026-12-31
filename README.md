@@ -309,11 +309,14 @@ Some Windows programs draw on the desktop itself: animated wallpapers, widgets s
 
 - A wallpaper covers yours while its program is open, also the icons and widgets of Plasma. When you close it, the one you had is there again. If you open two, the last one is seen. For Wallpaper Engine, see [its section](#wallpaper-engine).
 - Bars go next to the bar at the top and the dock, without covering them, and maximized windows leave them free.
-- Widgets stay above the wallpaper and below the windows.
+- Widgets stay above the wallpaper and below the windows. If you use virtual desktops, widgets and bars are in the one where you opened them.
 
 Open these programs with a double click or from the application menu, not from the window of Bottles. To turn this off, use System Settings > Windows Programs, or `medleyos-bridge disable`. To see it work without installing anything, run `medleyos-bridge test wallpaper`, `medleyos-bridge test widget` or `medleyos-bridge test bar`: each one opens a small program for a minute.
 
-Rainmeter 5 does not work yet, because Wine lacks a function that it uses. Use version 4.5, from its [releases page](https://github.com/rainmeter/rainmeter/releases).
+What is known about two popular programs, with the Wine that Bottles installs today:
+
+- Rainmeter: use version 4.5, from its [releases page](https://github.com/rainmeter/rainmeter/releases). Skins with text, bars and shapes work. Images do not appear, and a skin whose background is an image is not seen at all: that includes the clock, the disks and the system of the first start. Version 5 closes by itself. Both are missing parts of Wine.
+- Lively Wallpaper: its video wallpapers work, but its window closes by itself for the same reason, so for now there is no easy way to choose one.
 
 Other programs change the taskbar of Windows from the inside, or control the windows and the keyboard of the whole system. Those cannot work here, but Plasma has most of it:
 

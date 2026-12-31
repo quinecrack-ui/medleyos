@@ -688,7 +688,19 @@ Projects studied: [wallpiper](https://github.com/ejalxndr/wallpiper) (MIT), [wal
 - Plasma's own desktop is one window with the wallpaper, the icons and its widgets. A Windows wallpaper covers the three, and clicks pass through it to Plasma. KWin does not let a program be between the wallpaper and the icons. MedleyOS shows no icons on the desktop by default.
 - Bars: they start where the panels of Plasma end, so the top bar and the dock of Mosaic are never covered. The space of a bar is reserved as that of a panel, and maximized windows respect it. Each screen has its own space, also for a bar on the edge between two screens. Wine only knows one work area for all the screens, so a bar on a screen without panels can start as far from the edge as on the one that has them.
 - KWin tells X11 programs about its panels only when the space changes, and XWayland can start after them. So `x11.py` reserves one pixel for a moment if Wine would not know about the panels. Maximized windows can move by one pixel and back.
-- Widgets: a window without a title that a program sends below the desktop window stays above the wallpaper and below the other windows, in all the virtual desktops and out of the dock. Other widgets are left as the program puts them.
+- Widgets: a window without a title that a program sends below the desktop window stays above the wallpaper and below the other windows, and out of the dock. One that is not there, such as the skins of Rainmeter in the position "Normal", becomes a normal window without a title bar. Wine would keep it from KWin, and then it would be above everything. Menus and tips, which have no name or ask to be on top, are not touched.
+- Virtual desktops: KWin 6 does not let an X11 window ask to be in all of them. Only those of type desktop are. So a wallpaper is in all, and a widget or a bar is where it was opened. The space of a bar is reserved in all.
+
+### What was found with Rainmeter and Lively Wallpaper (2026-12-31)
+
+Both were tried with soda 11.0-10, the Wine of Bottles, in a virtual X11 server. Four things that the test programs did not show are fixed in the bridge, and the test programs now do the same as them:
+
+- The Wine of Valve, from which that of Bottles comes, takes away `_NET_WM_STATE_BELOW` when a program moves its window. `x11.py` asks for it again.
+- Skins in the position "Normal" were above all the windows, as said above.
+- No text was drawn. DirectWrite uses the font Tahoma when the one that a program asks for is missing, and Bottles does not have it where DirectWrite looks. The bridge copies there the Tahoma that comes with Wine, which is free (LGPL) and not that of Microsoft. All the programs of the bottle profit from it.
+- Lively starts its video player minimized and then gives it a size. Wine ignores the size of a minimized window, so the bridge restores it. With several screens it uses the first one without a wallpaper, because the size that Lively asked for is lost.
+
+What remains is missing in Wine: see [roadmap.md](roadmap.md), "Phase 4".
 
 ### The bridge opens no new way out of the bottle (2026-12-31)
 

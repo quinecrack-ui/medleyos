@@ -383,22 +383,25 @@ Do it in this order, because each step needs the one before. The first file for 
 - [ ] `medleyos-bridge test wallpaper`: a teal background with a moving yellow square covers the wallpaper, below the top bar, the dock and the windows. After a minute the wallpaper from before is there again.
 - [ ] While it is open, a right click on the desktop opens the menu of Plasma.
 - [ ] `medleyos-bridge test bar`: a bar goes just below the top bar, and a maximized window does not cover it. `medleyos-bridge test bar bottom` goes above the dock, or to the edge if the dock hides by itself. Also with `left` and `right`.
-- [ ] `medleyos-bridge test widget`: a purple rectangle above the wallpaper and below the windows, also in another virtual desktop, and not in the dock.
+- [ ] `medleyos-bridge test widget`: a purple rectangle above the wallpaper and below the windows, and not in the dock. It is only in the virtual desktop where it was opened.
 - [ ] The three at the same time, each from its own terminal. The bar and the widget are seen above the wallpaper.
 - [ ] A minute after closing everything, `ps aux | grep -E 'wine|x11.py' | grep -v grep` shows nothing.
 
 ### Rainmeter 4.5
 
 - [ ] Its installer opens with a double click, and Rainmeter is in the application menu afterwards. (Version 5 closes by itself: see [roadmap.md](roadmap.md).)
-- [ ] The skins of the first start are below the windows and above the wallpaper, and stay there after clicking on them and on other windows.
+- [ ] The welcome skin, with its text, is in the middle of the screen. The other three of the first start (clock, disks, system) are not seen, because Wine does not draw their background image.
+- [ ] Other windows can cover the skin. Right click on it > Settings > Position > On desktop: now it is below all the windows and above the wallpaper, and stays there after clicking on it and on other windows.
+- [ ] Load another skin without images, such as one of only text, from Manage.
 - [ ] A skin can be moved with the mouse, and its right click menu opens.
 - [ ] The space around the text of a skin is transparent.
-- [ ] A skin with the position "Stay topmost" is above the windows, and with "On desktop" it goes back below.
+- [ ] With the position "Stay topmost" it is above the windows.
 
 ### Lively Wallpaper
 
-- [ ] The installer from its GitHub page opens and ends. It uses modern parts of Windows, so it can fail in Wine for reasons that have nothing to do with the bridge: write down at which step.
-- [ ] A video wallpaper is seen on the desktop. Then a web one.
+- [ ] The installer from its GitHub page opens and ends. It needs .NET 9 (Desktop Runtime, x64), also from its official web site.
+- [ ] Lively opens and its icon is in the system tray. Its window closes by itself: this is known, see [roadmap.md](roadmap.md). When a new Wine fixes it, go on with the next ones.
+- [ ] A video wallpaper is seen on the desktop. Then a web one, which needs WebView2.
 - [ ] Closing it brings back the wallpaper from before.
 
 ### Settings and isolation

@@ -310,11 +310,14 @@ Algunos programas de Windows dibujan en el propio escritorio: fondos animados, w
 
 - Un fondo tapa el tuyo mientras su programa está abierto, y también los iconos y widgets de Plasma. Al cerrarlo vuelve a verse el que tenías. Si abres dos, se ve el último. Para Wallpaper Engine, ver [su sección](#wallpaper-engine).
 - Las barras se colocan junto a la barra superior y el dock, sin taparlos, y las ventanas maximizadas les dejan el sitio libre.
-- Los widgets quedan por encima del fondo y por debajo de las ventanas.
+- Los widgets quedan por encima del fondo y por debajo de las ventanas. Si usas escritorios virtuales, los widgets y las barras están en el que los abriste.
 
 Abre estos programas con doble clic o desde el menú de aplicaciones, no desde la ventana de Bottles. Para desactivarlo, usa Preferencias del sistema > Programas de Windows, o `medleyos-bridge disable`. Para verlo funcionar sin instalar nada, ejecuta `medleyos-bridge test wallpaper`, `medleyos-bridge test widget` o `medleyos-bridge test bar`: cada una abre un programa pequeño durante un minuto.
 
-Rainmeter 5 todavía no funciona, porque a Wine le falta una función que usa. Utiliza la versión 4.5, de su [página de versiones](https://github.com/rainmeter/rainmeter/releases).
+Lo que se sabe de dos programas conocidos, con el Wine que instala Bottles hoy:
+
+- Rainmeter: utiliza la versión 4.5, de su [página de versiones](https://github.com/rainmeter/rainmeter/releases). Las skins con texto, barras y formas funcionan. Las imágenes no aparecen, y una skin que tiene una imagen de fondo no se ve: es el caso del reloj, los discos y el sistema del primer inicio. La versión 5 se cierra sola. En los dos casos son partes que le faltan a Wine.
+- Lively Wallpaper: sus fondos de vídeo funcionan, pero su ventana se cierra sola por la misma razón, así que de momento no hay una forma cómoda de elegir uno.
 
 Otros programas cambian la barra de tareas de Windows por dentro, o controlan las ventanas y el teclado de todo el sistema. Esos no pueden funcionar aquí, pero Plasma tiene casi todo lo que hacen:
 
