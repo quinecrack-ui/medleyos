@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds two parts of the Mosaic desktop from KDE's source, in the "mosaic"
+# Builds three parts of the Mosaic desktop from KDE's source, in the "mosaic"
 # stage:
 # - dock: Plasma's task manager with dock-marks.patch, which adds a small tile
 #   to the apps of Windows (blue) and Android (amber). It replaces the one of
@@ -7,11 +7,15 @@
 # - buttons: Breeze's window decoration with window-buttons.patch, which draws
 #   the buttons as tiles. It is installed as another decoration, "MedleyOS"
 #   (org.medleyos.decoration), and Breeze stays as it is.
+# - settings: copies of the QML files that draw the pages of KDE in System
+#   Settings, with settings-cards.patch, which gives them the cards and the
+#   margins of the pages of MedleyOS (org.medleyos.cards). Only System Settings
+#   uses them: see files/system/usr/libexec/medleyos-systemsettings.
 #
 # If a patch does not apply to a new version of Plasma, or it does not compile,
 # the image is built without that part: the dock of Fedora has no marks, and
-# KWin uses Breeze when it does not find the decoration. That is better than
-# stopping the updates. The warning appears in the summary of GitHub Actions.
+# KWin uses Breeze when it does not find the decoration, and the pages of KDE
+# keep their look. That is better than stopping the updates. The warning appears in the summary of GitHub Actions.
 set -euo pipefail
 
 FILES="${CONFIG_DIRECTORY:-/tmp/files}/scripts/mosaic"
@@ -60,6 +64,38 @@ buttons() {
         org.kde.kdecoration3
 }
 
+settings() {
+    local qml target=/out/usr/lib/medleyos/settings-qml module file log
+    qml=$(rpm --eval '%{_libdir}')/qt6/qml
+    mkdir -p /tmp/settings
+    for module in org/kde/kcmutils org/kde/kirigami/layouts \
+        org/kde/kirigami/forms/private/{cards,templates}; do
+        mkdir -p "/tmp/settings/$module"
+        # Links to the files of KDE, except the changed ones. "prefer" would
+        # make Qt read the copy inside KDE's library instead of these files.
+        for file in "$qml/$module"/*; do
+            ln -s "$file" "/tmp/settings/$module/"
+        done
+        rm "/tmp/settings/$module/qmldir"
+        grep -v '^prefer ' "$qml/$module/qmldir" >"/tmp/settings/$module/qmldir"
+    done
+    while read -r file; do
+        rm "/tmp/settings/$file"
+        cp "$qml/$file" "/tmp/settings/$file"
+    done < <(sed -n 's/^+++ b\///p' "$FILES/settings-cards.patch")
+    (cd /tmp/settings && git apply "$FILES/settings-cards.patch")
+    log=$(QML_IMPORT_PATH=/tmp/settings KDE_KIRIGAMI_FORMS_STYLE=cards QT_FORCE_STDERR_LOGGING=1 \
+        QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+        timeout 60 "$(rpm --eval '%{_libdir}')/qt6/bin/qml" "$FILES/settings-test.qml" 2>&1) || true
+    echo "$log"
+    grep -q 'cards: true true' <<<"$log"
+    if grep -q '/tmp/settings/' <<<"$log"; then
+        return 1
+    fi
+    mkdir -p "$(dirname "$target")"
+    cp -a /tmp/settings "$target"
+}
+
 # Each part runs in its own process, because bash ignores "set -e" inside "if".
 if [ $# -eq 1 ]; then
     "$1"
@@ -96,7 +132,7 @@ dnf5 -y install --setopt=install_weak_deps=False \
     extra-cmake-modules \
     gcc-c++ \
     gettext
-for part in dock buttons; do
+for part in dock buttons settings; do
     if ! bash "$0" "$part"; then
         echo "::warning::Mosaic: \"$part\" could not be built, so the image does not have it"
     fi

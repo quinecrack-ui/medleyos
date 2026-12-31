@@ -197,6 +197,16 @@ The pages had texts, buttons and switches from one edge of the window to the oth
 - `FormCard`, of kirigami-addons, looks similar. It was discarded because it adds a dependency that would have to be followed, and because its rows do not leave room for several controls.
 - They have no text of their own: each page translates its texts.
 
+### The pages of KDE with the same look (2026-12-31)
+
+Once the pages of MedleyOS had cards, those of KDE looked like another program, and the maintainer asked for the same look in all. There are more than fifty, spread over many repositories, and changing them one by one would have to be repeated with each version of Plasma. Almost all of them are drawn with a few files of KDE's libraries, so only those are changed: `FormLayout` (the older forms), the "cards" style of `Form` (the newer ones) and `AbstractKCM`, `ScrollViewKCM` and `GridViewKCM` (pages that are a list or a grid).
+
+- `settings-cards.patch` changes a copy of them, in `/usr/lib/medleyos/settings-qml/`. The files of Fedora stay as they are, and only System Settings looks for them in that folder, so other apps do not change. `FormLayout` also checks the name of the app, for programs that System Settings opens.
+- `/usr/bin/systemsettings` is a script that sets the folder and starts the program of KDE, which moves to `/usr/libexec/medleyos/systemsettings`. Changing the menu entry was not enough: KDE's programs start `systemsettings` by its name.
+- The build opens a page of each kind with the changed files. If the patch does not apply to a new version of KDE's libraries, or a page gives an error, the image is built without it and the pages keep the look of KDE.
+- Setting only `KDE_KIRIGAMI_FORMS_STYLE=cards`, which KDE prepared, was not enough: it changes the pages with the newer forms and leaves the rest without cards. KDE will use it when all its pages have the newer forms. When that happens, the patch of `FormLayout` can go.
+- What it does not reach: the pages made with Qt Widgets instead of QML (Font Management, Date & Time, Wi-Fi & Networking, File Associations, Spell Check, KDE Wallet, Device Auto-Mount and part of Window Management), which do not use those files. Dialogs keep the look of KDE.
+
 ### Own icons (2026-12-30)
 
 `tools/generate_icons.py` draws the icons as SVG, so there are no third-party images. The themes are `MedleyOS`, which inherits from Breeze Dark, and `MedleyOS-Light`, which inherits from Breeze. What they do not have comes from Breeze. The first sketches used line icons and the maintainer rejected them: the apps, folders and settings are illustrated, with volume. Only the icons of the panel are flat, because they follow the text color of the scheme.

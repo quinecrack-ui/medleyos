@@ -32,7 +32,8 @@ modules:
     dest: /
 
   # The dock with color marks, which replaces the one of Fedora, and the window
-  # buttons of the Mosaic desktop, from their own stage.
+  # buttons of the Mosaic desktop, from their own stage. Also the files that
+  # give the look of MedleyOS to the pages of KDE in System Settings.
   - type: copy
     from: mosaic
     src: /out/
@@ -156,6 +157,11 @@ modules:
   - type: script
     scripts:
       - set-menu-sections.sh
+
+  # The pages of KDE in System Settings, with the look of those of MedleyOS.
+  - type: script
+    scripts:
+      - set-settings-cards.sh
 
   # Discover with the original icons of the apps.
   - type: script
