@@ -2,9 +2,14 @@
 //
 // The MedleyOS logo and the name of the app in use, for the top bar. It only
 // follows Plasma's list of windows: nothing runs while it does not change.
+//
+// It also draws the background of the bar when it is not opaque. Plasma's own
+// translucent panels blur what is behind them, all the time if the wallpaper
+// moves. Without a background of its own, Plasma does not blur the panel.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
@@ -13,6 +18,8 @@ PlasmoidItem {
     id: root
 
     property string appName: ""
+    readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property string background: inPanel ? Plasmoid.configuration.background : "opaque"
 
     preferredRepresentation: fullRepresentation
 
@@ -27,6 +34,21 @@ PlasmoidItem {
         onActiveTaskChanged: root.update()
         onDataChanged: root.update()
         Component.onCompleted: root.update()
+    }
+
+    Binding {
+        target: Plasmoid.containment
+        property: "backgroundHints"
+        value: PlasmaCore.Types.NoBackground
+        when: root.background === "translucent" || root.background === "transparent"
+    }
+
+    Rectangle {
+        parent: root.Window.window?.contentItem ?? root
+        anchors.fill: parent
+        z: -1
+        visible: root.background === "translucent"
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.6)
     }
 
     fullRepresentation: RowLayout {

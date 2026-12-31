@@ -4,9 +4,13 @@
 // too, after removing the panels that the user has.
 // API reference: https://develop.kde.org/docs/plasma/scripting/
 
-// Wallpaper on every desktop of the current activity.
+// Wallpaper on every desktop of the current activity. medleyos-appearance adds
+// a function that says which ones have a wallpaper that the user chose.
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var j = 0; j < desktopsArray.length; j++) {
+    if (typeof keepsWallpaper === "function" && keepsWallpaper(desktopsArray[j])) {
+        continue;
+    }
     desktopsArray[j].wallpaperPlugin = "org.kde.image";
     desktopsArray[j].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     desktopsArray[j].writeConfig("Image", "file:///usr/share/wallpapers/MedleyOSMosaic/");
