@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 
 KCM.SimpleKCM {
     id: root
@@ -41,9 +42,7 @@ KCM.SimpleKCM {
         }
     }
 
-    header: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
@@ -91,113 +90,51 @@ KCM.SimpleKCM {
                 onTriggered: kcm.restartNow()
             }
         }
-    }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
+        Section {
+            note: i18n("Updates include security fixes, so look for them often. The previous version is kept: if the new one fails, go back to it here or from the boot menu. Apps are updated separately.")
 
-        Kirigami.Icon {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: Kirigami.Units.gridUnit * 2
-            implicitWidth: Kirigami.Units.iconSizes.huge
-            implicitHeight: implicitWidth
-            source: "medleyos-logo"
-            fallback: "system-software-update"
-        }
+            Option {
+                iconName: "medleyos-logo"
+                iconSize: Kirigami.Units.iconSizes.large
+                bold: true
+                text: root.current?.number ? "MedleyOS v" + root.current.number : "MedleyOS"
+                detail: root.statusText()
 
-        Kirigami.Heading {
-            Layout.alignment: Qt.AlignHCenter
-            level: 2
-            visible: text !== ""
-            text: root.current?.number ? "MedleyOS v" + root.current.number : ""
-        }
+                QQC2.BusyIndicator {
+                    visible: root.busy
+                    running: visible
+                }
 
-        QQC2.Label {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: root.statusText()
-        }
-
-        QQC2.ProgressBar {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 14
-            visible: root.busy
-            indeterminate: true
-        }
-
-        QQC2.Button {
-            Layout.alignment: Qt.AlignHCenter
-            text: i18n("Look for Updates")
-            icon.name: "view-refresh"
-            enabled: !root.busy
-            onClicked: kcm.check()
-        }
-
-        QQC2.Label {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            opacity: 0.75
-            text: i18n("Updates include security fixes, so look for them often. The previous version is kept: if the new one fails, go back to it here or from the boot menu. Apps are updated separately.")
-        }
-
-        ColumnLayout {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: Kirigami.Units.gridUnit * 30
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.largeSpacing
-            visible: kcm.versions.length > 0
-
-            Kirigami.Heading {
-                level: 3
-                text: i18n("Installed Versions")
+                QQC2.Button {
+                    visible: !root.busy
+                    text: i18n("Look for Updates")
+                    icon.name: "view-refresh"
+                    onClicked: kcm.check()
+                }
             }
+        }
+
+        Section {
+            visible: kcm.versions.length > 0
+            title: i18n("Installed Versions")
+            note: kcm.versions.length === 1 ? i18n("There is no previous version yet. After the next update, this one appears here so that you can go back to it.") : ""
 
             Repeater {
                 model: kcm.versions
 
-                RowLayout {
+                Option {
                     id: version
 
                     required property var modelData
                     readonly property string built: modelData.date !== "" ? modelData.date : i18n("Unknown date")
+                    readonly property string state: modelData.booted && modelData.next ? i18n("In use")
+                        : modelData.booted ? i18n("In use until the restart")
+                        : modelData.next ? i18n("Starts after the restart")
+                        : modelData.download ? i18n("Downloaded again if you choose it") : i18n("On the disk")
 
-                    spacing: Kirigami.Units.largeSpacing
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        QQC2.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            text: version.modelData.number !== "" ? "MedleyOS v" + version.modelData.number : version.built
-                        }
-
-                        QQC2.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            opacity: 0.75
-                            font: Kirigami.Theme.smallFont
-                            visible: version.modelData.number !== ""
-                            text: version.built
-                        }
-
-                        QQC2.Label {
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                            opacity: 0.75
-                            font: Kirigami.Theme.smallFont
-                            text: version.modelData.booted && version.modelData.next ? i18n("In use")
-                                : version.modelData.booted ? i18n("In use until the restart")
-                                : version.modelData.next ? i18n("Starts after the restart")
-                                : version.modelData.download ? i18n("Downloaded again if you choose it") : i18n("On the disk")
-                        }
-                    }
+                    text: modelData.number !== "" ? "MedleyOS v" + modelData.number : built
+                    detail: modelData.number !== "" ? `${built}\n${state}` : state
 
                     QQC2.Button {
                         // The one that already starts needs no button.
@@ -211,14 +148,6 @@ KCM.SimpleKCM {
                         }
                     }
                 }
-            }
-
-            QQC2.Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                opacity: 0.75
-                visible: kcm.versions.length === 1
-                text: i18n("There is no previous version yet. After the next update, this one appears here so that you can go back to it.")
             }
         }
     }

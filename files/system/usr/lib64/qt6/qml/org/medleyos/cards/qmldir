@@ -1,0 +1,7 @@
+module org.medleyos.cards
+SettingsColumn 1.0 SettingsColumn.qml
+Section 1.0 Section.qml
+Option 1.0 Option.qml
+SwitchOption 1.0 SwitchOption.qml
+RadioOption 1.0 RadioOption.qml
+ProgressOption 1.0 ProgressOption.qml

@@ -312,8 +312,10 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Android Apps > "Download Again" downloads Android again and keeps the apps.
 - [ ] Changing the Anti-Cheat switch and going to another page before it ends does not freeze System Settings.
 - [ ] Windows Programs: turning Docker on shows the same warning as the assistant and offers a restart.
-- [ ] Look and Bars, with a user who had MedleyOS before Mosaic: after the update the panels are the same as before. "Use the Mosaic Desktop" changes them, with the pinned apps in the dock. "Go Back to the Previous Desktop" brings back the same panels, widgets and wallpaper, with the window buttons at the right.
-- [ ] The same with two monitors and with a wallpaper of Wallpaper Engine.
+- [ ] Look and Bars, with a user who had MedleyOS before Mosaic: after the update the panels are the same as before. "Use Mosaic" changes them, with the pinned apps in the dock, and a wallpaper that the user chose stays. "Go Back to the Previous Desktop" brings back the same panels, widgets and wallpaper, with the window buttons at the right.
+- [ ] The same with two monitors and with a wallpaper of Wallpaper Engine, which has to stay when changing to Mosaic and when going back.
+- [ ] Look and Bars > "Top bar": Translucent and Transparent let the wallpaper be seen, without blur, and the choice is still there after signing in again.
+- [ ] Every page of MedleyOS, in a small window and in a maximized one: nothing touches the edges, no text is cut, and pressing a switch or its row changes it once.
 - [ ] Summary: each switch agrees with the page of the feature, and selecting a name opens that page. Turning on Easy Anti-Cheat and turning off the copies ask first; Cancel leaves the switch as it was.
 - [ ] Look and Bars: turning off the switch of the menu puts the one of Plasma in the same place of the dock, with the same pinned apps, and turning it on brings back the other. A user who had the first Mosaic, with the menu of Plasma, can turn it on too, and also gets the window buttons with the shape of tiles.
 - [ ] Remote Access: turning it on asks for the password and shows the button to sign in to Tailscale, and at the end the address. Turning it off brings back the login screen and sleep.

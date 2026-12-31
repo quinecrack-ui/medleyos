@@ -12,8 +12,8 @@ msgstr ""
 msgid "%1 stopped without an explanation."
 msgstr "%1 se detuvo sin dar una explicación."
 
-msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and the window buttons go to the left, with the shape of the tiles of the logo."
-msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo. También cambia el fondo y los iconos, y los botones de las ventanas pasan a la izquierda, con la forma de las piezas del logotipo."
+msgid "A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom."
+msgstr "Una barra arriba con la aplicación en uso, los iconos del sistema y el reloj, y un dock abajo."
 
 msgid "Application menu"
 msgstr "Menú de aplicaciones"
@@ -36,9 +36,6 @@ msgstr "Oscuro"
 msgid "Go Back to the Previous Desktop"
 msgstr "Volver al escritorio anterior"
 
-msgid "It replaces the panels that you have now. They are saved, and you can go back to them from here."
-msgstr "Sustituye los paneles que tienes ahora. Se guardan, y puedes volver a ellos desde aquí."
-
 msgid "Light"
 msgstr "Claro"
 
@@ -48,8 +45,14 @@ msgstr "Menú con una zona para Linux, otra para Windows y otra para Android"
 msgid "Mosaic desktop"
 msgstr "Escritorio Mosaico"
 
+msgid "Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here."
+msgstr "Mosaico sustituye los paneles, los iconos y los botones de las ventanas. Si elegiste un fondo, no cambia. Los paneles que tienes ahora se guardan, y puedes volver a ellos desde aquí."
+
 msgid "No bar has an application menu that can be changed here."
 msgstr "Ninguna barra tiene un menú de aplicaciones que se pueda cambiar aquí."
+
+msgid "Opaque"
+msgstr "Opaca"
 
 msgid "Run this command as your own user, without sudo."
 msgstr "Ejecuta esta orden con tu usuario, sin sudo."
@@ -66,8 +69,14 @@ msgstr "El escritorio ha cambiado, pero los iconos no."
 msgid "The desktop could not be changed."
 msgstr "No se pudo cambiar el escritorio."
 
+msgid "The desktop that you had before is saved."
+msgstr "El escritorio que tenías antes está guardado."
+
 msgid "The files of the desktop are missing."
 msgstr "Faltan los archivos del escritorio."
+
+msgid "The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers."
+msgstr "El fondo se ve a través de ella sin desenfoque, que usaría la tarjeta gráfica todo el tiempo. Con Transparente, el texto puede leerse mal sobre algunos fondos."
 
 msgid "There is no panel with the application menu."
 msgstr "No hay ningún panel con el menú de aplicaciones."
@@ -75,11 +84,29 @@ msgstr "No hay ningún panel con el menú de aplicaciones."
 msgid "There is no previous desktop to go back to."
 msgstr "No hay ningún escritorio anterior al que volver."
 
+msgid "There is no top bar of the Mosaic desktop."
+msgstr "No hay ninguna barra superior del escritorio Mosaico."
+
+msgid "To move or change the bars, right-click one of them."
+msgstr "Para mover o cambiar las barras, haz clic derecho en una de ellas."
+
+msgid "Top bar"
+msgstr "Barra superior"
+
+msgid "Translucent"
+msgstr "Translúcida"
+
+msgid "Transparent"
+msgstr "Transparente"
+
 msgid "Turned off, the menu is the one of Plasma. The bars close for a moment when you change it."
 msgstr "Desactivado, el menú es el de Plasma. Las barras se cierran un momento al cambiarlo."
 
-msgid "Use the Mosaic Desktop"
-msgstr "Usar el escritorio Mosaico"
+msgid "Use Mosaic"
+msgstr "Usar Mosaico"
 
-msgid "You are using it. To move or change the bars, right-click one of them."
-msgstr "Lo estás usando. Para mover o cambiar las barras, haz clic derecho en una de ellas."
+msgid "You are using Mosaic"
+msgstr "Estás usando Mosaico"
+
+msgid "You are using another desktop"
+msgstr "Estás usando otro escritorio"

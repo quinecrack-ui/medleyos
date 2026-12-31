@@ -12,11 +12,59 @@ msgstr ""
 msgid "%1 stopped without an explanation."
 msgstr "%1 se detuvo sin dar una explicación."
 
+msgid "All my files"
+msgstr "Todos mis archivos"
+
+msgid "All the copies"
+msgstr "Todas las copias"
+
+msgid "Both ways to scan find the same viruses, and take about the same time to scan all your files."
+msgstr "Las dos formas de analizar encuentran los mismos virus y tardan más o menos lo mismo en analizar todos tus archivos."
+
+msgid "Copies that you have"
+msgstr "Copias que tienes"
+
 msgid "Could not run %1."
 msgstr "No se pudo ejecutar %1."
 
+msgid "Files found"
+msgstr "Archivos encontrados"
+
+msgid "Free disk space needed to make one (%)"
+msgstr "Espacio libre necesario para hacerla (%)"
+
 msgid "Isolate Windows programs"
 msgstr "Aislar los programas de Windows"
+
+msgid "Keep each copy (days)"
+msgstr "Guardar cada copia (días)"
+
+msgid "Last scan: %1"
+msgstr "Último análisis: %1"
+
+msgid "List of viruses"
+msgstr "Lista de virus"
+
+msgid "Make a copy"
+msgstr "Hacer una copia"
+
+msgid "Programs"
+msgstr "Programas"
+
+msgid "Scan them every day"
+msgstr "Analizarlos cada día"
+
+msgid "The copies are on the same disk, so they do not replace a backup on another one. The two newest are never deleted by themselves, even if they are older."
+msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro. Las dos más nuevas nunca se borran solas, aunque sean más antiguas."
+
+msgid "Update it"
+msgstr "Actualizarla"
+
+msgid "Updated: %1"
+msgstr "Actualizada: %1"
+
+msgid "Updates and scans"
+msgstr "Actualizaciones y análisis"
 
 msgid "Windows programs cannot change your documents"
 msgstr "Los programas de Windows no pueden cambiar tus documentos"
@@ -44,9 +92,6 @@ msgstr "El disco está casi lleno. No se hacen copias nuevas hasta que haya más
 
 msgid "If a virus damages your files, you can get them back from an earlier day. What you change or delete takes up space until its copies expire. Games, Android and Windows programs are not copied."
 msgstr "Si un virus daña tus archivos, puedes recuperarlos de un día anterior. Lo que cambies o borres sigue ocupando espacio hasta que sus copias caduquen. No se copian los juegos, Android ni los programas de Windows."
-
-msgid "The copies are on the same disk, so they do not replace a backup on another one."
-msgstr "Las copias están en el mismo disco, así que no sustituyen a una copia de seguridad en otro."
 
 msgid "Turn Off Automatic Copies?"
 msgstr "¿Desactivar las copias automáticas?"
@@ -99,9 +144,6 @@ msgstr "Esos valores no son válidos."
 msgid "Could not change the schedule."
 msgstr "No se pudo cambiar el horario."
 
-msgid "Make a copy:"
-msgstr "Hacer una copia:"
-
 msgid "Every 6 hours"
 msgstr "Cada 6 horas"
 
@@ -117,17 +159,8 @@ msgstr "Cada 2 días"
 msgid "Every week"
 msgstr "Cada semana"
 
-msgid "Keep each copy (days):"
-msgstr "Guardar cada copia (días):"
-
-msgid "Free disk space needed to make one (%):"
-msgstr "Espacio libre necesario para hacerla (%):"
-
 msgid "Apply"
 msgstr "Aplicar"
-
-msgid "The two newest copies are never deleted by themselves, even if they are older."
-msgstr "Las dos copias más nuevas nunca se borran solas, aunque sean más antiguas."
 
 msgid "Delete"
 msgstr "Borrar"
@@ -198,14 +231,14 @@ msgstr "%1 hora"
 msgid "%1: minute"
 msgstr "%1 minuto"
 
+msgid "You changed these options"
+msgstr "Has cambiado estas opciones"
+
 msgid "never"
 msgstr "nunca"
 
 msgid "It does not check files when you open them."
 msgstr "No comprueba los archivos al abrirlos."
-
-msgid "Update the list of viruses:"
-msgstr "Actualizar la lista de virus:"
 
 msgid "Every 3 days"
 msgstr "Cada 3 días"
@@ -219,17 +252,11 @@ msgstr "Actualizando…"
 msgid "Update Now"
 msgstr "Actualizar ahora"
 
-msgid "Scan my files:"
-msgstr "Analizar mis archivos:"
-
 msgid "Stop"
 msgstr "Detener"
 
 msgid "Scan Now"
 msgstr "Analizar ahora"
-
-msgid "List of viruses updated: %1. Last scan: %2."
-msgstr "Lista de virus actualizada: %1. Último análisis: %2."
 
 msgid "The daily scan looks at the files that changed, and once a week at all of them. It skips Steam, music, video, pictures and files larger than 400 MB. If the computer is off at that time, it is done later."
 msgstr "El análisis diario mira los archivos que han cambiado y, una vez a la semana, todos. No mira Steam, la música, los vídeos, las imágenes ni los archivos de más de 400 MB. Si el ordenador está apagado a esa hora, se hace después."
@@ -299,9 +326,6 @@ msgstr "Carga la lista de virus en cada análisis. Cada uno tarda unos 6 segundo
 
 msgid "It keeps the list of viruses loaded, so a small file takes less than a second. In exchange, about 1 GB of memory is in use all the time, also when there is no scan."
 msgstr "Mantiene cargada la lista de virus, así que un archivo pequeño tarda menos de un segundo. A cambio, hay cerca de 1 GB de memoria ocupado todo el tiempo, también cuando no se analiza nada."
-
-msgid "Both find the same viruses, and take about the same time to scan all your files."
-msgstr "Los dos encuentran los mismos virus y tardan más o menos lo mismo en analizar todos tus archivos."
 
 msgid "Could not change how ClamAV works."
 msgstr "No se pudo cambiar cómo funciona ClamAV."

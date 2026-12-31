@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Look and Bars page in System Settings > MedleyOS: dark or light colors, and
-// the Mosaic desktop for those who had MedleyOS before it. It only runs
-// medleyos-appearance.
+// Look and Bars page in System Settings > MedleyOS: dark or light colors, the
+// Mosaic desktop for those who had MedleyOS before it, its top bar and its
+// application menu. It only runs medleyos-appearance.
 
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
@@ -17,13 +18,8 @@ KCM.SimpleKCM {
     readonly property string theme: status.values.theme ?? ""
     readonly property string desktop: status.values.desktop ?? ""
     readonly property string menu: status.values.menu ?? ""
+    readonly property string bar: status.values.bar ?? "none"
     readonly property bool busy: change.running || status.running
-
-    component Paragraph: QQC2.Label {
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
 
     Command {
         id: status
@@ -33,6 +29,7 @@ KCM.SimpleKCM {
         onFinished: {
             darkButton.checked = Qt.binding(() => root.theme === "dark");
             lightButton.checked = Qt.binding(() => root.theme === "light");
+            barBox.currentIndex = barBox.indexOfValue(root.bar);
             menuSwitch.checked = Qt.binding(() => root.menu === "medleyos");
         }
     }
@@ -43,102 +40,117 @@ KCM.SimpleKCM {
         onFinished: status.run(["status", "--machine"])
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
+    QQC2.ButtonGroup {
+        id: themes
+    }
 
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: change.errorText !== "" || status.errorText !== ""
+            visible: text !== ""
             text: change.errorText || status.errorText
         }
 
-        Kirigami.Heading {
-            level: 3
-            text: i18n("Colors")
-        }
+        Section {
+            title: i18n("Colors")
 
-        QQC2.RadioButton {
-            id: darkButton
-            text: i18n("Dark")
-            checked: root.theme === "dark"
-            enabled: !root.busy
-            onClicked: change.run(["theme", "dark"])
-        }
-
-        QQC2.RadioButton {
-            id: lightButton
-            text: i18n("Light")
-            checked: root.theme === "light"
-            enabled: !root.busy
-            onClicked: change.run(["theme", "light"])
-        }
-
-        Kirigami.Heading {
-            level: 3
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            text: i18n("Mosaic desktop")
-        }
-
-        Paragraph {
-            text: i18n("A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom. It also changes the wallpaper and the icons, and the window buttons go to the left, with the shape of the tiles of the logo.")
-        }
-
-        Paragraph {
-            visible: root.desktop === "other"
-            text: i18n("It replaces the panels that you have now. They are saved, and you can go back to them from here.")
-        }
-
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
-
-            QQC2.Button {
-                visible: root.desktop === "other"
+            RadioOption {
+                id: darkButton
+                text: i18n("Dark")
+                group: themes
+                checked: root.theme === "dark"
                 enabled: !root.busy
-                icon.name: "medleyos-appearance"
-                text: i18n("Use the Mosaic Desktop")
-                onClicked: change.run(["desktop", "mosaic"])
+                onClicked: change.run(["theme", "dark"])
             }
 
-            QQC2.Button {
-                visible: root.desktop === "mosaic" && status.values.previous === "yes"
+            RadioOption {
+                id: lightButton
+                text: i18n("Light")
+                group: themes
+                checked: root.theme === "light"
                 enabled: !root.busy
-                icon.name: "edit-undo"
-                text: i18n("Go Back to the Previous Desktop")
-                onClicked: change.run(["desktop", "previous"])
-            }
-
-            QQC2.BusyIndicator {
-                visible: change.running
-                running: visible
+                onClicked: change.run(["theme", "light"])
             }
         }
 
-        Paragraph {
-            visible: root.desktop === "mosaic"
-            opacity: 0.75
-            text: i18n("You are using it. To move or change the bars, right-click one of them.")
+        Section {
+            title: i18n("Mosaic desktop")
+            text: i18n("A bar at the top with the app in use, the system icons and the clock, and a dock at the bottom.")
+            note: root.desktop === "mosaic" ? i18n("To move or change the bars, right-click one of them.") : ""
+
+            Option {
+                visible: root.desktop !== "mosaic"
+                text: i18n("You are using another desktop")
+                detail: i18n("Mosaic replaces the panels, the icons and the window buttons. A wallpaper that you chose does not change. The panels that you have now are saved, and you can go back to them from here.")
+
+                QQC2.Button {
+                    visible: !change.running
+                    enabled: !root.busy && root.desktop === "other"
+                    icon.name: "medleyos-appearance"
+                    text: i18n("Use Mosaic")
+                    onClicked: change.run(["desktop", "mosaic"])
+                }
+
+                QQC2.BusyIndicator {
+                    visible: change.running
+                    running: visible
+                }
+            }
+
+            Option {
+                visible: root.desktop === "mosaic"
+                text: i18n("You are using Mosaic")
+                detail: status.values.previous === "yes" ? i18n("The desktop that you had before is saved.") : ""
+
+                QQC2.Button {
+                    visible: status.values.previous === "yes" && !change.running
+                    enabled: !root.busy
+                    icon.name: "edit-undo"
+                    text: i18n("Go Back to the Previous Desktop")
+                    onClicked: change.run(["desktop", "previous"])
+                }
+
+                QQC2.BusyIndicator {
+                    visible: change.running
+                    running: visible
+                }
+            }
+
+            Option {
+                visible: root.desktop === "mosaic" && root.bar !== "none"
+                text: i18n("Top bar")
+                detail: i18n("The wallpaper is seen through it without blur, which would use the graphics card all the time. With Transparent, the text can be hard to read on some wallpapers.")
+
+                QQC2.ComboBox {
+                    id: barBox
+                    textRole: "text"
+                    valueRole: "value"
+                    enabled: !root.busy
+                    Accessible.name: i18n("Top bar")
+                    model: [
+                        { value: "opaque", text: i18n("Opaque") },
+                        { value: "translucent", text: i18n("Translucent") },
+                        { value: "transparent", text: i18n("Transparent") }
+                    ]
+                    onActivated: change.run(["bar", currentValue])
+                }
+            }
         }
 
-        Kirigami.Heading {
-            level: 3
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            text: i18n("Application menu")
-        }
+        Section {
+            title: i18n("Application menu")
 
-        QQC2.Switch {
-            id: menuSwitch
-            text: i18n("Menu with an area for Linux, Windows and Android")
-            checked: root.menu === "medleyos"
-            enabled: !root.busy && root.menu !== "" && root.menu !== "other"
-            onClicked: change.run(["menu", checked ? "medleyos" : "plasma"])
-        }
-
-        Paragraph {
-            opacity: 0.75
-            text: root.menu === "other"
-                ? i18n("No bar has an application menu that can be changed here.")
-                : i18n("Turned off, the menu is the one of Plasma. The bars close for a moment when you change it.")
+            SwitchOption {
+                id: menuSwitch
+                text: i18n("Menu with an area for Linux, Windows and Android")
+                detail: root.menu === "other"
+                    ? i18n("No bar has an application menu that can be changed here.")
+                    : i18n("Turned off, the menu is the one of Plasma. The bars close for a moment when you change it.")
+                checked: root.menu === "medleyos"
+                enabled: !root.busy && root.menu !== "" && root.menu !== "other"
+                onToggled: change.run(["menu", checked ? "medleyos" : "plasma"])
+            }
         }
     }
 }

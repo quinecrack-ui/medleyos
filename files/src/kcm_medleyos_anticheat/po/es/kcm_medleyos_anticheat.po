@@ -15,6 +15,24 @@ msgstr "No se pudieron leer los ajustes actuales: %1"
 msgid "Could not run %1."
 msgstr "No se pudo ejecutar %1."
 
+msgid "Easy Anti-Cheat"
+msgstr "Easy Anti-Cheat"
+
+msgid "It needs a restart"
+msgstr "Necesita reiniciar"
+
+msgid "It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games."
+msgstr "Activa el lockdown del kernel y otros ajustes del kernel, que desactivan la hibernación y bloquean las herramientas de undervolt y algunas de control de ventiladores. Déjalo desactivado si no juegas a estos juegos."
+
+msgid "Needed by games that use Easy Anti-Cheat on Linux, such as Fortnite."
+msgstr "Lo necesitan los juegos que usan Easy Anti-Cheat en Linux, como Fortnite."
+
+msgid "Other requirements"
+msgstr "Otros requisitos"
+
+msgid "Secure Boot, TPM and what else these games look at"
+msgstr "Secure Boot, TPM y lo demás que comprueban estos juegos"
+
 msgid "The change was interrupted. Nothing was changed."
 msgstr "El cambio se interrumpió. No se ha cambiado nada."
 
@@ -26,6 +44,9 @@ msgstr "No se pudo reiniciar el ordenador. Reinícialo desde el menú de aplicac
 
 msgid "Secure Boot is off. With it off, the anti-cheat settings stop the Nvidia driver from loading and the computer would start with a black screen. Enable Secure Boot in the firmware setup, then come back here."
 msgstr "Secure Boot está desactivado. Sin él, los ajustes de antitrampas impiden que se cargue el driver de Nvidia y el ordenador arrancaría con la pantalla en negro. Activa Secure Boot en la configuración del firmware y vuelve aquí."
+
+msgid "This can take a minute…"
+msgstr "Puede tardar un minuto…"
 
 msgid "Unsigned kernel modules were loaded during this session, and the anti-cheat settings would stop them from loading. Remove them and restart the computer, then come back here."
 msgstr "En esta sesión se han cargado módulos del kernel sin firmar, y los ajustes de antitrampas impedirían cargarlos. Quítalos, reinicia el ordenador y vuelve aquí."
@@ -39,20 +60,11 @@ msgstr "Reinicia el ordenador para aplicar el cambio."
 msgid "Restart Now"
 msgstr "Reiniciar ahora"
 
-msgid "Support for games with Easy Anti-Cheat:"
-msgstr "Soporte para juegos con Easy Anti-Cheat:"
-
 msgid "Support for games with Easy Anti-Cheat"
 msgstr "Soporte para juegos con Easy Anti-Cheat"
 
-msgid "Needed by games that use Easy Anti-Cheat on Linux, such as Fortnite. It turns on kernel lockdown and other kernel settings, which disable hibernation and block undervolting and some fan control tools. Leave it off if you do not play these games."
-msgstr "Lo necesitan los juegos que usan Easy Anti-Cheat en Linux, como Fortnite. Activa el lockdown del kernel y otros ajustes del kernel, que desactivan la hibernación y bloquean las herramientas de undervolt y algunas de control de ventiladores. Déjalo desactivado si no juegas a estos juegos."
-
 msgid "Some of these settings are set and others are not. Turn the switch on to set all of them."
 msgstr "Algunos de estos ajustes están puestos y otros no. Activa el interruptor para ponerlos todos."
-
-msgid "Other requirements:"
-msgstr "Otros requisitos:"
 
 msgid "Check This Computer…"
 msgstr "Comprobar este equipo…"

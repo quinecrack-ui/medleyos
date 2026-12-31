@@ -8,18 +8,13 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
     id: root
 
     readonly property bool turnedOn: status.values.enabled === "yes"
-
-    component Paragraph: QQC2.Label {
-        Layout.fillWidth: true
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-    }
 
     Command {
         id: status
@@ -35,48 +30,27 @@ KCM.SimpleKCM {
         onFinished: status.run(["status", "--machine"])
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
-
+    SettingsColumn {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             type: Kirigami.MessageType.Error
-            visible: change.errorText !== "" || status.errorText !== ""
+            visible: text !== ""
             text: change.errorText || status.errorText
         }
 
-        RowLayout {
-            spacing: Kirigami.Units.largeSpacing
+        Section {
+            text: i18n("Wallpaper Engine is a paid program from Steam, and it is not part of MedleyOS. If you have it, the wallpaper that you choose in it appears on the desktop by itself.")
+            note: status.values.installed === "yes" ? i18n("If Wallpaper Engine is open, close it and open it again after changing this.") : ""
 
-            QQC2.Switch {
+            SwitchOption {
                 id: turnedOnSwitch
-                // No "On" or "Off" text: the color says it.
+                text: i18n("Show on the desktop the wallpaper chosen in Wallpaper Engine")
+                detail: status.values.installed === "no" ? i18n("Wallpaper Engine is not installed in Steam, so this does nothing now.")
+                                                         : i18n("To go back to a picture, choose one in the wallpaper settings of the desktop.")
                 checked: root.turnedOn
                 enabled: status.values.enabled !== undefined && !change.running && !status.running
-                Accessible.name: label.text
                 onToggled: change.run([checked ? "enable" : "disable"])
             }
-
-            Paragraph {
-                id: label
-                text: i18n("Show on the desktop the wallpaper chosen in Wallpaper Engine")
-            }
-        }
-
-        Paragraph {
-            text: i18n("Wallpaper Engine is a paid program from Steam, and it is not part of MedleyOS. If you have it, the wallpaper that you choose in it appears on the desktop by itself. To go back to a picture, choose one in the wallpaper settings of the desktop.")
-        }
-
-        Paragraph {
-            visible: status.values.installed === "no"
-            opacity: 0.75
-            text: i18n("Wallpaper Engine is not installed in Steam, so this does nothing now.")
-        }
-
-        Paragraph {
-            visible: status.values.installed === "yes"
-            opacity: 0.75
-            text: i18n("If Wallpaper Engine is open, close it and open it again after changing this.")
         }
     }
 }

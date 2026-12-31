@@ -7,14 +7,12 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.medleyos.cards
 import org.medleyos.settings
 
-Kirigami.AbstractCard {
+Option {
     id: feature
 
-    required property string title
-    required property string detail
-    required property string iconName
     // Page of System Settings with all its options.
     required property string page
     // Command of the feature, and what turns it on and off.
@@ -53,69 +51,35 @@ Kirigami.AbstractCard {
         control.checked = Qt.binding(() => feature.turnedOn);
     }
 
-    Layout.fillWidth: true
-    Layout.fillHeight: true
+    interactive: true
+    onActivated: pageRequested()
+    activeFocusOnTab: true
+    Keys.onReturnPressed: pageRequested()
+    Keys.onSpacePressed: pageRequested()
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.description: i18n("Open its page")
 
-    contentItem: RowLayout {
-        spacing: Kirigami.Units.largeSpacing
+    QQC2.Button {
+        visible: feature.loaded && feature.needsPage && !feature.turnedOn
+        text: i18n("Set Up…")
+        Accessible.name: i18n("Set up %1", feature.text)
+        onClicked: feature.pageRequested()
+    }
 
-        Kirigami.Icon {
-            implicitWidth: Kirigami.Units.iconSizes.medium
-            implicitHeight: implicitWidth
-            source: feature.iconName
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
-
-            Kirigami.LinkButton {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignLeft
-                color: Kirigami.Theme.textColor
-                font.weight: Font.Bold
-                font.underline: hover.hovered || activeFocus
-                elide: Text.ElideRight
-                text: feature.title
-                Accessible.description: i18n("Open its page")
-                onClicked: feature.pageRequested()
-
-                HoverHandler {
-                    id: hover
-                }
-            }
-
-            QQC2.Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
-                opacity: 0.75
-                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                text: change.running ? i18n("This can take a minute…") : feature.detail
-            }
-        }
-
-        QQC2.Button {
-            visible: feature.loaded && feature.needsPage && !feature.turnedOn
-            text: i18n("Set Up…")
-            Accessible.name: i18n("Set up %1", feature.title)
-            onClicked: feature.pageRequested()
-        }
-
-        QQC2.Switch {
-            id: control
-            // No "On" or "Off" text: the color says it.
-            visible: !feature.needsPage || feature.turnedOn || !feature.loaded
-            checked: feature.turnedOn
-            enabled: feature.loaded && !change.running && !status.running
-            Accessible.name: feature.title
-            onToggled: {
-                if (checked ? feature.questionOn : feature.questionOff) {
-                    question.turnOn = checked;
-                    question.open();
-                } else {
-                    feature.apply(checked);
-                }
+    QQC2.Switch {
+        id: control
+        // No "On" or "Off" text: the color says it.
+        visible: !feature.needsPage || feature.turnedOn || !feature.loaded
+        checked: feature.turnedOn
+        enabled: feature.loaded && !change.running && !status.running
+        Accessible.name: feature.text
+        onToggled: {
+            if (checked ? feature.questionOn : feature.questionOff) {
+                question.turnOn = checked;
+                question.open();
+            } else {
+                feature.apply(checked);
             }
         }
     }

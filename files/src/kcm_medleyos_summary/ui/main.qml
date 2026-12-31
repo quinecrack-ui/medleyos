@@ -9,6 +9,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.medleyos.cards
 import org.medleyos.settings
 
 KCM.SimpleKCM {
@@ -88,46 +89,32 @@ KCM.SimpleKCM {
         }
     }
 
-    ColumnLayout {
-        spacing: Kirigami.Units.largeSpacing
+    QQC2.ButtonGroup {
+        id: themes
+    }
 
-        RowLayout {
-            spacing: Kirigami.Units.gridUnit
-
-            Kirigami.Icon {
-                implicitWidth: Kirigami.Units.iconSizes.huge
-                implicitHeight: implicitWidth
-                source: "medleyos-logo"
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                Kirigami.Heading {
-                    level: 1
-                    text: root.number ? "MedleyOS v" + root.number : "MedleyOS"
-                }
-
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: root.stateText()
-                }
+    SettingsColumn {
+        Section {
+            Option {
+                iconName: "medleyos-logo"
+                iconSize: Kirigami.Units.iconSizes.huge
+                bold: true
+                text: root.number ? "MedleyOS v" + root.number : "MedleyOS"
+                detail: root.stateText()
 
                 QQC2.Button {
                     text: i18n("Look for Updates…")
-                    icon.name: "medleyos-updates"
                     onClicked: root.openPage("kcm_medleyos_updates")
                 }
             }
 
-            ColumnLayout {
-                spacing: 0
+            Option {
+                text: i18n("Colors")
 
                 QQC2.RadioButton {
                     id: darkButton
                     text: i18n("Dark")
+                    QQC2.ButtonGroup.group: themes
                     checked: root.theme === "dark"
                     enabled: !changeLook.running && !look.running
                     onClicked: changeLook.run(["theme", "dark"])
@@ -136,6 +123,7 @@ KCM.SimpleKCM {
                 QQC2.RadioButton {
                     id: lightButton
                     text: i18n("Light")
+                    QQC2.ButtonGroup.group: themes
                     checked: root.theme === "light"
                     enabled: !changeLook.running && !look.running
                     onClicked: changeLook.run(["theme", "light"])
@@ -143,28 +131,13 @@ KCM.SimpleKCM {
             }
         }
 
-        Kirigami.Heading {
-            Layout.topMargin: Kirigami.Units.largeSpacing
-            level: 3
-            text: i18n("Features of MedleyOS")
-        }
-
-        QQC2.Label {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: i18n("All of them are optional. Select a name to see its page, with the rest of its options.")
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: root.width > Kirigami.Units.gridUnit * 40 ? 2 : 1
-            uniformCellWidths: true
-            columnSpacing: Kirigami.Units.largeSpacing
-            rowSpacing: Kirigami.Units.largeSpacing
+        Section {
+            title: i18n("Apps and games")
+            text: i18n("All these features are optional. Select one to see its page, with the rest of its options.")
 
             Feature {
                 id: winboat
-                title: i18n("WinBoat")
+                text: i18n("WinBoat")
                 detail: i18n("For the Windows programs that Wine cannot run")
                 iconName: "medleyos-windows"
                 page: "kcm_medleyos_windows"
@@ -181,7 +154,7 @@ KCM.SimpleKCM {
 
             Feature {
                 id: arm
-                title: i18n("Apps for ARM Phones")
+                text: i18n("Apps for ARM Phones")
                 detail: values.android === "no" ? i18n("Set up Android first") : i18n("Opens the Android apps made only for phones")
                 iconName: "medleyos-android"
                 page: "kcm_medleyos_android"
@@ -200,7 +173,7 @@ KCM.SimpleKCM {
 
             Feature {
                 id: anticheat
-                title: i18n("Easy Anti-Cheat")
+                text: i18n("Easy Anti-Cheat")
                 detail: values.blocker ? i18n("This computer needs a change first") : i18n("For games such as Fortnite. It needs a restart")
                 iconName: "medleyos-anticheat"
                 page: "kcm_medleyos_anticheat"
@@ -215,10 +188,14 @@ KCM.SimpleKCM {
                 onChanged: root.restartNeeded = true
                 onPageRequested: root.openPage(page)
             }
+        }
+
+        Section {
+            title: i18n("Security")
 
             Feature {
                 id: isolation
-                title: i18n("Isolate Windows Programs")
+                text: i18n("Isolate Windows Programs")
                 detail: i18n("They cannot change your documents")
                 iconName: "medleyos-isolation"
                 page: "kcm_medleyos_protection"
@@ -231,7 +208,7 @@ KCM.SimpleKCM {
 
             Feature {
                 id: copies
-                title: i18n("Automatic Copies")
+                text: i18n("Automatic Copies")
                 detail: values.supported === "no" ? i18n("The home folder of this computer does not use Btrfs") : i18n("Of your home folder, to recover files")
                 iconName: "medleyos-copies"
                 page: "kcm_medleyos_protection"
@@ -248,7 +225,7 @@ KCM.SimpleKCM {
 
             Feature {
                 id: antivirus
-                title: i18n("Antivirus")
+                text: i18n("Antivirus")
                 detail: i18n("Scans with a right click, or at a fixed time")
                 iconName: "medleyos-protection"
                 page: "kcm_medleyos_protection"
@@ -261,7 +238,7 @@ KCM.SimpleKCM {
 
             Feature {
                 id: remote
-                title: i18n("Remote Access")
+                text: i18n("Remote Access")
                 detail: i18n("Use this computer from another one")
                 iconName: "medleyos-remote"
                 page: "kcm_medleyos_remote"
@@ -274,10 +251,14 @@ KCM.SimpleKCM {
                 textOff: i18n("If you are using this computer from another one now, the connection is lost.")
                 onPageRequested: root.openPage(page)
             }
+        }
+
+        Section {
+            title: i18n("Desktop")
 
             Feature {
                 id: wallpaper
-                title: i18n("Wallpaper Engine")
+                text: i18n("Wallpaper Engine")
                 detail: values.installed === "no" ? i18n("Not installed in Steam, so it does nothing now") : i18n("Shows on the desktop the wallpaper that you choose in it")
                 iconName: "medleyos-wallpaper"
                 page: "kcm_medleyos_wallpaper"

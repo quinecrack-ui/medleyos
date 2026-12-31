@@ -21,8 +21,11 @@ msgstr "Si Wallpaper Engine está abierto, ciérralo y ábrelo otra vez después
 msgid "Show on the desktop the wallpaper chosen in Wallpaper Engine"
 msgstr "Mostrar en el escritorio el fondo elegido en Wallpaper Engine"
 
-msgid "Wallpaper Engine is a paid program from Steam, and it is not part of MedleyOS. If you have it, the wallpaper that you choose in it appears on the desktop by itself. To go back to a picture, choose one in the wallpaper settings of the desktop."
-msgstr "Wallpaper Engine es un programa de pago de Steam y no forma parte de MedleyOS. Si lo tienes, el fondo que elijas en él aparece solo en el escritorio. Para volver a una imagen, elige una en los ajustes de fondo del escritorio."
+msgid "To go back to a picture, choose one in the wallpaper settings of the desktop."
+msgstr "Para volver a una imagen, elige una en los ajustes de fondo del escritorio."
+
+msgid "Wallpaper Engine is a paid program from Steam, and it is not part of MedleyOS. If you have it, the wallpaper that you choose in it appears on the desktop by itself."
+msgstr "Wallpaper Engine es un programa de pago de Steam y no forma parte de MedleyOS. Si lo tienes, el fondo que elijas en él aparece solo en el escritorio."
 
 msgid "Wallpaper Engine is not installed in Steam, so this does nothing now."
 msgstr "Wallpaper Engine no está instalado en Steam, así que ahora esto no hace nada."
