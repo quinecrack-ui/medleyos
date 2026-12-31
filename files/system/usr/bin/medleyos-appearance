@@ -152,6 +152,14 @@ function thickness(size) {{ return 2 * Math.ceil(gridUnit * size / 2); }}
 """
 
 
+def start_shell(action="start"):
+    """Starts Plasma's desktop. Its service allows three starts in a minute, for
+    when it crashes, and changing the desktop several times also counts: without
+    "reset-failed", the screen would stay black."""
+    run(["systemctl", "--user", "reset-failed", SHELL_SERVICE])
+    run(["systemctl", "--user", action, SHELL_SERVICE])
+
+
 def fail(message):
     print(message)
     sys.exit(1)
@@ -401,7 +409,7 @@ def restore_mosaic():
     except (OSError, UnicodeDecodeError):
         fail("The current desktop could not be saved, so nothing was changed.")
     finally:
-        run(["systemctl", "--user", "start", SHELL_SERVICE])
+        start_shell()
     return True
 
 
@@ -430,7 +438,7 @@ def set_mosaic():
         fail("The desktop could not be changed.")
     # The dock of a session that is already open does not read the apps that
     # the layout pins to it until Plasma starts again.
-    run(["systemctl", "--user", "restart", SHELL_SERVICE])
+    start_shell("restart")
     use_mosaic_look()
 
 
@@ -463,7 +471,7 @@ def set_previous():
         panels.write_text(with_live_wallpaper(panels.read_text(encoding="utf-8"), current),
                           encoding="utf-8")
     finally:
-        run(["systemctl", "--user", "start", SHELL_SERVICE])
+        start_shell()
     set_buttons("MS", "HIAX", "org.kde.breeze", "Breeze")
     set_icons(BREEZE.get(current_theme(), "breeze-dark"))
 
@@ -501,7 +509,7 @@ def set_menu(name):
         content = path.read_text(encoding="utf-8")
         path.write_text(replace_menu(content, MENUS[menu], MENUS[name]), encoding="utf-8")
     finally:
-        run(["systemctl", "--user", "start", SHELL_SERVICE])
+        start_shell()
     # The first Mosaic had the buttons of Breeze. Plasma copies the values of
     # the global theme to ~/.config/kdedefaults only once for each user, so
     # those of a newer version do not arrive with the update.

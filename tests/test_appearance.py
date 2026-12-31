@@ -90,6 +90,8 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "mosaic panels")
         self.assertEqual(self.buttons(), ["XIA", "", "org.medleyos.decoration", "MedleyOS"])
         self.assertIn(["systemctl", "--user", "restart", appearance.SHELL_SERVICE], self.commands)
+        # Without it, the third change in a minute leaves the screen black.
+        self.assertIn(["systemctl", "--user", "reset-failed", appearance.SHELL_SERVICE], self.commands)
         self.commands.clear()
         appearance.set_previous()
         self.assertEqual(self.panels.read_text(encoding="utf-8"), "old panels")
@@ -187,7 +189,7 @@ class DesktopTest(unittest.TestCase):
         self.assertEqual(self.panels.read_text(encoding="utf-8"),
                          self.closing.replace("kde.plasma.kickoff\n", "medleyos.menu\n")
                          .replace("popupWidth=640\n", ""))
-        self.assertEqual([command[2] for command in self.commands], ["stop", "start"])
+        self.assertEqual([command[2] for command in self.commands], ["stop", "reset-failed", "start"])
 
     def test_the_menu_brings_the_buttons_to_the_first_mosaic(self):
         self.closing = "[Applets][3]\nplugin=org.kde.plasma.kickoff\n"

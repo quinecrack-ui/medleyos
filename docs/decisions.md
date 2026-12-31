@@ -146,6 +146,7 @@ Going from Mosaic to the previous desktop and back put the bar and the dock of n
 
 - `desktop previous` now saves Plasma's files before changing them (`~/.local/state/medleyos/desktop-mosaic`), as `desktop mosaic` already did with the other desktop.
 - `desktop mosaic` takes only the panels from that copy. The wallpaper and what is on the desktop are those of now, as when Mosaic is used for the first time.
+- The service of Plasma's desktop allows three starts in a minute, a limit for crashes. Each change of desktop or menu is also a start, so the fourth left the screen black. The command clears that count (`systemctl reset-failed`) before each start.
 - Plasma gives a number to each panel, desktop and widget. If a new one took a number of the saved panels, for example with a new screen, the copy is not used and the user gets the Mosaic of new users.
 - The page has the options of the dock and of the bar that people change the most: background, hiding, size and the gap to the edge. The rest is in Plasma's own editor. They are properties of Plasma's scripting, so both places show the same value.
 - The background of the dock is the one of Plasma, with its blur. The bar avoids it because one of its widgets draws the background, but the dock can have the menu of Plasma, which cannot. It is opaque unless the user changes it, and the page tells the cost.
