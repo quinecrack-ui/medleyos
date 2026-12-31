@@ -216,6 +216,8 @@ def main(arguments):
                 show_list(len(arguments) == 2)
             case ["with", "winboat", file]:
                 windows.open_with_winboat(real_file(file))
+            case ["restart-winboat", file]:  # the button of a notification
+                windows.restart_winboat(real_file(file))
             case ["with", "bottles", file]:
                 windows.open_with_bottles(real_file(file))
             case ["system", file]:

@@ -13,11 +13,16 @@ reach") moves to a bottle of its own. In the functions, "bottle" is the name of
 that one, app["bottle"], or None for the bottle of all programs.
 """
 
+import base64
+import hashlib
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -709,7 +714,7 @@ def execute(target, arguments, folder, name, checksum=None, open_after=False, fi
 def fail_program(name, target):
     """Says that a program does not work, and offers WinBoat if it is ready."""
     text = _("Wine, which runs Windows programs, could not open it.")
-    if winboat_ready() and isinstance(target, Path) and shared_path(target):
+    if isinstance(target, Path) and winboat_ready():
         raise Failure(_("%s does not work") % name + ". " + text,
                       (_("Open with WinBoat"),
                        [desktop.COMMAND, "with", "winboat", str(target)]))
@@ -793,34 +798,63 @@ def open_with_bottles(path):
 
 # --- WinBoat ---
 
-# WinBoat 0.9 (src/renderer/lib/constants.ts and data/docker.ts).
+# WinBoat 0.9 (src/renderer/lib/constants.ts, config.ts and data/docker.ts).
 WINBOAT = Path.home() / ".winboat"
+WINBOAT_APP = Path.home() / "Applications/WinBoat.AppImage"
 CONTAINER = "WinBoat"
 RDP_PORT, API_PORT = 3389, 7148
+SETTINGS = ["systemsettings", "kcm_medleyos_windows"]
+# Name of the drive with the folder of the file, only for that program.
+SHARE = "MedleyOS"
+CONNECTION_WAITS = (20, 40, 80)  # seconds for a program to start
 
 
-def winboat_ready():
-    """WinBoat has a Windows installed, and Docker is on."""
-    return (WINBOAT / "docker-compose.yml").is_file() and subprocess.run(
-        ["docker", "container", "inspect", CONTAINER], stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, check=False).returncode == 0 if shutil.which("docker") else False
-
-
-def shared_path(path):
-    """Path of a file as that Windows sees it, or None.
-
-    WinBoat shares the home folder, which appears as \\\\host.lan\\Data.
-    """
+def engine():
+    """Program that runs the container: Docker, or Podman if chosen in WinBoat."""
     try:
-        inside = Path(path).resolve().relative_to(Path.home().resolve())
-    except ValueError:
-        return None
-    return "\\\\host.lan\\Data\\" + "\\".join(inside.parts)
+        config = json.loads((WINBOAT / "winboat.config.json").read_text(encoding="utf-8"))
+        return "podman" if config.get("containerRuntime") == "Podman" else "docker"
+    except (OSError, ValueError, AttributeError):
+        return "docker"
 
 
 def docker(*arguments):
-    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run([engine(), *arguments], capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def winboat_problem():
+    """What is missing to use WinBoat, as a Failure, or None if nothing is."""
+    # Only its id: the rest has the password, and the output goes to the log.
+    code, error = desktop.run([engine(), "container", "inspect", "--format", "{{.Id}}", CONTAINER])
+    if code == 0:
+        return None
+    error = error.lower()
+    if "no such container" in error:
+        if WINBOAT_APP.exists():
+            return Failure(_("WinBoat does not have a Windows yet. Open WinBoat and install it there. "
+                             "It takes a while, and WinBoat shows the progress."),
+                           (_("Open WinBoat"), [str(WINBOAT_APP), "--no-sandbox"]))
+        return Failure(_("WinBoat is not installed. Install it in System Settings > Windows Programs."),
+                       (_("Open the Settings"), SETTINGS))
+    if "permission denied" in error:
+        return Failure(_("Your user cannot use Docker yet. Restart the computer. If this appears "
+                         "again, turn Docker off and on in System Settings > Windows Programs."),
+                       (_("Open the Settings"), SETTINGS))
+    if subprocess.run(["systemctl", "--quiet", "is-enabled", "docker.socket"],
+                      stderr=subprocess.DEVNULL, check=False).returncode:
+        return Failure(_("Docker is off, and WinBoat needs it. Turn it on in System Settings > "
+                         "Windows Programs."), (_("Open the Settings"), SETTINGS))
+    return Failure(_("Docker is on but does not work. Restart the computer. The error is in %s.")
+                   % desktop.LOG)
+
+
+def winboat_ready():
+    """WinBoat has a Windows, and Docker works."""
+    return winboat_problem() is None
 
 
 def host_port(port):
@@ -831,46 +865,175 @@ def host_port(port):
 
 def is_online():
     port = host_port(API_PORT)
+    if port is None:  # a stopped container has no ports
+        return False
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=3) as response:
-            return port is not None and response.status == 200
+            return response.status == 200
     except (OSError, urllib.error.URLError, ValueError):
         return False
 
 
+def start_winboat():
+    """Starts the Windows of WinBoat and waits for it."""
+    with desktop.Progress(_("Starting the Windows of WinBoat")) as progress:
+        progress.update(_("It can take a few minutes."))
+        # WinBoat can also pause it, and then "start" fails.
+        docker("unpause", CONTAINER)
+        docker("start", CONTAINER)
+        for _attempt in range(100):
+            if is_online():
+                return
+            time.sleep(3)
+    raise Failure(_("The Windows of WinBoat did not start, or is still being installed. "
+                    "Open WinBoat to see it."),
+                  (_("Open WinBoat"), [str(WINBOAT_APP), "--no-sandbox"])
+                  if WINBOAT_APP.exists() else None)
+
+
+# These run in Windows, in PowerShell. They copy the file to Windows first: the
+# drive with its folder disappears when another program is opened. A program
+# with .dll files next to it needs its folder, and runs from the drive.
+# The file "started" tells connect() that Windows received the order, and
+# avoids running it twice.
+OPEN_START = r"""foreach ($attempt in 1..20) {
+    if (Test-Path '\\tsclient\Started\started') { exit }
+    try { [IO.File]::Open('\\tsclient\Started\started', 'CreateNew').Close(); break }
+    catch { Start-Sleep -Milliseconds 500 }
+}
+"""
+OPEN_EXE = r"""$source = Get-Item -LiteralPath '%(source)s'
+$folder = Join-Path $env:TEMP 'MedleyOS\%(id)s'
+$file = Join-Path $folder $source.Name
+if (Test-Path (Join-Path ([Management.Automation.WildcardPattern]::Escape($source.DirectoryName)) '*.dll')) {
+    $folder = $source.DirectoryName
+    $file = $source.FullName
+} else {
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    Copy-Item -LiteralPath $source.FullName -Destination $file -Force -ErrorAction SilentlyContinue
+}
+$start = New-Object Diagnostics.ProcessStartInfo $file
+$start.WorkingDirectory = $folder
+$start.UseShellExecute = $true
+$process = [Diagnostics.Process]::Start($start)
+if ($process) { $process.WaitForExit() }
+"""
+# Windows does not install .msi files from a remote desktop, which is how
+# WinBoat shows the programs, unless an administrator allows it.
+OPEN_MSI = r"""$source = Get-Item -LiteralPath '%(source)s'
+$folder = Join-Path $env:TEMP 'MedleyOS\%(id)s'
+$file = Join-Path $folder $source.Name
+New-Item -ItemType Directory -Force $folder | Out-Null
+Copy-Item -LiteralPath $source.FullName -Destination $file -Force
+$policy = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer'
+Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList (
+    "/c reg add $policy /v EnableAdminTSRemote /t REG_DWORD /d 1 /f & msiexec.exe /i `"$file`"")
+"""
+
+
+def close_connections(port):
+    """Closes the windows of WinBoat that are open, without closing their programs.
+
+    Windows accepts one connection at a time. With a second one, the programs
+    of both disappear. After closing the first one, they come back with the new.
+    """
+    output = subprocess.run(["ss", "-Htnp", "dst", f"127.0.0.1:{port}"], capture_output=True,
+                            text=True, check=False).stdout
+    pids = {int(pid) for pid in re.findall(r'"xfreerdp[^"]*",pid=(\d+)', output)}
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    for _attempt in range(50):
+        if not any(Path(f"/proc/{pid}").exists() for pid in pids):
+            break
+        time.sleep(0.1)
+
+
+def connect(arguments, port):
+    """Opens a program of WinBoat and waits until it closes. Returns (exit code, output).
+
+    Sometimes Windows accepts the connection and then neither shows its windows
+    nor runs the program, so this connects again until the program starts.
+    """
+    results, asked = [], threading.Event()
+
+    def on_line(line):
+        if "LOGON_MSG_BUMP_OPTIONS" in line:
+            asked.set()
+
+    def client(folder):
+        # Without stdbuf, its messages arrive when it closes.
+        results.append(desktop.run(["stdbuf", "-oL", "xfreerdp", "/args-from:stdin"], on_line,
+                                   "\n".join([f"/drive:Started,{folder}", *arguments]) + "\n"))
+
+    with tempfile.TemporaryDirectory(
+            prefix="medleyos-winboat-", dir=os.environ.get("XDG_RUNTIME_DIR")) as folder:
+        for wait in CONNECTION_WAITS:
+            thread = threading.Thread(target=client, args=(folder,))
+            # Another file opened meanwhile waits for this one to start.
+            with desktop.lock("winboat"):
+                close_connections(port)
+                thread.start()
+                end = time.monotonic() + wait
+                while (thread.is_alive() and not Path(folder, "started").exists()
+                       and (asked.is_set() or time.monotonic() < end)):
+                    time.sleep(0.2)
+                again = (thread.is_alive() and not Path(folder, "started").exists()
+                         and wait != CONNECTION_WAITS[-1])
+                if again:
+                    close_connections(port)
+            thread.join()
+            if not again:
+                break
+    return results[-1]
+
+
+def restart_winboat(path):
+    docker("restart", CONTAINER)
+    open_with_winboat(path)
+
+
 def open_with_winboat(path):
-    if not winboat_ready():
-        raise Failure(_("WinBoat is not ready. Set it up in System Settings > Windows Programs, "
-                        "and open it once to install Windows."),
-                      (_("Open the Settings"), ["systemsettings", "kcm_medleyos_windows"]))
-    program = shared_path(path)
-    if not program:
-        raise Failure(_("WinBoat can only open files of your home folder. Copy the file there."))
+    problem = winboat_problem()
+    if problem:
+        raise problem
     if not is_online():
-        with desktop.Progress(_("Starting the Windows of WinBoat")) as progress:
-            progress.update(_("It can take a few minutes."))
-            docker("start", CONTAINER)
-            for _attempt in range(100):
-                if is_online():
-                    break
-                time.sleep(3)
-            else:
-                raise Failure(_("The Windows of WinBoat did not start. Open WinBoat to see why."))
+        start_winboat()
+    path = Path(path).resolve()
     settings = json.loads(docker("container", "inspect", "--format", "{{json .Config.Env}}",
                                  CONTAINER) or "[]")
     values = dict(line.split("=", 1) for line in settings if "=" in line)
     name = re.sub(r"[^\w .-]", "", path.stem) or "Windows"
-    if path.suffix.lower() == ".msi":
-        app = f'/app:program:C:\\Windows\\System32\\msiexec.exe,name:{name},cmd:/i "{program}"'
-    else:
-        app = f"/app:program:{program},name:{name}"
-    # The same arguments as WinBoat. They go through the standard input, so
-    # that the password is not in the list of processes.
+    # WinBoat shares nothing with Windows unless the user chose it. This drive
+    # has only the folder of the file, and only while the program is open.
+    script = OPEN_START + (OPEN_MSI if path.suffix.lower() == ".msi" else OPEN_EXE) % {
+        "source": f"\\\\tsclient\\{SHARE}\\{path.name}".replace("'", "''"),
+        "id": hashlib.sha256(str(path).encode()).hexdigest()[:12]}
+    # PowerShell on its own leaves a black window, even when it is hidden.
+    app = (f"/app:program:C:\\Windows\\System32\\conhost.exe,name:{name},"
+           "cmd:--headless powershell.exe -ExecutionPolicy Bypass -EncodedCommand "
+           + base64.b64encode(script.encode("utf-16-le")).decode())
+    port = host_port(RDP_PORT)
+    # The same arguments as WinBoat, and quotes for names with commas. They go
+    # through the standard input, so that the password is not in the list of
+    # processes.
     arguments = [f"/u:{values.get('USERNAME', '')}", f"/p:{values.get('PASSWORD', '')}",
-                 "/v:127.0.0.1", f"/port:{host_port(RDP_PORT)}", "/cert:ignore", "+clipboard",
+                 "/v:127.0.0.1", f"/port:{port}", "/cert:ignore", "+clipboard",
                  "/sound:sys:pulse", "/microphone:sys:pulse", "/floatbar", "/compression",
-                 "/sec:tls", "-wallpaper", f"/wm-class:winboat-{name}", app]
+                 "/sec:tls", "-wallpaper", f'/drive:{SHARE},"{path.parent}"',
+                 f"/wm-class:winboat-{name}", app]
     started = time.monotonic()
-    code, _output = desktop.run(["xfreerdp", "/args-from:stdin"], stdin="\n".join(arguments) + "\n")
-    if code and time.monotonic() - started < QUICK:
+    code, output = connect(arguments, port)
+    if code and "LOGON_MSG_BUMP_OPTIONS" in output and "LOGOFF_BY_USER" in output:
+        # Windows asked if the other session could be closed, and nobody answered.
+        raise Failure(_("Windows is still in the session of its installation. Restart that Windows "
+                        "once, and this does not happen again."),
+                      (_("Restart It and Open the File"),
+                       [desktop.COMMAND, "restart-winboat", str(path)]))
+    # Its normal end is LOGOFF_BY_USER, when the last program closes. "Signal
+    # Terminated" is close_connections(), for another file.
+    normal = "LOGOFF_BY_USER" in output or "Signal Terminated" in output
+    if code and not normal and time.monotonic() - started < QUICK:
         raise Failure(_("WinBoat could not open %s.") % path.name)
