@@ -22,6 +22,10 @@
  *
  *   wallpaper XID | bar XID EDGE | widget XID | tool XID | normal XID
  *
+ * There is one desktop for all the programs that are open, and each of them has
+ * its own x11.py. The one of the first program is used, and that of a later one
+ * if the first is no longer there (see take_pipe()).
+ *
  * Only documented functions of Windows are used, and three details of Wine:
  * the property with the X11 window, the class "WineAppBar" with its message,
  * and the "system process" that ends with the last program. See
@@ -41,6 +45,7 @@
 
 static HWND progman, defview, icons, wallpaper;
 static HANDLE pipe_file = INVALID_HANDLE_VALUE;
+static WCHAR pipe_path[200];
 static DWORD explorer_process;
 static BOOL wallpaper_shown;
 
@@ -77,6 +82,16 @@ static BOOL tell(const char *what, HWND window, int edge)
     say("medleyos-bridge: %s", line);
     WriteFile(pipe_file, line, strlen(line), &written, NULL);
     return TRUE;
+}
+
+static void open_pipe(const WCHAR *path)
+{
+    WCHAR name[MAX_PATH];
+
+    lstrcpynW(pipe_path, path, ARRAYSIZE(pipe_path));
+    swprintf(name, ARRAYSIZE(name), L"\\\\?\\unix%ls", path);
+    pipe_file = CreateFileW(name, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    if (pipe_file == INVALID_HANDLE_VALUE) say("medleyos-bridge: could not open the pipe (%lu)\n", GetLastError());
 }
 
 /* --- Windows of other programs --- */
@@ -501,6 +516,36 @@ static void add_font(const WCHAR *name, const WCHAR *file)
         RegSetKeyValueW(HKEY_LOCAL_MACHINE, key, name, REG_SZ, file, (lstrlenW(file) + 1) * sizeof(*file));
 }
 
+/* Says if x11.py is there. The pipe does not say it: Wine opens it to read too.
+ * To an empty line, x11.py answers with a file. */
+static BOOL pipe_works(void)
+{
+    WCHAR answer[MAX_PATH];
+    DWORD written;
+
+    swprintf(answer, ARRAYSIZE(answer), L"\\\\?\\unix%ls.ok", pipe_path);
+    DeleteFileW(answer);
+    if (!WriteFile(pipe_file, "\n", 1, &written, NULL)) return FALSE;
+    for (int i = 0; i < 60; i++)
+    {
+        if (DeleteFileW(answer)) return TRUE;
+        Sleep(50);
+    }
+    return FALSE;
+}
+
+/* Another program was opened, with its own x11.py. It takes the place of the one
+ * in use if that one ended before its program. Wine does not end with it. */
+static void take_pipe(const WCHAR *path)
+{
+    if (pipe_works()) return;
+    CloseHandle(pipe_file);
+    open_pipe(path);
+    say("medleyos-bridge: new pipe\n");
+    for (int i = 0; i < count; i++) entries[i].told = 0; /* tick() tells them again */
+    if (wallpaper) show_wallpaper(wallpaper_shown);
+}
+
 /* --- Windows of the desktop --- */
 
 static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM wp, LPARAM lp)
@@ -510,6 +555,11 @@ static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM wp, LPARAM l
     GetClassNameW(window, class, ARRAYSIZE(class));
     if (message == WM_COPYDATA && !lstrcmpW(class, L"WineAppBar"))
         return bar_message(wp, (COPYDATASTRUCT *)lp);
+    if (message == WM_COPYDATA && !lstrcmpW(class, SERVER))
+    {
+        take_pipe(((COPYDATASTRUCT *)lp)->lpData);
+        return TRUE;
+    }
     switch (message)
     {
     case 0x052C:
@@ -555,7 +605,6 @@ static HANDLE last_program_ended(void)
 static int serve(const WCHAR *path, const WCHAR *ready)
 {
     static const WCHAR *const classes[] = {L"Progman", L"WorkerW", L"SHELLDLL_DefView", L"WineAppBar", SERVER};
-    WCHAR name[MAX_PATH];
     HANDLE ended, event;
     MSG message;
 
@@ -570,10 +619,7 @@ static int serve(const WCHAR *path, const WCHAR *ready)
         class.lpszClassName = classes[i];
         RegisterClassW(&class);
     }
-    lstrcpynW(name, L"\\\\?\\unix", ARRAYSIZE(name));
-    lstrcpynW(name + lstrlenW(name), path, ARRAYSIZE(name) - lstrlenW(name));
-    pipe_file = CreateFileW(name, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
-    if (pipe_file == INVALID_HANDLE_VALUE) say("medleyos-bridge: could not open the pipe (%lu)\n", GetLastError());
+    open_pipe(path);
 
     CreateWindowExW(0, SERVER, NULL, 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
     progman = make(L"Progman", L"Program Manager", DESKTOP_STYLE, NULL);
@@ -616,8 +662,14 @@ static void start_server(const WCHAR *path)
     STARTUPINFOW startup = {sizeof(startup)};
     PROCESS_INFORMATION process;
     HANDLE wait[2];
+    HWND server = FindWindowExW(HWND_MESSAGE, NULL, SERVER, NULL);
 
-    if (FindWindowExW(HWND_MESSAGE, NULL, SERVER, NULL)) return;
+    if (server)
+    {
+        COPYDATASTRUCT data = {0, (lstrlenW(path) + 1) * sizeof(*path), (void *)path};
+        SendMessageTimeoutW(server, WM_COPYDATA, 0, (LPARAM)&data, SMTO_NORMAL, 10000, NULL);
+        return;
+    }
     GetModuleFileNameW(NULL, self, ARRAYSIZE(self));
     swprintf(name, ARRAYSIZE(name), L"medleyos-bridge-%lu", GetCurrentProcessId());
     swprintf(command, ARRAYSIZE(command), L"\"%ls\" " SERVE L" \"%ls\" %ls", self, path, name);
@@ -650,6 +702,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, WCHAR *unused, int s
         say("Usage: medleyos-bridge.exe PIPE PROGRAM [ARGUMENTS]\n");
         return 2;
     }
+    /* Open until this process ends. x11.py ends when nobody has it open, so that
+     * of a program that does not need it ends with the program. */
+    open_pipe(first);
     start_server(first);
 
     lstrcpyW(folder, program);

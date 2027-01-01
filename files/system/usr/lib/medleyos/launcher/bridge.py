@@ -31,7 +31,9 @@ MARKS = [name.encode(encoding) for name in NAMES for encoding in ("ascii", "utf-
 LARGEST = 128 * 1024 * 1024  # bytes of a file; the larger ones are data
 MOST = 256 * 1024 * 1024     # bytes in total, about 3 seconds in a hard disk
 
-PIPE = "/tmp/medleyos-bridge"  # in the sandbox, which has its own /tmp
+# In /tmp of the sandbox, which Flatpak shares between the programs of Bottles
+# that are open, so each has its own.
+PIPE = f"/tmp/medleyos-bridge-{os.getpid()}"
 # Goes before KEEP_OPEN of windows.py. Everything ends with the sandbox.
 SCRIPT = """rm -f "$1"
 mkfifo "$1"

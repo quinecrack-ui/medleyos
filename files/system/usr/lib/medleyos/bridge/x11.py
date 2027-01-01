@@ -16,12 +16,15 @@ import ctypes
 import os
 import re
 import select
+import signal
 import sys
 import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # python3 -I leaves it out
 from wayland import Wayland  # noqa: E402
 
+OPENING = 900  # seconds that Wine has to start, the first time in a slow disk
 LINE = re.compile(rb"(wallpaper|bar|widget|tool|normal) (\d{1,10})(?: ([0-3]))?")
 LEFT, TOP, RIGHT, BOTTOM = range(4)  # ABE_* of Windows
 
@@ -280,6 +283,9 @@ def publish_work_area(x11, wayland):
 
 
 def main(path):
+    # Ctrl+C in a terminal, or closing it, ends the launcher but not Wine.
+    for number in (signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, signal.SIG_IGN)
     x11 = X11()
     try:
         wayland = Wayland()
@@ -287,7 +293,9 @@ def main(path):
     except OSError:
         wayland = None
     bridge = Bridge(x11, wayland)
+    signal.alarm(OPENING)  # it ends if Wine does not start
     pipe = os.open(path, os.O_RDONLY)  # waits for medleyos-bridge.exe
+    signal.alarm(0)
     connections = [pipe, x11.lib.XConnectionNumber(x11.display)]
     if wayland:
         connections.append(wayland.socket.fileno())
@@ -303,10 +311,16 @@ def main(path):
                 return
             *lines, rest = (rest + data).split(b"\n")
             for line in lines:
-                bridge.line(line)
+                if line:
+                    bridge.line(line)
+                else:  # medleyos-bridge.exe asks if this is still here
+                    Path(f"{path}.ok").touch()
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
-    main(sys.argv[1])
+    try:
+        main(sys.argv[1])
+    finally:
+        os.unlink(sys.argv[1])

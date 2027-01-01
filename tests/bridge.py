@@ -187,6 +187,37 @@ def run(name, check, *arguments):
     wait_for_wine()
 
 
+def start(name, *arguments):
+    """Starts a program with the bridge, as the launcher does. Returns x11.py too."""
+    pipe = work / f"pipe-{name}-{arguments[-1]}"
+    os.mkfifo(pipe)
+    helper = subprocess.Popen([sys.executable, "-I", str(HELPER), str(pipe)], env=environment)
+    program = f"Z:{programs}/{name}.exe".replace("/", "\\")
+    return helper, subprocess.Popen([wine, str(programs / "medleyos-bridge.exe"), str(pipe), program, *arguments],
+                                    env=environment)
+
+
+def without_the_first():
+    """The x11.py of the first program ends before it, and there is another one."""
+    print("--- test-bar after the end of the first x11.py", flush=True)
+    first, widget_program = start("test-widget", "40")
+    report(until(is_widget, 20), "test-widget works")
+    first.send_signal(signal.SIGINT)  # Ctrl+C in the terminal
+    time.sleep(1)
+    report(first.poll() is None, "x11.py goes on after Ctrl+C")
+    first.kill()
+    second, bar_program = start("test-bar", "top", "15")
+    report(until(is_bar, 14), "test-bar works")
+    third, other_program = start("test-bar", "top", "2")
+    other_program.wait(WAIT)
+    report(until(lambda: third.poll() is not None, 5), "the x11.py that is not used ends with its program")
+    report(second.poll() is None, "the one that is used goes on")
+    bar_program.wait(WAIT)
+    widget_program.kill()
+    subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
+    report(until(lambda: second.poll() is not None, 10), "x11.py ends with Wine")
+
+
 def wait_for_wine():
     """wineserver ends about a second after the last program. One that starts in that
     moment fails ("recvmsg: Connection reset by peer"), with the bridge or without it."""
@@ -293,6 +324,7 @@ def main():
             run(test, is_wallpaper, "minimized")
         elif test == "test-bar":
             run(test, is_bar, "top")
+            without_the_first()
         else:
             run(test, is_widget)
             run(test, is_normal_widget, "normal")
