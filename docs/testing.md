@@ -396,6 +396,7 @@ Do it in this order, because each step needs the one before. The first file for 
 - [ ] `medleyos-bridge test bar`: a bar goes just below the top bar, and a maximized window does not cover it. `medleyos-bridge test bar bottom` goes above the dock, or to the edge if the dock hides by itself. Also with `left` and `right`.
 - [ ] `medleyos-bridge test widget`: a purple rectangle above the wallpaper and below the windows, and not in the dock. It is only in the virtual desktop where it was opened.
 - [ ] The three at the same time, each from its own terminal. The bar and the widget are seen above the wallpaper.
+- [ ] With a widget or Rainmeter open, stop a `medleyos-bridge test bar` with Ctrl+C and open it again: the bar goes to its place.
 - [ ] A minute after closing everything, `ps aux | grep -E 'wine|x11.py' | grep -v grep` shows nothing.
 
 ### Rainmeter 4.5

@@ -769,6 +769,10 @@ What remains is missing in Wine: see [roadmap.md](roadmap.md), "Phase 4".
 
 `x11.py` runs inside the sandbox of Bottles, with the same permissions as the Windows program, and both talk through a pipe in the `/tmp` of the sandbox. Nothing of the bridge runs outside. The only folder added is `~/.local/share/medleyos/bridge`, read-only, with the program and the script. It works the same with isolated programs and with those that are not. Any program that uses X11 can already do what `x11.py` does.
 
+### One bridge for the programs that are open (2027-01-01)
+
+Programs that are open at the same time share a wineserver, so they share the desktop that the first one made, and with it the `x11.py` of its sandbox. Before, if that `x11.py` ended while another program kept Wine open, the bars, widgets and wallpapers opened later were normal windows until everything was closed. Now each program that starts asks the bridge to check that its `x11.py` answers, and if it does not, the one of the new program takes its place. `x11.py` also ignores Ctrl+C, and that of a program that does not need it ends with the program instead of staying open. The answer is a file next to the pipe, because Wine opens the pipe to read too and so it never finds it closed.
+
 ### Programs that change Explorer or control other windows (2026-12-31)
 
 StartAllBack, ExplorerPatcher, TranslucentTB and Windhawk change the inside of Explorer, which is not in Wine and is not what draws the desktop here. FancyZones and AutoHotkey control the windows and the keyboard of all programs, and Wayland does not allow that to a program. Plasma has its own way of doing nearly all of it. The README has a table with the equivalents. No code was written for them: tiles and global shortcuts are already in Plasma, and a converter of AutoHotkey scripts would be neither small nor reliable.
