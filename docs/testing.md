@@ -374,6 +374,8 @@ With a new user, and double clicking each file in Dolphin:
 - [ ] Open With > WinBoat, with an `.exe` and an `.msi`, opens the program in a window of the desktop, with home folder sharing off in WinBoat, and also when WinBoat was closed or its Windows was stopped.
 - [ ] Right after installing Windows, the first program may show a notification saying that Windows is still in the session of its installation. Its button restarts Windows and opens the file. It does not appear again.
 - [ ] With a program of WinBoat open, opening another one shows both. The windows of the first disappear for a few seconds and come back.
+- [ ] Drag the title of a program of WinBoat three times, and then its edges and corners: it moves and changes size each time, and nothing is drawn cut or repeated. Its menus open in their place.
+- [ ] Close that program with Alt+F4 and open another file with WinBoat: only the new program appears.
 - [ ] A program that fails in Wine: the notification has the "Open with WinBoat" button, and it works.
 
 ### With Fortnite
