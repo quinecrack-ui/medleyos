@@ -181,11 +181,26 @@ def strut(place, edge, screen):
 
 
 class Bridge:
-    def __init__(self, x11, wayland=None):
+    def __init__(self, x11, wayland=None, area=None):
         self.x11 = x11
+        self.area = area  # file for write_area()
         self.wayland = wayland
         self.windows = {}  # {X11 window: (kind, edge or None)}
         self.struts = {}
+        self.x11.lib.XSelectInput(self.x11.display, self.x11.root, PROPERTY_MASK)
+        self.write_area()
+
+    def write_area(self):
+        """The space that the panels leave now, and the size of the desktop, for
+        medleyos-bridge.exe: Wine only reads it when its first program starts."""
+        if not self.area:
+            return
+        # Four numbers for each virtual desktop, which are all the same in KWin.
+        area, size = self.x11.get_all(self.x11.root, "_NET_WORKAREA")[:4], self.x11.size(self.x11.root)
+        if len(area) == 4 and size:
+            new = self.area.with_suffix(".new")
+            new.write_text(" ".join(map(str, (*area, *size))))
+            new.replace(self.area)
 
     def line(self, line):
         match = LINE.fullmatch(line)
@@ -244,6 +259,9 @@ class Bridge:
         while self.x11.lib.XPending(self.x11.display):
             self.x11.lib.XNextEvent(self.x11.display, ctypes.byref(event))
             window = event.any.window
+            if window == self.x11.root and event.type == PROPERTY_NOTIFY \
+                    and event.any.atom == self.x11.atom("_NET_WORKAREA"):
+                self.write_area()
             if window not in self.windows:
                 continue
             kind, edge = self.windows[window]
@@ -292,7 +310,7 @@ def main(path):
         publish_work_area(x11, wayland)
     except OSError:
         wayland = None
-    bridge = Bridge(x11, wayland)
+    bridge = Bridge(x11, wayland, Path(f"{path}.area"))
     signal.alarm(OPENING)  # it ends if Wine does not start
     pipe = os.open(path, os.O_RDONLY)  # waits for medleyos-bridge.exe
     signal.alarm(0)
@@ -324,3 +342,4 @@ if __name__ == "__main__":
         main(sys.argv[1])
     finally:
         os.unlink(sys.argv[1])
+        Path(f"{sys.argv[1]}.area").unlink(missing_ok=True)

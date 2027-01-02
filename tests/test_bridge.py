@@ -2,6 +2,7 @@
 runs them, and what it tells X11 and Wayland. tests/bridge.py runs it with Wine."""
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -170,6 +171,21 @@ class Properties(unittest.TestCase):
         fake.ignore_mouse.assert_called_once_with(16)
         bridge_x11.line(b"normal 16")
         self.assertEqual(bridge_x11.windows, {})
+
+    def test_space_that_the_panels_leave(self):
+        fake = mock.Mock(root=1)
+        fake.size.return_value = (1920, 1080)
+        fake.get_all.return_value = [0, 32, 1920, 1048] * 2
+        with tempfile.TemporaryDirectory() as folder:
+            area = Path(folder) / "pipe.area"
+            bridge_x11 = x11.Bridge(fake, area=area)
+            self.assertEqual(area.read_text(), "0 32 1920 1048 1920 1080")
+            fake.get_all.return_value = [0, 0, 1920, 1080]
+            bridge_x11.write_area()
+            self.assertEqual(area.read_text(), "0 0 1920 1080 1920 1080")
+            fake.get_all.return_value = []
+            bridge_x11.write_area()
+            self.assertEqual(os.listdir(folder), ["pipe.area"])
 
     def test_space_in_wayland(self):
         two = {5: (0, 0, 1920, 1080), 6: (1920, 0, 1920, 1080)}

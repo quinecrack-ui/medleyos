@@ -218,6 +218,23 @@ def without_the_first():
     report(until(lambda: second.poll() is not None, 10), "x11.py ends with Wine")
 
 
+def with_another_panel():
+    """The panel gets larger while a program is open, and Wine does not look again."""
+    global PANEL
+    print("--- test-bar after a change in the panel", flush=True)
+    _helper, widget_program = start("test-widget", "30")
+    report(until(is_widget, 20), "test-widget works")
+    PANEL += 20
+    output("xprop", "-name", "panel", "-f", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", f"0,0,{PANEL},0")
+    report(until(lambda: work_area() == [0, PANEL, WIDTH, HEIGHT - PANEL], 5), "the panel is larger")
+    _helper, bar_program = start("test-bar", "top", "10")
+    report(until(is_bar, 9), "test-bar is next to the panel")
+    bar_program.wait(WAIT)
+    widget_program.kill()
+    subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
+    wait_for_wine()
+
+
 def wait_for_wine():
     """wineserver ends about a second after the last program. One that starts in that
     moment fails ("recvmsg: Connection reset by peer"), with the bridge or without it."""
@@ -324,6 +341,7 @@ def main():
             run(test, is_wallpaper, "minimized")
         elif test == "test-bar":
             run(test, is_bar, "top")
+            with_another_panel()
             without_the_first()
         else:
             run(test, is_widget)

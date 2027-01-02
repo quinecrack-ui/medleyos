@@ -773,6 +773,12 @@ What remains is missing in Wine: see [roadmap.md](roadmap.md), "Phase 4".
 
 Programs that are open at the same time share a wineserver, so they share the desktop that the first one made, and with it the `x11.py` of its sandbox. Before, if that `x11.py` ended while another program kept Wine open, the bars, widgets and wallpapers opened later were normal windows until everything was closed. Now each program that starts asks the bridge to check that its `x11.py` answers, and if it does not, the one of the new program takes its place. `x11.py` also ignores Ctrl+C, and that of a program that does not need it ends with the program instead of staying open. The answer is a file next to the pipe, because Wine opens the pipe to read too and so it never finds it closed.
 
+### Bars read where the panels are now (2027-01-02)
+
+A bar goes next to the panel of Plasma, in the work area of the screen. Wine reads that area when its first program starts and not again, so with Rainmeter open since before, a bar covered a panel that had changed after it, or left a gap for one that hides now. `x11.py` keeps the current value of KWin in a file next to the pipe, and the bridge reads it when a program makes a bar.
+
+A panel that hides (`medleyos-appearance bar hiding auto` or `dodge`) does not reserve its space, so a bar takes the edge of the screen and the panel hides while the bar is there. Windows does the same with a taskbar that hides.
+
 ### Programs that change Explorer or control other windows (2026-12-31)
 
 StartAllBack, ExplorerPatcher, TranslucentTB and Windhawk change the inside of Explorer, which is not in Wine and is not what draws the desktop here. FancyZones and AutoHotkey control the windows and the keyboard of all programs, and Wayland does not allow that to a program. Plasma has its own way of doing nearly all of it. The README has a table with the equivalents. No code was written for them: tiles and global shortcuts are already in Plasma, and a converter of AutoHotkey scripts would be neither small nor reliable.
