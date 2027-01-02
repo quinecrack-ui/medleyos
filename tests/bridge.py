@@ -197,6 +197,20 @@ def start(name, *arguments):
                                     env=environment)
 
 
+def with_a_panel_that_dodges(panel):
+    """A real panel of Plasma that reserves nothing, in the place of the other one."""
+    print("--- test-bar with a panel that dodges windows", flush=True)
+    panel.release("panel")
+    panel.wait()
+    evaluate(f"""const panel = new Panel; panel.location = "top"; panel.floating = false;
+        panel.height = {PANEL}; panel.hiding = "dodgewindows"; """)
+    time.sleep(5)
+    _helper, program = start("test-bar", "top", "20")
+    report(until(is_bar, 19), "test-bar is next to the panel, and the space of both is reserved")
+    program.wait(WAIT)
+    wait_for_wine()
+
+
 def without_the_first():
     """The x11.py of the first program ends before it, and there is another one."""
     print("--- test-bar after the end of the first x11.py", flush=True)
@@ -252,6 +266,12 @@ def prepare_wine():
     wait_for_wine()
 
 
+def evaluate(script):
+    """Runs a script in Plasma."""
+    output("dbus-send", "--session", "--print-reply", "--dest=org.kde.plasmashell", "/PlasmaShell",
+           "org.kde.PlasmaShell.evaluateScript", f"string:{script}", env=os.environ)
+
+
 def start_plasma():
     """The desktop of Plasma, with a plain color and without panels."""
     config = work / "plasma"
@@ -269,8 +289,7 @@ def start_plasma():
         });"""
 
     def ready():
-        output("dbus-send", "--session", "--print-reply", "--dest=org.kde.plasmashell", "/PlasmaShell",
-               "org.kde.PlasmaShell.evaluateScript", f"string:{script}", env=session)
+        evaluate(script)
         time.sleep(1)
         return color(WIDTH // 2, HEIGHT - 10) == "406020"
 
@@ -310,6 +329,7 @@ def in_kwin():
         run("test-bar", is_bar, "top")
         run("test-widget", is_widget)
         run("test-widget", is_normal_widget, "normal")
+        with_a_panel_that_dodges(panel)
     finally:
         subprocess.run([str(Path(wine).parent / "wineserver"), "-k"], env=environment, check=False)
         plasma.terminate()

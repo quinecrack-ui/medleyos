@@ -187,6 +187,23 @@ class Properties(unittest.TestCase):
             bridge_x11.write_area()
             self.assertEqual(os.listdir(folder), ["pipe.area"])
 
+    def test_bar_next_to_a_panel_that_reserves_nothing(self):
+        fake, compositor = mock.Mock(root=1), mock.Mock(outputs={5: (0, 0, 1920, 1080)}, bars={})
+        fake.size.return_value, fake.place.return_value = (1920, 1080), (0, 32, 1920, 40)
+        fake.get.return_value, fake.get_all.return_value = None, [0, 40, 1920, 1040]
+        bridge_x11 = x11.Bridge(fake, compositor)
+        bridge_x11.line(b"bar 16 1")
+        bridge_x11.settle()
+        compositor.extend.assert_called_once_with(16, 72, (1920, 1080))
+        self.assertIsNone(bridge_x11.changed)  # and it waits without a limit
+        # As it should be now, and then the panel starts to reserve its space.
+        fake.get_all.return_value = [0, 72, 1920, 1008]
+        bridge_x11.settle()
+        compositor.extend.assert_called_once()
+        fake.get_all.return_value = [0, 104, 1920, 976]
+        bridge_x11.settle()
+        compositor.extend.assert_called_with(16, 40, (1920, 1080))
+
     def test_space_in_wayland(self):
         two = {5: (0, 0, 1920, 1080), 6: (1920, 0, 1920, 1080)}
         self.assertEqual(wayland.space((0, 40, 1920, 30), x11.TOP, (3840, 1080), two), (5, 30))

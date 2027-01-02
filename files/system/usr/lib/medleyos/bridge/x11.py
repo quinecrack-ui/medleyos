@@ -27,6 +27,8 @@ from wayland import Wayland  # noqa: E402
 OPENING = 900  # seconds that Wine has to start, the first time in a slow disk
 LINE = re.compile(rb"(wallpaper|bar|widget|tool|normal) (\d{1,10})(?: ([0-3]))?")
 LEFT, TOP, RIGHT, BOTTOM = range(4)  # ABE_* of Windows
+MOST_PANEL = 300  # pixels that a panel can have
+SETTLE = 0.3  # seconds without changes before looking at the result
 
 ATOM, CARDINAL = 4, 6  # predefined in X11
 PROPERTY_NOTIFY, CONFIGURE_NOTIFY, CLIENT_MESSAGE, DESTROY_NOTIFY = 28, 22, 33, 17
@@ -180,6 +182,18 @@ def strut(place, edge, screen):
     return values
 
 
+def taken(place, edge, screen):
+    """Pixels from an edge of the screen to the other side of a bar."""
+    x, y, width, height = place
+    return {LEFT: x + width, RIGHT: screen[0] - x, TOP: y + height, BOTTOM: screen[1] - y}[edge]
+
+
+def left_out(area, edge, screen):
+    """Pixels of an edge that are not in the work area."""
+    x, y, width, height = area
+    return {LEFT: x, RIGHT: screen[0] - x - width, TOP: y, BOTTOM: screen[1] - y - height}[edge]
+
+
 class Bridge:
     def __init__(self, x11, wayland=None, area=None):
         self.x11 = x11
@@ -187,12 +201,15 @@ class Bridge:
         self.wayland = wayland
         self.windows = {}  # {X11 window: (kind, edge or None)}
         self.struts = {}
+        self.zones = {}  # {X11 window: pixels reserved in Wayland}
+        self.changed = None  # when something moved, for settle()
         self.x11.lib.XSelectInput(self.x11.display, self.x11.root, PROPERTY_MASK)
         self.write_area()
 
     def write_area(self):
         """The space that the panels leave now, and the size of the desktop, for
         medleyos-bridge.exe: Wine only reads it when its first program starts."""
+        self.changed = time.monotonic()
         if not self.area:
             return
         # Four numbers for each virtual desktop, which are all the same in KWin.
@@ -226,6 +243,7 @@ class Bridge:
     def forget(self, window):
         self.windows.pop(window)
         self.struts.pop(window, None)
+        self.zones.pop(window, None)
         if self.wayland:
             self.wayland.release(window)
 
@@ -246,13 +264,44 @@ class Bridge:
         if not place or not screen:
             return
         if self.wayland:
-            self.wayland.reserve(window, place, edge, screen)
+            size = place[3] if edge in (TOP, BOTTOM) else place[2]
+            if self.wayland.reserve(window, place, edge, screen):
+                self.zones[window] = size
+            elif window not in self.wayland.bars:  # it is out of the screen
+                self.zones.pop(window, None)
+            self.changed = time.monotonic()
             return
         values = strut(place, edge, screen)
         if self.struts.get(window) != values:
             self.struts[window] = values
             self.x11.set(window, "_NET_WM_STRUT_PARTIAL", CARDINAL, values)
             self.x11.set(window, "_NET_WM_STRUT", CARDINAL, values[:4])
+
+    def settle(self):
+        """A panel that dodges windows is next to the bar but reserves nothing, so
+        the space of the bar is not enough: windows would go below it. This looks
+        at the result and adds what is missing, or takes away what is left.
+
+        With several monitors, _NET_WORKAREA does not say what each one has."""
+        self.changed = None
+        if not self.wayland or len(self.wayland.outputs) != 1:
+            return
+        area, screen = self.x11.get_all(self.x11.root, "_NET_WORKAREA")[:4], self.x11.size(self.x11.root)
+        if len(area) != 4 or not screen:
+            return
+        for edge in range(4):
+            bars = {window: place for window, (kind, where) in self.windows.items()
+                    if kind == "bar" and where == edge and window in self.zones
+                    and (place := self.x11.place(window))}
+            if not bars:
+                continue
+            last = max(bars, key=lambda window: taken(bars[window], edge, screen))
+            size = bars[last][3] if edge in (TOP, BOTTOM) else bars[last][2]
+            zone = self.zones[last] + taken(bars[last], edge, screen) - left_out(area, edge, screen)
+            zone = min(max(zone, size), size + MOST_PANEL)
+            if zone != self.zones[last]:
+                self.zones[last] = zone
+                self.wayland.extend(last, zone, screen)
 
     def events(self):
         event = Event()
@@ -320,7 +369,11 @@ def main(path):
     rest = b""
     while True:
         bridge.events()
-        ready, _, _ = select.select(connections, [], [])
+        wait = None if bridge.changed is None else max(bridge.changed + SETTLE - time.monotonic(), 0)
+        ready, _, _ = select.select(connections, [], [], wait)
+        if not ready:
+            bridge.settle()
+            continue
         if wayland and wayland.socket.fileno() in ready:
             wayland.read()
         if pipe in ready:
