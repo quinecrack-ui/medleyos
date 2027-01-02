@@ -686,6 +686,37 @@ External_Programs:
         self.assertEqual(windows.connect(["/u:me"], 47300), (0, "second"))
         self.assertEqual(len(runs), 2)
 
+    def test_winboat_waits_for_the_previous_connection_to_end(self):
+        runs = []
+
+        def run(_command, on_line, stdin):
+            runs.append(stdin)
+            if len(runs) == 1:
+                return 1, "RAIL exec error: execResult=0x0007"
+            if len(runs) == 2:
+                on_line("Logon Error Info LOGON_FAILED_OTHER [STATUS_WAIT_0]")
+                return 2, "ERRINFO_LOGOFF_BY_USER"
+            folder = stdin.partition("/drive:Started,")[2].splitlines()[0]
+            Path(folder, "started").touch()
+            return 0, "second"
+
+        self.patch(windows.time, "sleep", lambda seconds: None)
+        self.patch(windows, "close_connections", lambda port: None)
+        self.patch(desktop, "run", run)
+        self.assertEqual(windows.connect(["/u:me"], 47300), (0, "second"))
+
+    def test_winboat_closes_both_programs_of_freerdp(self):
+        output = ('0 0 127.0.0.1:50000 127.0.0.1:47300 users:(("sdl-freerdp",pid=11,fd=9))\n'
+                  '0 0 127.0.0.1:50001 127.0.0.1:47300 users:(("xfreerdp",pid=12,fd=9))\n'
+                  '0 0 127.0.0.1:50002 127.0.0.1:47300 users:(("firefox",pid=13,fd=9))\n')
+        killed = []
+        self.patch(windows.subprocess, "run",
+                   lambda *a, **k: subprocess.CompletedProcess(a, 0, output, ""))
+        self.patch(windows.os, "kill", lambda pid, number: killed.append(pid))
+        self.patch(windows.time, "sleep", lambda seconds: None)
+        windows.close_connections(47300)
+        self.assertEqual(sorted(killed), [11, 12])
+
     def test_containers_get_new_libraries_once(self):
         runs = []
         self.patch(desktop, "run", lambda command, *a, **k: runs.append(command) or (0, ""))

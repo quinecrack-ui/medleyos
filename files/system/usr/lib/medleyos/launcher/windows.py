@@ -807,6 +807,11 @@ SETTINGS = ["systemsettings", "kcm_medleyos_windows"]
 # Name of the drive with the folder of the file, only for that program.
 SHARE = "MedleyOS"
 CONNECTION_WAITS = (20, 40, 80)  # seconds for a program to start
+CLOSING = 2
+# FreeRDP's other program, xfreerdp, stops moving and resizing a window after
+# the first time it is dragged. See docs/decisions.md. Without the second
+# variable, closing the last window from the desktop leaves its program open.
+FREERDP = ["env", "SDL_VIDEO_DRIVER=x11", "SDL_QUIT_ON_LAST_WINDOW_CLOSE=0", "sdl-freerdp"]
 
 
 def engine():
@@ -939,7 +944,7 @@ def close_connections(port):
     """
     output = subprocess.run(["ss", "-Htnp", "dst", f"127.0.0.1:{port}"], capture_output=True,
                             text=True, check=False).stdout
-    pids = {int(pid) for pid in re.findall(r'"xfreerdp[^"]*",pid=(\d+)', output)}
+    pids = {int(pid) for pid in re.findall(r'"[^"]*freerdp[^"]*",pid=(\d+)', output)}
     for pid in pids:
         try:
             os.kill(pid, signal.SIGTERM)
@@ -949,6 +954,10 @@ def close_connections(port):
         if not any(Path(f"/proc/{pid}").exists() for pid in pids):
             break
         time.sleep(0.1)
+    if pids:
+        # Until Windows closes its side, it refuses the next connection or
+        # accepts it without running the program.
+        time.sleep(CLOSING)
 
 
 def connect(arguments, port):
@@ -957,20 +966,25 @@ def connect(arguments, port):
     Sometimes Windows accepts the connection and then neither shows its windows
     nor runs the program, so this connects again until the program starts.
     """
-    results, asked = [], threading.Event()
+    results, asked, refused = [], threading.Event(), threading.Event()
 
     def on_line(line):
         if "LOGON_MSG_BUMP_OPTIONS" in line:
             asked.set()
+        # Windows shows a black screen: all its connections are in use.
+        if "LOGON_FAILED_OTHER" in line:
+            refused.set()
 
     def client(folder):
         # Without stdbuf, its messages arrive when it closes.
-        results.append(desktop.run(["stdbuf", "-oL", "xfreerdp", "/args-from:stdin"], on_line,
-                                   "\n".join([f"/drive:Started,{folder}", *arguments]) + "\n"))
+        results.append(desktop.run(["stdbuf", "-oL", *FREERDP, "/args-from:stdin"], on_line,
+                                   "\n".join(["-sdl-connection-dialog", f"/drive:Started,{folder}",
+                                              *arguments]) + "\n"))
 
     with tempfile.TemporaryDirectory(
             prefix="medleyos-winboat-", dir=os.environ.get("XDG_RUNTIME_DIR")) as folder:
         for wait in CONNECTION_WAITS:
+            refused.clear()
             thread = threading.Thread(target=client, args=(folder,))
             # Another file opened meanwhile waits for this one to start.
             with desktop.lock("winboat"):
@@ -978,13 +992,18 @@ def connect(arguments, port):
                 thread.start()
                 end = time.monotonic() + wait
                 while (thread.is_alive() and not Path(folder, "started").exists()
-                       and (asked.is_set() or time.monotonic() < end)):
+                       and not refused.is_set() and (asked.is_set() or time.monotonic() < end)):
                     time.sleep(0.2)
                 again = (thread.is_alive() and not Path(folder, "started").exists()
                          and wait != CONNECTION_WAITS[-1])
                 if again:
                     close_connections(port)
             thread.join()
+            # Or Windows closed it, because the previous one was still closing.
+            if (not Path(folder, "started").exists() and wait != CONNECTION_WAITS[-1]
+                    and (refused.is_set() or "RAIL exec error" in results[-1][1])):
+                time.sleep(CLOSING)
+                again = True
             if not again:
                 break
     return results[-1]
