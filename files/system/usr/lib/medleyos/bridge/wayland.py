@@ -145,13 +145,14 @@ class Wayland:
         self.send(self.found["zxdg_output_manager_v1"], 1, number, output)
 
     def reserve(self, bar, place, edge, root, layer=LAYER_BOTTOM):
+        """True if it is a new space, and False if it was already there."""
         wanted = space(place, edge, root, self.outputs)
         old = self.bars.get(bar)
         if old and old[1] == (wanted, edge) and old[0] in self.surfaces:
-            return
+            return False
         self.release(bar)
         if not wanted:
-            return
+            return False
         surface, region, panel = self.new(), self.new(), self.new()
         compositor = self.found["wl_compositor"]
         self.send(compositor, 0, surface)
@@ -165,6 +166,15 @@ class Wayland:
         self.send(surface, 6)
         self.surfaces[panel] = surface
         self.bars[bar] = panel, (wanted, edge)
+        return True
+
+    def extend(self, bar, zone, root):
+        """Changes what a bar reserves, in pixels of X11, without a moment in between."""
+        panel = self.bars[bar][0]
+        scale = root[0] / max(max(x + width for x, _y, width, _height in self.outputs.values()), 1)
+        if panel in self.surfaces:
+            self.send(panel, 2, max(round(zone / scale), 1))
+            self.send(self.surfaces[panel], 6)
 
     def close(self, panel):
         surface = self.surfaces.pop(panel, None)

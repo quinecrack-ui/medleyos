@@ -193,11 +193,41 @@ static int area_count;
 static HWND bars[64]; /* only for bar_thread() */
 static int bar_count;
 
-static BOOL CALLBACK read_area(HMONITOR monitor, HDC dc, RECT *rect, LPARAM unused)
+/* What KWin says now (_NET_WORKAREA), which x11.py keeps in a file. Wine reads
+ * it only when it starts, and with Rainmeter open it can be from hours ago. */
+static BOOL read_desktop_area(RECT *area)
+{
+    WCHAR name[MAX_PATH];
+    char text[100];
+    DWORD length = 0;
+    int x, y, width, height, screen_width, screen_height;
+    int left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
+    HANDLE file;
+
+    swprintf(name, ARRAYSIZE(name), L"\\\\?\\unix%ls.area", pipe_path);
+    file = CreateFileW(name, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
+                       OPEN_EXISTING, 0, NULL);
+    if (file == INVALID_HANDLE_VALUE) return FALSE;
+    if (!ReadFile(file, text, sizeof(text) - 1, &length, NULL)) length = 0;
+    CloseHandle(file);
+    text[length] = 0;
+    if (sscanf(text, "%d %d %d %d %d %d", &x, &y, &width, &height, &screen_width, &screen_height) != 6
+        || screen_width <= 0 || screen_height <= 0) return FALSE;
+    /* Wine can have another scale. */
+    screen_width = MulDiv(GetSystemMetrics(SM_CXVIRTUALSCREEN), 1000, screen_width);
+    screen_height = MulDiv(GetSystemMetrics(SM_CYVIRTUALSCREEN), 1000, screen_height);
+    SetRect(area, left + MulDiv(x, screen_width, 1000), top + MulDiv(y, screen_height, 1000),
+            left + MulDiv(x + width, screen_width, 1000), top + MulDiv(y + height, screen_height, 1000));
+    return TRUE;
+}
+
+static BOOL CALLBACK read_area(HMONITOR monitor, HDC dc, RECT *rect, LPARAM desktop)
 {
     MONITORINFO info = {sizeof(info)};
+    RECT area;
 
     if (area_count == ARRAYSIZE(areas) || !GetMonitorInfoW(monitor, &info)) return TRUE;
+    if (desktop && IntersectRect(&area, &info.rcMonitor, (RECT *)desktop)) info.rcWork = area;
     areas[area_count].monitor = monitor;
     areas[area_count++].area = info.rcWork;
     return TRUE;
@@ -207,11 +237,13 @@ static BOOL CALLBACK read_area(HMONITOR monitor, HDC dc, RECT *rect, LPARAM unus
  * is a bar of ours, its place is taken from there too, so it is not read again. */
 static void read_areas(void)
 {
+    RECT desktop;
+
     for (int i = bar_count - 1; i >= 0; i--)
         if (!IsWindow(bars[i])) bars[i] = bars[--bar_count];
     if (bar_count) return;
     area_count = 0;
-    EnumDisplayMonitors(NULL, NULL, read_area, 0);
+    EnumDisplayMonitors(NULL, NULL, read_area, read_desktop_area(&desktop) ? (LPARAM)&desktop : 0);
 }
 
 /* Moves a bar next to the panel of Plasma, if there is one on that edge. */
