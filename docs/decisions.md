@@ -777,7 +777,7 @@ Programs that are open at the same time share a wineserver, so they share the de
 
 A bar goes next to the panel of Plasma, in the work area of the screen. Wine reads that area when its first program starts and not again, so with Rainmeter open since before, a bar covered a panel that had changed after it, or left a gap for one that hides now. `x11.py` keeps the current value of KWin in a file next to the pipe, and the bridge reads it when a program makes a bar.
 
-A panel that hides (`medleyos-appearance bar hiding auto` or `dodge`) does not reserve its space, so a bar takes the edge of the screen and the panel hides while the bar is there. Windows does the same with a taskbar that hides.
+A panel that hides (`medleyos-appearance bar hiding auto` or `dodge`) does not reserve its space, so a bar takes the edge of the screen and the panel hides while the bar is there. Windows does the same with a taskbar that hides. The panel comes out when the mouse pushes that edge, and the KWin script `medleyos-bridge` keeps it above the bar: without it, it came out behind and could not be used.
 
 ### Programs that change Explorer or control other windows (2026-12-31)
 

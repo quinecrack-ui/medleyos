@@ -5,6 +5,9 @@
  * layer. KWin puts a new one at the bottom, and raises that of Plasma with each
  * click on it. This puts the one of the Windows program above again.
  *
+ * The bars of Windows programs and the panels of Plasma share a layer too. A
+ * panel that hides comes out on the edge that the bar has, so it goes above.
+ *
  * Without such a program it only looks at the type of each new window. */
 
 function isPlasma(window) {
@@ -24,7 +27,25 @@ function raiseWallpapers() {
     }
 }
 
+function isBar(window) {
+    return window.dock && window.resourceClass !== "plasmashell";
+}
+
+function raisePanels() {
+    const docks = workspace.stackingOrder.filter(window => window.dock);
+    const panels = docks.filter(isPlasma);
+    if (docks.slice(-panels.length).some(isBar)) {
+        panels.forEach(window => workspace.raiseWindow(window));
+    }
+}
+
 function added(window) {
+    if (isBar(window)) {
+        window.stackingOrderChanged.connect(raisePanels);
+    }
+    if (window.dock) {
+        raisePanels();
+    }
     if (isWallpaper(window)) {
         // Its place changes when that of Plasma goes above.
         window.stackingOrderChanged.connect(raiseWallpapers);
