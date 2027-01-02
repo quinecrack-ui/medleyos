@@ -65,19 +65,37 @@ function nextTo(bar, panel, screen) {
 
 const moves = {};
 
+// With the mouse in it, a panel can be one that hides and has come out for a
+// moment. This looks again when the mouse has been out of it for a while.
+const again = new QTimer();
+let looks = 0;
+again.interval = 700;
+again.singleShot = true;
+again.timeout.connect(() => {
+    looks -= 1;
+    placeBars();
+});
+
+function hasMouse(panel) {
+    return overlap({x: workspace.cursorPos.x, y: workspace.cursorPos.y, width: 1, height: 1}, panel.frameGeometry);
+}
+
 function placeBar(bar) {
     for (const panel of workspace.stackingOrder.filter(window => window.dock && isPlasma(window))) {
-        const mouse = {x: workspace.cursorPos.x, y: workspace.cursorPos.y, width: 1, height: 1};
-        // With the mouse in it, it can be one that hides and has come out for a moment.
-        if (panel.hidden || panel.output !== bar.output || overlap(mouse, panel.frameGeometry)) {
-            continue;
-        }
         const place = nextTo(bar.frameGeometry, panel.frameGeometry, panel.output.geometry);
         const times = moves[bar.internalId] || 0;
-        if (place && times < MOST_MOVES) {
-            moves[bar.internalId] = times + 1;
-            bar.frameGeometry = place;
+        if (!place || panel.hidden || panel.output !== bar.output || times >= MOST_MOVES) {
+            continue;
         }
+        if (hasMouse(panel)) {
+            looks = 2;
+        }
+        if (looks > 0) {
+            again.start();
+            continue;
+        }
+        moves[bar.internalId] = times + 1;
+        bar.frameGeometry = place;
     }
 }
 
